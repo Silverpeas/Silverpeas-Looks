@@ -95,6 +95,26 @@ public class HomepageContentServlet extends HttpServlet {
         return;
       }
       String action = request.getParameter("action");
+      if ("templateLibrary".equals(action)) {
+        if (!canManageTemplates(controller)) {
+          response.sendError(HttpServletResponse.SC_FORBIDDEN);
+        } else if (!write) {
+          request.setAttribute("pageTemplates", store.pageTemplates());
+          request.setAttribute("homepageCsrf", csrfToken(session));
+          request.getRequestDispatcher("/WEB-INF/homepage/templateLibrary.jsp")
+              .forward(request, response);
+        } else if (validToken(csrfToken(session), request.getParameter("csrf"))) {
+          if (!"delete".equals(request.getParameter("operation"))) {
+            throw new IllegalArgumentException("Invalid template operation");
+          }
+          store.deletePageTemplate(request.getParameter("template"));
+          response.sendRedirect(request.getContextPath() +
+              "/AuroraHomepageContent?action=templateLibrary&result=delete");
+        } else {
+          response.sendError(HttpServletResponse.SC_FORBIDDEN);
+        }
+        return;
+      }
       if ("layoutLibrary".equals(action) || "layoutLibraryAccess".equals(action)) {
         if (!controller.getCurrentUserDetail().isAccessAdmin()) {
           response.sendError(HttpServletResponse.SC_FORBIDDEN);
@@ -146,6 +166,27 @@ public class HomepageContentServlet extends HttpServlet {
       request.setAttribute("homepageKind", page.kind());
       request.setAttribute("homepageOwner", page.owner());
       String csrf = csrfToken(session);
+      if ("savePageTemplate".equals(action) || "applyPageTemplate".equals(action)) {
+        if (!write) {
+          response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        } else if (!validToken(csrf, request.getParameter("csrf")) ||
+            ("savePageTemplate".equals(action) && !canManageTemplates(controller))) {
+          response.sendError(HttpServletResponse.SC_FORBIDDEN);
+        } else if (!"spaces".equals(page.kind()) ||
+            OrganizationController.get().getSpaceInstLightById(page.owner()) == null) {
+          response.sendError(HttpServletResponse.SC_NOT_FOUND);
+        } else {
+          if ("savePageTemplate".equals(action)) {
+            store.savePageTemplate(page, request.getParameter("name"));
+          } else {
+            store.applyPageTemplate(page, request.getParameter("template"));
+          }
+          response.sendRedirect(request.getContextPath() +
+              "/AuroraHomepageContent?action=manage&kind=spaces&owner=" + encode(page.owner()) +
+              "&language=" + encode(request.getParameter("language")) + "&templateResult=" + action);
+        }
+        return;
+      }
       if (write && !validToken(csrf, request.getHeader("X-Aurora-CSRF"))) {
         response.sendError(HttpServletResponse.SC_FORBIDDEN);
         return;
@@ -215,11 +256,16 @@ public class HomepageContentServlet extends HttpServlet {
   }
 
   static boolean spaceAction(String action) {
-    return java.util.Set.of("mediasEditor", "loadMedias", "saveMedias", "sources", "selectedUsersEditor", "loadSelectedUsers", "saveSelectedUsers", "selectableUsers", "usersEditor", "loadUsers", "saveUsers", "manage", "editor", "load", "save", "upload", "asset", "view",
+    return java.util.Set.of("savePageTemplate", "applyPageTemplate", "mediasEditor", "loadMedias", "saveMedias", "sources", "selectedUsersEditor", "loadSelectedUsers", "saveSelectedUsers", "selectableUsers", "usersEditor", "loadUsers", "saveUsers", "manage", "editor", "load", "save", "upload", "asset", "view",
         "applyLayout", "moveWidget", "updateLayouts", "deleteWidget", "newsEditor", "loadNews", "saveNews", "publicationsEditor",
         "loadPublications", "savePublications", "eventsEditor", "loadEvents", "saveEvents",
         "shortcutsEditor", "loadShortcuts", "saveShortcuts", "searchEditor", "loadSearch",
         "saveSpaceAdmins", "loadSpaceAdmins", "spaceAdminsEditor", "saveSearch", "imageEditor", "loadImage", "saveImage", "navigationEditor", "loadNavigation", "saveNavigation", "renderFeed", "renderSearch").contains(action == null ? "" : action);
+  }
+
+  static boolean canManageTemplates(MainSessionController controller) {
+    var user = controller.getCurrentUserDetail();
+    return user != null && user.isActivatedState() && user.isAccessAdmin();
   }
 
   boolean isAllowed(MainSessionController controller, HomepagePage page, boolean edit, String activeSkin) {
@@ -370,7 +416,9 @@ public class HomepageContentServlet extends HttpServlet {
           new HomepageContentStore.Layout(request.getParameter("zone"),
               Integer.parseInt(request.getParameter("order")),
               Boolean.parseBoolean(request.getParameter("enabled"))),
-          new HomepageContentStore.ShortcutsConfiguration(entries), request.getParameter("revision"));
+          new HomepageContentStore.ShortcutsConfiguration(entries,
+              Boolean.parseBoolean(request.getParameter("tiles"))),
+          request.getParameter("revision"));
       shortcutsResponse(request, response, page, widget, language, "");
     } else if ("saveSubscriptions".equals(action)) {
       store.saveSubscriptionsWidget(page, widget, language, request.getParameter("title"),
@@ -660,6 +708,14 @@ public class HomepageContentServlet extends HttpServlet {
     } else if ("manage".equals(action)) {
       request.setAttribute("homepageCsrf", csrf);
       synchronized (store) {
+        if ("spaces".equals(page.kind())) {
+          boolean empty = store.canApplyPageTemplate(page);
+          request.setAttribute("canSavePageTemplate", !empty &&
+              canManageTemplates(MainSessionController.getInstance(request.getSession(false))));
+          if (empty) {
+            request.setAttribute("pageTemplates", store.pageTemplates());
+          }
+        }
         request.setAttribute("homepageLayoutRevision", store.layoutRevision(page));
         var layout = store.readLayout(page);
         request.setAttribute("homepageLayout", layout);
@@ -758,6 +814,7 @@ public class HomepageContentServlet extends HttpServlet {
         .put("configured", !content.revision().isEmpty()).put("title", content.title())
         .put("zone", displayedZone).put("order", content.layout().order())
         .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
+        .put("tiles", model.shortcutsConfiguration().tiles())
         .putJSONArray("entries", array -> {
           model.shortcutsConfiguration().entries().forEach(entry -> array.addJSONObject(link -> link
               .put("label", entry.label()).put("url", entry.url())

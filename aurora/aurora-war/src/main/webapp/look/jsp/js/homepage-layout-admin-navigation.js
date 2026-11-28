@@ -28,8 +28,10 @@
   shell.auroraLayoutNavigationInstalled = true;
   const context = typeof webContext === 'string' ? webContext : '/silverpeas';
   const endpoint = new URL(context + '/AuroraHomepageContent', window.location.origin);
-  const editor = new URL(endpoint);
-  editor.searchParams.set('action', 'layoutLibrary');
+  const entries = [
+    {id: 'aurora-layout-library-tab', action: 'layoutLibrary', label: 'Dispositions'},
+    {id: 'aurora-template-library-tab', action: 'templateLibrary', label: 'Gabarits'}
+  ];
   endpoint.searchParams.set('action', 'layoutLibraryAccess');
   const documents = new WeakSet();
   const frames = new WeakSet();
@@ -46,39 +48,79 @@
       const page = doc.defaultView;
       const header = doc.querySelector('#sp-admin-layout-header-part');
       const mainMenu = header?.querySelector('.sp_menuAdmin');
-      const submenu = header?.querySelector('.sp_sousMenuAdmin');
-      const hasTools = submenu && [...submenu.querySelectorAll('a[onclick]')].some(link =>
-        /loadOperation\(\s*(?:4[2-9]|5[0-4])\s*\)/.test(link.getAttribute('onclick')));
-      const otherTab = mainMenu && [...mainMenu.querySelectorAll('a[onclick]')].some(link =>
-        /loadService\(\s*4\s*\)/.test(link.getAttribute('onclick')));
-      const menu = hasTools ? submenu : !otherTab ? mainMenu : null;
-      if (menu && page?.spAdminLayout && !menus.has(menu)) {
-        menus.add(menu);
+      if (mainMenu && page?.spAdminLayout && !menus.has(mainMenu)) {
+        menus.add(mainMenu);
         access ??= fetch(endpoint, {cache: 'no-store'}).then(response => response.status === 204)
           .catch(() => false);
         access.then(allowed => {
-          if (!allowed || !menu.isConnected || menu.querySelector('#aurora-layout-library-tab')) {
-            return;
-          }
-          const link = doc.createElement('a');
-          link.id = 'aurora-layout-library-tab';
-          link.href = editor.href;
-          link.target = 'AdminBodyContentFrame';
-          link.textContent = 'Dispositions des pages d’accueil';
-          link.addEventListener('click', event => {
-            event.preventDefault();
+          if (!allowed || !mainMenu.isConnected) { return; }
+          const nativeTab = mainMenu.querySelector('li.select');
+          const nativeSubmenu = header.querySelector('.sp_sousMenuAdmin');
+          const tab = doc.createElement('li');
+          const tabLink = doc.createElement('a');
+          const tabLabel = doc.createElement('span');
+          tabLink.target = 'AdminBodyContentFrame';
+          tabLabel.textContent = 'Pages d’accueil';
+          tabLink.append(tabLabel);
+          tab.append(tabLink);
+
+          const submenu = doc.createElement('nav');
+          submenu.className = 'sp_sousMenuAdmin';
+          submenu.setAttribute('aria-label', 'Pages d’accueil');
+          submenu.hidden = true;
+          const links = entries.map(entry => {
+            const library = new URL(endpoint);
+            library.searchParams.set('action', entry.action);
+            const link = doc.createElement('a');
+            link.id = entry.id;
+            link.href = library.href;
+            link.target = tabLink.target;
+            link.textContent = entry.label;
+            submenu.append(link);
+            return link;
+          });
+
+          function open(link) {
+            nativeSubmenu?.setAttribute('hidden', '');
+            nativeTab?.classList.remove('select');
+            tab.classList.add('select');
+            tabLabel.classList.add('textePetitBold');
+            submenu.hidden = false;
+            links.forEach(entry => {
+              entry.classList.toggle('select', entry === link);
+              if (entry === link) {
+                entry.setAttribute('aria-current', 'page');
+              } else {
+                entry.removeAttribute('aria-current');
+              }
+            });
             page.spAdminLayout.getBody().getContent().load(link.href).catch(() => {
               const frame = doc.querySelector('iframe[name="AdminBodyContentFrame"]');
               if (frame) { frame.src = link.href; }
             });
-          });
-          if (menu === mainMenu) {
-            const item = doc.createElement('li');
-            item.append(link);
-            menu.append(item);
-          } else {
-            menu.append(link);
           }
+
+          tabLink.href = links[0].href;
+          tabLink.addEventListener('click', event => {
+            event.preventDefault();
+            if (submenu.hidden) { open(links[0]); }
+          });
+          links.forEach(link => link.addEventListener('click', event => {
+            event.preventDefault();
+            open(link);
+          }));
+          mainMenu.addEventListener('click', event => {
+            if (submenu.hidden || tab.contains(event.target) || !event.target.closest('a')) {
+              return;
+            }
+            submenu.hidden = true;
+            tab.classList.remove('select');
+            tabLabel.classList.remove('textePetitBold');
+            nativeTab?.classList.add('select');
+            nativeSubmenu?.removeAttribute('hidden');
+          }, true);
+          mainMenu.append(tab);
+          (nativeSubmenu || mainMenu).after(submenu);
         });
       }
       doc.querySelectorAll('iframe, frame').forEach(frame => {

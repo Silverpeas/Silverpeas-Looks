@@ -38,6 +38,61 @@ class HomepageContentStoreTest {
   Path root;
 
   @Test
+  void appliesAnIndependentTemplateOnlyToAnUnconfiguredSpace() throws Exception {
+    var store = new HomepageContentStore(root);
+    var source = new HomepagePage("spaces", "1");
+    var target = new HomepagePage("spaces", "2");
+    var layout = new HomepageContentStore.Layout("main", 4, true);
+    store.saveConfigured(source, "intro", "fr", "Introduction", "<p>Bienvenue</p>", "", layout);
+    store.saveConfigured(source, "intro", "en", "Introduction", "<p>Welcome</p>",
+        store.read(source, "intro", "en").revision(), layout);
+    var entries = List.of(new HomepageContentStore.HomeShortcut("Formation", "/training", "", ""));
+    store.saveShortcutsWidget(source, "links", "fr", "Démarches", layout,
+        new HomepageContentStore.ShortcutsConfiguration(entries, true), "");
+
+    store.savePageTemplate(source, "  RH  ");
+    var template = new HomepageContentStore(root).pageTemplates().getFirst();
+    assertEquals("RH", template.name());
+    store.applyPageTemplate(target, template.id());
+    assertEquals(store.readLayout(source).definition(), store.readLayout(target).definition());
+    assertEquals("<p>Bienvenue</p>", store.read(target, "intro", "fr").html());
+    assertEquals("<p>Welcome</p>", store.read(target, "intro", "en").html());
+    assertTrue(store.readWidget(target, "links", "fr").shortcutsConfiguration().tiles());
+    assertThrows(ConcurrentModificationException.class, () -> store.applyPageTemplate(target, template.id()));
+
+    var intro = store.read(target, "intro", "fr");
+    store.saveConfigured(target, "intro", "fr", intro.title(), "<p>Autre espace</p>",
+        intro.revision(), intro.layout());
+    store.deletePageTemplate(template.id());
+    assertTrue(store.pageTemplates().isEmpty());
+    assertEquals("<p>Autre espace</p>", store.read(target, "intro", "fr").html());
+    assertEquals("<p>Bienvenue</p>", store.read(source, "intro", "fr").html());
+  }
+
+  @Test
+  void savesShortcutTilesPerWidgetAndDefaultsExistingWidgetsToLinks() throws Exception {
+    var store = new HomepageContentStore(root);
+    var page = new HomepagePage("spaces", "WA12");
+    Files.createDirectories(root.resolve("spaces"));
+    Files.writeString(root.resolve("spaces/WA12.properties"), "widget.links.type=shortcuts");
+
+    var original = store.readWidget(page, "links", "fr");
+    assertFalse(original.shortcutsConfiguration().tiles());
+    var entries = List.of(new HomepageContentStore.HomeShortcut("Formation", "/training", "", ""));
+    var layout = new HomepageContentStore.Layout("main", 0, true);
+    store.saveShortcutsWidget(page, "links", "fr", "Raccourcis", layout,
+        new HomepageContentStore.ShortcutsConfiguration(entries, true), original.content().revision());
+
+    var saved = new HomepageContentStore(root).readWidget(page, "links", "fr");
+    assertTrue(saved.shortcutsConfiguration().tiles());
+    assertEquals(entries, saved.shortcutsConfiguration().entries());
+
+    store.saveShortcutsWidget(page, "links", "fr", "Raccourcis", layout,
+        new HomepageContentStore.ShortcutsConfiguration(entries, false), saved.content().revision());
+    assertFalse(store.readWidget(page, "links", "fr").shortcutsConfiguration().tiles());
+  }
+
+  @Test
   void readsDefaultAndExplicitLayoutPerPage() throws Exception {
     var store = new HomepageContentStore(root);
     var space = new HomepagePage("spaces", "WA12");

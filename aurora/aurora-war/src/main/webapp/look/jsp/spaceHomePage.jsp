@@ -86,7 +86,7 @@
     <view:link href="/look/jsp/css/aurora.css"/>
     <view:link href="/look/jsp/css/responsiveslides.css"/>
     <view:link href="/look/jsp/css/themes.css"/>
-    <view:link href="/look/jsp/css/homepage-main.css?version=15592-navigation-groups-v3"/>
+    <view:link href="/look/jsp/css/homepage-main.css?version=15592-shortcut-tiles-v1"/>
     <view:link href="/look/jsp/css/homepage-layout.css?version=15592-news-caption-v1"/>
     <view:link href="/look/jsp/css/homepage-space.css?version=15592-layout-full-width-v1"/>
     <view:script src="/look/jsp/js/homepage-medias-carousel.js?version=15592-v2"/>
