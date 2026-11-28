@@ -1,0 +1,23 @@
+/* Claire — gris clair, cartes blanches et accent vert Waves. */
+body.spaceHome {
+  background: #f5f5f5;
+  color: #1d1d1b;
+}
+.spaceHome .homepage-space-columns {
+  --bgColor-de-fond-clair-bloc-home: #f5f5f5;
+  --color-flashy-principale: #5f9d15;
+  --color-text-clair: #555;
+  max-width: 82rem;
+  margin-inline: auto;
+}
+.spaceHome .homepage-space-columns .secteur-container {
+  box-sizing: border-box;
+  padding: clamp(.75rem, 2vw, 1.4rem);
+  border: 1px solid #d6d6d6;
+  border-radius: .8rem;
+  background: #fff;
+  box-shadow: 0 2px 8px #1d1d1b10;
+}
+.spaceHome .homepage-space-columns .secteur-container a {
+  color: #416c0e;
+}

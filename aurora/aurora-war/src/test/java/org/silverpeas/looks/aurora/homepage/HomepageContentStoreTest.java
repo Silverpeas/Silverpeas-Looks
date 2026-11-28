@@ -38,6 +38,85 @@ class HomepageContentStoreTest {
   Path root;
 
   @Test
+  void managesLibraryCopiesWithoutChangingSpaceCssOrBuiltInAppearances() throws Exception {
+    var store = new HomepageContentStore(root);
+    assertEquals(List.of("Claire", "Sombre"),
+        store.appearanceChoices().stream().map(HomepageContentStore.AppearanceChoice::name).toList());
+    var preset = store.readAppearanceChoice("aurora-dark");
+    assertTrue(preset.isBuiltIn());
+    assertTrue(preset.css().contains(".homepage-space-columns"));
+    assertThrows(java.nio.file.NoSuchFileException.class,
+        () -> store.deleteAppearanceChoice(preset.id(), preset.revision()));
+
+    String id = store.saveAppearanceChoice("", "Sombre RH", preset.css(), "");
+    var copy = new HomepageContentStore(root).readAppearanceChoice(id);
+    assertFalse(copy.isBuiltIn());
+    var page = new HomepagePage("spaces", "WA12");
+    store.saveAppearance(page, copy.css(), store.readAppearance(page).revision());
+    store.saveAppearanceChoice(id, "RH", ".spaceHome { color: teal; }", copy.revision());
+    assertThrows(ConcurrentModificationException.class,
+        () -> store.deleteAppearanceChoice(id, copy.revision()));
+    store.deleteAppearanceChoice(id, store.readAppearanceChoice(id).revision());
+    assertEquals(preset.css(), store.readAppearance(page).css());
+    assertEquals(preset, store.readAppearanceChoice(preset.id()));
+    assertEquals(2, store.appearanceChoices().size());
+  }
+
+  @Test
+  void savesAndResetsAppearanceWithRevisionProtection() throws Exception {
+    var store = new HomepageContentStore(root);
+    var page = new HomepagePage("spaces", "WA12");
+    var original = store.readAppearance(page);
+    assertEquals("", original.css());
+    var css = ".spaceHome { color: #145155; }\n/* Été */";
+    var saved = store.saveAppearance(page, css, original.revision());
+    assertEquals(css, new HomepageContentStore(root).readAppearance(page).css());
+    assertThrows(ConcurrentModificationException.class,
+        () -> store.saveAppearance(page, "", original.revision()));
+    assertThrows(IllegalArgumentException.class,
+        () -> store.saveAppearance(page, " ".repeat(24_001), saved.revision()));
+    assertEquals(original, store.saveAppearance(page, "", saved.revision()));
+    assertTrue(store.canApplyPageTemplate(page));
+  }
+
+  @Test
+  void migratesExistingCssToSeparateFilesAndPreservesOtherSettings() throws Exception {
+    var store = new HomepageContentStore(root);
+    var page = new HomepagePage("spaces", "WA12");
+    var css = ".spaceHome { color: teal; } /* Été */";
+    var spaceSettings = root.resolve("spaces/WA12.properties");
+    Files.createDirectories(spaceSettings.getParent());
+    Files.writeString(spaceSettings, "layout.rows=main:100\nappearance.css=" + css + "\n");
+    var index = root.resolve("appearance-library.properties");
+    var id = "62148195-9e4d-4b89-a99b-52181403b317";
+    Files.writeString(index, id + ".name=Exemple\n" + id + ".css=" + css + "\n");
+
+    var spaceCss = root.resolve("apparences/espaces/WA12.css");
+    var library = root.resolve("apparences/bibliotheque");
+    var libraryCss = library.resolve(id + ".css");
+    var appearance = store.readAppearance(page);
+    assertEquals(css, appearance.css());
+    assertEquals(css, Files.readString(spaceCss));
+    assertFalse(Files.readString(spaceSettings).contains("appearance.css"));
+    assertEquals("main:100", store.readLayout(page).definition());
+
+    assertEquals(List.of("Claire", "Exemple", "Sombre"),
+        store.appearanceChoices().stream().map(HomepageContentStore.AppearanceChoice::name).toList());
+    var copy = store.readAppearanceChoice(id);
+    assertEquals(css, copy.css());
+    assertEquals(css, Files.readString(libraryCss));
+    assertFalse(Files.readString(index).contains(id + ".css"));
+    assertTrue(Files.exists(library.resolve("aurora-light.css")));
+    assertTrue(Files.exists(library.resolve("aurora-dark.css")));
+
+    store.saveAppearance(page, "", appearance.revision());
+    store.deleteAppearanceChoice(id, copy.revision());
+    assertFalse(Files.exists(spaceCss));
+    assertFalse(Files.exists(libraryCss));
+    assertEquals("", new HomepageContentStore(root).readAppearance(page).css());
+  }
+
+  @Test
   void appliesAnIndependentTemplateOnlyToAnUnconfiguredSpace() throws Exception {
     var store = new HomepageContentStore(root);
     var source = new HomepagePage("spaces", "1");
@@ -50,11 +129,19 @@ class HomepageContentStoreTest {
     store.saveShortcutsWidget(source, "links", "fr", "Démarches", layout,
         new HomepageContentStore.ShortcutsConfiguration(entries, true), "");
 
+    var sourceCss = ".spaceHome { color: teal; }";
+    var targetCss = ".spaceHome { color: purple; }";
+    store.saveAppearance(source, sourceCss, store.readAppearance(source).revision());
+    store.saveAppearance(target, targetCss, store.readAppearance(target).revision());
     store.savePageTemplate(source, "  RH  ");
     var template = new HomepageContentStore(root).pageTemplates().getFirst();
     assertEquals("RH", template.name());
     store.applyPageTemplate(target, template.id());
     assertEquals(store.readLayout(source).definition(), store.readLayout(target).definition());
+    assertEquals(targetCss, store.readAppearance(target).css());
+    var other = new HomepagePage("spaces", "3");
+    store.applyPageTemplate(other, template.id());
+    assertEquals("", store.readAppearance(other).css());
     assertEquals("<p>Bienvenue</p>", store.read(target, "intro", "fr").html());
     assertEquals("<p>Welcome</p>", store.read(target, "intro", "en").html());
     assertTrue(store.readWidget(target, "links", "fr").shortcutsConfiguration().tiles());

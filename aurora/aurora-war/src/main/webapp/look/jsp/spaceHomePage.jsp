@@ -81,6 +81,11 @@
   <c:param name="owner" value="${homepageOwner}"/>
   <c:param name="language" value="${homepageLanguage}"/>
 </c:url>
+<c:url value="/AuroraHomepageContent" var="appearanceCssUrl">
+  <c:param name="action" value="appearanceCss"/>
+  <c:param name="kind" value="spaces"/>
+  <c:param name="owner" value="${homepageOwner}"/>
+</c:url>
 <view:sp-page>
   <view:sp-head-part>
     <view:link href="/look/jsp/css/aurora.css"/>
@@ -98,6 +103,7 @@
     <view:script src="/look/jsp/js/homepage-feeds.js"/>
     <view:script src="/look/jsp/js/homepage-search.js"/>
     <view:script src="/look/jsp/js/homepage-space.js?version=15592-navigation-groups-v3"/>
+    <link rel="stylesheet" data-homepage-appearance href="<c:out value='${appearanceCssUrl}'/>">
   </view:sp-head-part>
   <view:sp-body-part cssClass="spaceHome">
     <view:browseBar spaceId="${homepageOwner}"/>

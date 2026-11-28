@@ -117,6 +117,73 @@ class HomepageContentServletTest {
   }
 
   @Test
+  void libraryRequiresSuperAdminAndProtectsChangesWithCsrf() throws Exception {
+    when(request.getParameter("action")).thenReturn("appearanceLibrary");
+    when(request.getParameter("operation")).thenReturn("save");
+    when(request.getParameter("name")).thenReturn("RH");
+    when(request.getParameter("css")).thenReturn("body { color: teal; }");
+    servlet.doGet(request, response);
+    servlet.doPost(request, response);
+    verify(response, times(2)).sendError(403);
+
+    when(user.isAccessAdmin()).thenReturn(true);
+    servlet.doPost(request, response);
+    verify(response, times(3)).sendError(403);
+
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    servlet.doPost(request, response);
+    var appearance = store.appearanceChoices().stream()
+        .filter(choice -> !choice.isBuiltIn()).findFirst().orElseThrow();
+    when(request.getParameter("item")).thenReturn(appearance.id());
+    when(request.getParameter("format")).thenReturn("css");
+    servlet.doGet(request, response);
+    assertEquals(appearance.css(), output.toString());
+    verify(response).setContentType("text/plain;charset=UTF-8");
+
+    when(request.getParameter("operation")).thenReturn("delete");
+    when(request.getParameter("revision")).thenReturn(appearance.revision());
+    servlet.doPost(request, response);
+    assertEquals(2, store.appearanceChoices().size());
+  }
+
+  @Test
+  void spaceAppearanceRequiresSuperAdminAndCsrfButReadersReceiveCss() throws Exception {
+    var page = new HomepagePage("spaces", "WA12");
+    var organization = mock(OrganizationController.class);
+    when(organization.getUserManageableSpaceIds("42")).thenReturn(new String[]{"WA12"});
+    when(organization.isSpaceAvailable("WA12", "42")).thenReturn(true);
+    when(organization.getSpaceInstLightById("WA12")).thenReturn(
+        mock(org.silverpeas.core.admin.space.SpaceInstLight.class));
+    when(request.getParameter("kind")).thenReturn("spaces");
+    when(request.getParameter("owner")).thenReturn("WA12");
+    when(request.getParameter("action")).thenReturn("appearance");
+    when(request.getParameter("revision")).thenReturn(store.readAppearance(page).revision());
+    String css = ".spaceHome { color: teal; }";
+    when(request.getParameter("css")).thenReturn(css);
+
+    try (var organizations = mockStatic(OrganizationController.class)) {
+      organizations.when(OrganizationController::get).thenReturn(organization);
+      servlet.doGet(request, response);
+      servlet.doPost(request, response);
+      verify(response, times(2)).sendError(403);
+      when(user.isAccessAdmin()).thenReturn(true);
+      servlet.doPost(request, response);
+      verify(response, times(3)).sendError(403);
+
+      when(request.getHeader("X-Aurora-CSRF")).thenReturn("test-token");
+      servlet.doPost(request, response);
+      assertEquals(css, store.readAppearance(page).css());
+
+      when(user.isAccessAdmin()).thenReturn(false);
+      when(request.getParameter("action")).thenReturn("appearanceCss");
+      output.getBuffer().setLength(0);
+      servlet.doGet(request, response);
+      verify(response).setContentType("text/css;charset=UTF-8");
+      assertEquals(css, output.toString());
+    }
+  }
+
+  @Test
   void onlyPlatformAdministratorsCanCreateTemplatesButSpaceManagersCanApplyThem() throws Exception {
     var source = new HomepagePage("spaces", "WA12");
     var target = new HomepagePage("spaces", "WA13");
