@@ -156,6 +156,7 @@
       </c:when>
       <c:when test="${widget.type == 'shortcuts'}">
         <viewTags:displayShortcuts shortcuts="${widget.shortcutsConfiguration.entries}"
+            tiles="${widget.shortcutsConfiguration.tiles}"
             id="homepage-content-${widget.id}" title="${widget.title}"/>
       </c:when>
       <c:when test="${widget.type == 'subscriptions'}">

@@ -52,3 +52,40 @@ body { margin: 0; color: #203831; background: #f4f8f7; font: 1rem/1.45 system-ui
 @media (max-width: 680px) {
   .layout-library-columns { grid-template-columns: minmax(0, 1fr); }
 }
+
+.template-library-panel > p { margin-block: .5rem 1rem; }
+.template-library-panel > [role="status"] {
+  padding: .65rem .85rem;
+  border-radius: .4rem;
+  background: #e4f1ee;
+}
+.template-library-list { gap: .6rem; }
+.template-library-item {
+  border: 1px solid #d2e2dd;
+  border-radius: .55rem;
+  overflow-wrap: anywhere;
+}
+.template-library-item > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .65rem 1rem;
+  border-radius: inherit;
+  background: #f4f9f7;
+  cursor: pointer;
+  font-weight: 600;
+}
+.template-library-item > summary::-webkit-details-marker { display: none; }
+.template-library-trash {
+  flex: none;
+  box-sizing: content-box;
+  padding: .35rem;
+  border-radius: .35rem;
+  color: #8a3026;
+}
+.template-library-item > summary:hover .template-library-trash,
+.template-library-item > summary:focus-visible .template-library-trash { background: #f8e6e2; }
+.template-library-delete { padding: .85rem 1rem; border-top: 1px solid #d2e2dd; }
+.template-library-delete p { margin: 0 0 .65rem; }
+.template-library-delete button { color: #8a3026; border-color: #a76960; }

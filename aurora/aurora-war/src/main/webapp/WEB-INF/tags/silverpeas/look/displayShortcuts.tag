@@ -37,10 +37,12 @@
 <%@ attribute name="id" required="false" type="java.lang.String" %>
 <%@ attribute name="title" required="false" type="java.lang.String" %>
 
+<%@ attribute name="tiles" required="false" type="java.lang.Boolean" %>
+
 <fmt:message var="labelShortcuts" key="look.home.shortcuts"/>
 
 <c:if test="${not empty shortcuts}">
-  <div class="secteur-container ${empty id ? 'cg-favorit' : 'homepage-shortcuts'}" id="<c:out value='${empty id ? "cg-favorit-home" : id}'/>">
+  <div class="secteur-container ${empty id ? 'cg-favorit' : 'homepage-shortcuts'} ${tiles ? 'homepage-shortcuts-tiles' : ''}" id="<c:out value='${empty id ? "cg-favorit-home" : id}'/>">
     <h4><c:out value="${empty title ? labelShortcuts : title}"/></h4>
     <div class="${empty id ? 'cg-favorit-main-container' : 'homepage-shortcuts-container'}">
       <ul class="${empty id ? 'cg-favorit-list' : 'homepage-shortcuts-list'}">

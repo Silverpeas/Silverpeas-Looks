@@ -117,6 +117,67 @@ class HomepageContentServletTest {
   }
 
   @Test
+  void onlyPlatformAdministratorsCanCreateTemplatesButSpaceManagersCanApplyThem() throws Exception {
+    var source = new HomepagePage("spaces", "WA12");
+    var target = new HomepagePage("spaces", "WA13");
+    var layout = new HomepageContentStore.Layout("main", 4, true);
+    store.saveConfigured(source, "intro", "fr", "Introduction", "<p>Bienvenue</p>", "", layout);
+    var organization = mock(OrganizationController.class);
+    var space = mock(org.silverpeas.core.admin.space.SpaceInstLight.class);
+    when(organization.getUserManageableSpaceIds("42")).thenReturn(new String[]{"WA12", "WA13"});
+    when(organization.getSpaceInstLightById("WA12")).thenReturn(space);
+    when(organization.getSpaceInstLightById("WA13")).thenReturn(space);
+    when(request.getParameter("kind")).thenReturn("spaces");
+    when(request.getParameter("owner")).thenReturn("WA12");
+    when(request.getParameter("action")).thenReturn("savePageTemplate");
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    when(request.getParameter("name")).thenReturn("RH");
+    try (var organizations = mockStatic(OrganizationController.class)) {
+      organizations.when(OrganizationController::get).thenReturn(organization);
+      servlet.doPost(request, response);
+      verify(response).sendError(403);
+      assertTrue(store.pageTemplates().isEmpty());
+
+      when(user.isAccessAdmin()).thenReturn(true);
+      when(request.getParameter("csrf")).thenReturn("invalid-token");
+      servlet.doPost(request, response);
+      verify(response, times(2)).sendError(403);
+      assertTrue(store.pageTemplates().isEmpty());
+
+      when(request.getParameter("csrf")).thenReturn("test-token");
+      servlet.doPost(request, response);
+      assertEquals(1, store.pageTemplates().size());
+
+      when(user.isAccessAdmin()).thenReturn(false);
+      when(request.getParameter("action")).thenReturn("templateLibrary");
+      when(request.getParameter("operation")).thenReturn("delete");
+      when(request.getParameter("template")).thenReturn(store.pageTemplates().getFirst().id());
+      servlet.doPost(request, response);
+      verify(response, times(3)).sendError(403);
+      assertEquals(1, store.pageTemplates().size());
+
+      when(request.getParameter("action")).thenReturn("applyPageTemplate");
+      when(request.getParameter("owner")).thenReturn("WA13");
+      servlet.doPost(request, response);
+      assertEquals("<p>Bienvenue</p>", store.read(target, "intro", "fr").html());
+      servlet.doPost(request, response);
+      verify(response).sendError(409);
+
+      when(user.isAccessAdmin()).thenReturn(true);
+      when(request.getParameter("action")).thenReturn("templateLibrary");
+      when(request.getParameter("operation")).thenReturn("duplicate");
+      servlet.doPost(request, response);
+      verify(response).sendError(400);
+      assertEquals(1, store.pageTemplates().size());
+
+      when(request.getParameter("operation")).thenReturn("delete");
+      servlet.doPost(request, response);
+      assertTrue(store.pageTemplates().isEmpty());
+      assertEquals("<p>Bienvenue</p>", store.read(target, "intro", "fr").html());
+    }
+  }
+
+  @Test
   void imageEndpointsRequireCsrfAndSupportBothHomepageKinds() throws Exception {
     when(user.isAccessAdmin()).thenReturn(true);
     when(request.getParameter("action")).thenReturn("loadImage");

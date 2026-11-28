@@ -36,7 +36,7 @@
     <title>Configurer les raccourcis de la page d’accueil</title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-shortcut-stripes-v1"/>
     <view:script src="/look/jsp/js/homepage-shortcuts-editor.js?version=15592-shortcut-stripes-v1"/>
-    <view:script src="/look/jsp/js/homepage-news.js?version=15592-layout-v6"/>
+    <view:script src="/look/jsp/js/homepage-news.js?version=15592-shortcut-tiles-v1"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <view:window><view:frame>
@@ -60,6 +60,13 @@
                   <label for="news-order">Ordre</label>
                   <input id="news-order" type="number" min="0" max="10000" required>
                 </div>
+              </div>
+              <div class="homepage-field">
+                <label for="news-tiles">Présentation</label>
+                <select id="news-tiles">
+                  <option value="false">Liens</option>
+                  <option value="true">Tuiles</option>
+                </select>
               </div>
               <p>Ajoutez vos liens et glissez la poignée pour les réordonner. Vous pouvez aussi utiliser les flèches du clavier sur la poignée. Icône facultative, 5 Mo maximum.</p>
               <div class="homepage-shortcuts-table-wrapper">

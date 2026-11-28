@@ -27,7 +27,7 @@
 <view:sp-page>
 <view:sp-head-part>
   <title>Dispositions des pages d’accueil</title>
-  <view:link href="/look/jsp/css/homepage-layout-library.css?v=1"/>
+  <view:link href="/look/jsp/css/homepage-layout-library.css?v=2"/>
   <view:script src="/look/jsp/js/homepage-layout-library.js?v=3"/>
 </view:sp-head-part>
 <view:sp-body-part>
