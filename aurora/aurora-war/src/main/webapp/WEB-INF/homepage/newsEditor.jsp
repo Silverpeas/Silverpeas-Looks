@@ -34,9 +34,9 @@
 <view:sp-page>
   <view:sp-head-part>
     <title>Configurer les actualités</title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-source-picker-v1"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-checkbox-options-v1"/>
     <view:script src="/look/jsp/js/homepage-source-picker.js?version=15592-source-picker-v1"/>
-    <view:script src="/look/jsp/js/homepage-news.js?version=15592-navigation-v1"/>
+    <view:script src="/look/jsp/js/homepage-news.js?version=15592-layout-v6"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <view:window><view:frame>
@@ -54,7 +54,7 @@
               <div class="homepage-placement-fields">
                 <div class="homepage-field">
                   <label for="news-zone">Colonne</label>
-                  <select id="news-zone"><option value="main">Principale</option><option value="right">Droite</option></select>
+                  <select id="news-zone"><%@ include file="layout-zone-options.jspf" %></select>
                 </div>
                 <div class="homepage-field">
                   <label for="news-order">Ordre</label>
@@ -94,10 +94,12 @@
                 <label for="news-rendering">Présentation</label>
                 <select id="news-rendering"><option value="CAROUSEL">Carrousel</option><option value="LIST">Liste</option></select>
               </div>
-              <label><input id="news-important" type="checkbox"> Actualités importantes uniquement (hors actualités déléguées)</label>
-              <label><input id="news-show-more" type="checkbox"> Afficher « + d’actualités » (liens vers les applications et le plan de classement)</label>
-              <label><input id="news-show-all" type="checkbox"> Afficher « Voir les actualités »</label>
-              <label><input id="news-enabled" type="checkbox"> Afficher ce bloc</label>
+              <div class="homepage-checkbox-options">
+                <label><input id="news-important" type="checkbox"> Actualités importantes uniquement (hors actualités déléguées)</label>
+                <label><input id="news-show-more" type="checkbox"> Afficher « + d’actualités » (liens vers les applications et le plan de classement)</label>
+                <label><input id="news-show-all" type="checkbox"> Afficher « Voir les actualités »</label>
+                <label><input id="news-enabled" type="checkbox"> Afficher ce bloc</label>
+              </div>
             </fieldset>
           </view:board>
           <div class="homepage-actions">

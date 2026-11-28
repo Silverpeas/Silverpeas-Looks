@@ -58,12 +58,14 @@
   request.setAttribute("homepageKind", homepagePage.kind());
   request.setAttribute("homepageOwner", homepagePage.owner());
   request.setAttribute("homepageLanguage", controller.getFavoriteLanguage());
+  request.setAttribute("homepageLayout", store.readLayout(homepagePage));
   request.setAttribute("homepageWidgets", widgets);
   request.setAttribute("homepageNews", HomepageWidgets.news(store, homepagePage, widgets, helper));
   request.setAttribute("homepageUsers", HomepageWidgets.users(homepagePage, widgets, helper));
   request.setAttribute("homepageSpaceAdmins", HomepageWidgets.spaceAdmins(homepagePage, widgets, helper));
   request.setAttribute("homepageNavigation", HomepageWidgets.navigation(homepagePage, widgets, helper));
   request.setAttribute("homepageMedias", HomepageWidgets.medias(widgets, helper));
+  request.setAttribute("homepageEvents", HomepageWidgets.eventsByWidget(homepagePage, widgets, helper));
   request.setAttribute("homepagePublications", HomepageWidgets.publications(homepagePage, widgets, helper));
   request.setAttribute("homepageAdmin", controller.getCurrentUserDetail().isAccessAdmin() ||
       java.util.Arrays.stream(organization.getUserManageableSpaceIds(controller.getUserId()))
@@ -85,7 +87,8 @@
     <view:link href="/look/jsp/css/responsiveslides.css"/>
     <view:link href="/look/jsp/css/themes.css"/>
     <view:link href="/look/jsp/css/homepage-main.css?version=15592-navigation-groups-v3"/>
-    <view:link href="/look/jsp/css/homepage-space.css?version=15592-space-admins-v1"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-news-caption-v1"/>
+    <view:link href="/look/jsp/css/homepage-space.css?version=15592-layout-full-width-v1"/>
     <view:script src="/look/jsp/js/homepage-medias-carousel.js?version=15592-v2"/>
     <view:link href="/look/jsp/css/homepage-medias.css?version=15592-carousel-v3"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v1"/>
@@ -105,12 +108,7 @@
     </view:operationPane>
     <view:window>
       <div class="main-home-page homepage-space-columns">
-        <div class="homepage-space-main">
-          <viewTags:displayHomepageWidgets widgets="${homepageWidgets}" news="${homepageNews}" publications="${homepagePublications}" users="${homepageUsers}" zone="main"/>
-        </div>
-        <div class="homepage-space-right">
-          <viewTags:displayHomepageWidgets widgets="${homepageWidgets}" news="${homepageNews}" publications="${homepagePublications}" users="${homepageUsers}" zone="right"/>
-        </div>
+        <viewTags:displayHomepageLayout/>
       </div>
     </view:window>
   </view:sp-body-part>

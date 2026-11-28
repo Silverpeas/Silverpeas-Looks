@@ -69,7 +69,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     const data = await request('loadMedias');
     revision = data.revision;
     csrf = data.csrf;
-    ['title', 'zone', 'order', 'size', 'display'].forEach(key => { control('news-' + key).value = data[key]; });
+    ['title', 'zone', 'order', 'size', 'display'].forEach(key => {
+      const input = control('news-' + key);
+      if (key !== 'zone' || revision || !input.selectedOptions[0]?.defaultSelected) { input.value = data[key]; }
+    });
     control('news-enabled').checked = data.enabled;
     sourceType.value = data.sourceType;
     control('media-' + data.sourceType).value = data.source;

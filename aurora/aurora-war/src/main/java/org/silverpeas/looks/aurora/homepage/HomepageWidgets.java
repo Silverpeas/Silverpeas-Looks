@@ -203,6 +203,14 @@ public final class HomepageWidgets {
     return result;
   }
 
+  public static Map<String, org.silverpeas.looks.aurora.NextEvents> eventsByWidget(
+      HomepagePage page, List<HomepageContentStore.Widget> widgets, LookAuroraHelper helper) {
+    Map<String, org.silverpeas.looks.aurora.NextEvents> result = new LinkedHashMap<>();
+    widgets.stream().filter(widget -> widget.isEnabled() && "events".equals(widget.type()))
+        .forEach(widget -> result.put(widget.id(), events(page, widget.eventsConfiguration(), helper)));
+    return result;
+  }
+
   public static org.silverpeas.looks.aurora.NextEvents events(HomepagePage page,
       HomepageContentStore.EventsConfiguration configuration, LookAuroraHelper helper) {
     if ("spaces".equals(page.kind())) {

@@ -21,18 +21,9 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-.homepage-space-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 1.5rem;
-}
-.homepage-space-main, .homepage-space-right { min-width: 0; }
 .homepage-space-columns .secteur-container { margin-bottom: 1rem; }
 .homepage-space-columns .rich-content img { max-width: 100%; height: auto; }
 .homepage-space-columns .rich-content iframe { max-width: 100%; }
-@media (max-width: 700px) {
-  .homepage-space-columns { grid-template-columns: minmax(0, 1fr); }
-}
 .homepage-space-columns .homepage-search-frame {
   width: 100%;
   border: 0;

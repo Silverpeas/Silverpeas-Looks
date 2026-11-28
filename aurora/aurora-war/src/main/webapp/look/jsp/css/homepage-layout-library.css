@@ -1,0 +1,54 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+body { margin: 0; color: #203831; background: #f4f8f7; font: 1rem/1.45 system-ui, sans-serif; }
+.layout-library { max-width: 80rem; margin: auto; padding: clamp(1rem, 3vw, 2rem); }
+.layout-library h1 { margin: 0 0 1rem; font-size: clamp(1.4rem, 3vw, 2rem); }
+.layout-library h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+.layout-library-columns { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr); gap: 1rem; align-items: start; }
+.layout-library-panel { padding: 1.15rem; border: 1px solid #d2e2dd; border-radius: .75rem; background: white; min-width: 0; }
+.layout-library-list { list-style: none; padding: 0; margin: .75rem 0 0; display: grid; gap: .35rem; }
+.layout-library button, .layout-library input, .layout-library select, .layout-library textarea { font: inherit; color: inherit; }
+.layout-library input:not([type="checkbox"]), .layout-library select, .layout-library textarea, .layout-library button { padding: .4rem .6rem; border: 1px solid #8eaaa1; border-radius: .35rem; background: white; }
+.layout-library button { cursor: pointer; font-weight: 600; }
+.layout-library button:disabled { opacity: .55; cursor: default; }
+.layout-library button[data-save], .layout-library button[data-new] { color: white; background: #20554a; border-color: #20554a; }
+.layout-library button[aria-pressed="true"] { background: #e4f1ee; border-color: #30655a; }
+.layout-library-entry { width: 100%; text-align: start; overflow-wrap: anywhere; }
+.layout-library form, .layout-library form > label, [data-rows], [data-preview] { display: grid; gap: .6rem; }
+.layout-library form > button { justify-self: start; }
+.layout-library fieldset { min-width: 0; border: 1px solid #c9ded8; border-radius: .5rem; }
+.layout-library-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin: .35rem 0; }
+.layout-library-controls label { display: grid; gap: .2rem; }
+.layout-library-controls input { width: 4rem; }
+.layout-library-preview { background: #f4f9f7; }
+.layout-library-preview label { display: inline-block; margin-bottom: .6rem; }
+.layout-library-preview-row { display: grid; gap: .35rem; }
+.layout-library-preview-row span { background: #def0eb; border: 1px solid #c0dcd3; padding: .45rem; border-radius: .3rem; overflow-wrap: anywhere; }
+.is-mobile { max-width: 22rem; }
+.is-mobile .layout-library-preview-row { grid-template-columns: minmax(0, 1fr) !important; }
+.layout-library p[role="status"]:empty { display: none; }
+@media (max-width: 680px) {
+  .layout-library-columns { grid-template-columns: minmax(0, 1fr); }
+}

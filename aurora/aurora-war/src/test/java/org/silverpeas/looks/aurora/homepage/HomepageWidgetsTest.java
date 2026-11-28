@@ -319,6 +319,29 @@ class HomepageWidgetsTest {
         () -> store.updateLayouts(page, "fr", updates));
   }
 
+  @Test
+  void savesPresetAndCrossZonePlacementAtomically() throws Exception {
+    var store = new HomepageContentStore(root);
+    store.saveConfigured(page, "first", "fr", "Premier", "Bonjour", "",
+        new HomepageContentStore.Layout("main", 1, true));
+    var content = store.read(page, "first", "fr");
+    var revision = store.layoutRevision(page);
+    var updates = List.of(new HomepageContentStore.LayoutUpdate(
+        "first", content.revision(), 1, false, "right"));
+    assertThrows(IllegalArgumentException.class, () ->
+        store.updateLayouts(page, "fr", updates, HomepageLayout.Preset.SINGLE, revision));
+    assertEquals(content, store.read(page, "first", "fr"));
+    assertEquals(revision, store.layoutRevision(page));
+
+    store.updateLayouts(page, "fr", updates, HomepageLayout.Preset.EQUAL, revision);
+    assertEquals(HomepageLayout.Preset.EQUAL.getLayout(), store.readLayout(page));
+    var saved = store.read(page, "first", "fr");
+    assertEquals(new HomepageContentStore.Layout("right", 1, false), saved.layout());
+    assertEquals("Bonjour", saved.html());
+    assertThrows(ConcurrentModificationException.class, () ->
+        store.updateLayouts(page, "fr", updates, HomepageLayout.Preset.EQUAL, revision));
+  }
+
   private LookAuroraHelper helper() {
     var helper = mock(LookAuroraHelper.class);
     var settings = mock(org.silverpeas.looks.aurora.LookSettings.class);

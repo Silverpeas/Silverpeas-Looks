@@ -35,7 +35,7 @@
   <view:sp-head-part>
     <title>Configurer les utilisateurs sélectionnés</title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-selected-users-v1"/>
-    <view:script src="/look/jsp/js/homepage-news.js?version=15592-selected-users-v1"/>
+    <view:script src="/look/jsp/js/homepage-news.js?version=15592-layout-v6"/>
     <view:script src="/look/jsp/js/homepage-selected-users.js?version=15592-v1"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
@@ -54,7 +54,7 @@
               <div class="homepage-placement-fields">
                 <div class="homepage-field">
                   <label for="news-zone">Colonne</label>
-                  <select id="news-zone"><option value="main">Principale</option><option value="right">Droite</option></select>
+                  <select id="news-zone"><%@ include file="layout-zone-options.jspf" %></select>
                 </div>
                 <div class="homepage-field">
                   <label for="news-order">Ordre</label>
