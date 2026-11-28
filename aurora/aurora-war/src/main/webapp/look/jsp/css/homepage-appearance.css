@@ -1,0 +1,97 @@
+.homepage-appearance {
+  max-width: 80rem;
+  margin: 1rem auto;
+  padding: 0 1rem;
+}
+
+.homepage-appearance header,
+.homepage-appearance-actions,
+.homepage-appearance-toolbar,
+.homepage-appearance-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.homepage-appearance form,
+.homepage-appearance section {
+  background: #fff;
+  border: 1px solid #c6ded8;
+  border-radius: .65rem;
+  margin-block: 1rem;
+  padding: 1rem;
+}
+
+.homepage-appearance form > label {
+  font-weight: 600;
+}
+
+:is(.homepage-appearance, .appearance-library) .cm-editor {
+  background: #fafcfb;
+  border: 1px solid #9db9b2;
+  border-radius: .4rem;
+  font-size: .9rem;
+}
+
+:is(.homepage-appearance, .appearance-library) .cm-scroller {
+  min-height: 12rem;
+  max-height: 28rem;
+  overflow: auto;
+}
+
+.homepage-appearance-actions {
+  justify-content: flex-start;
+  margin-top: 1rem;
+}
+
+.homepage-appearance-preview {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  height: 65vh;
+  min-height: 20rem;
+  margin: .75rem auto 0;
+  border: 1px solid #9db9b2;
+  border-radius: .4rem;
+}
+
+.homepage-appearance-toolbar {
+  justify-content: flex-start;
+  margin-bottom: 1rem;
+  padding-bottom: .85rem;
+  border-bottom: 1px solid #c6ded8;
+}
+
+.homepage-appearance-toolbar .homepage-appearance-actions {
+  margin-top: 0;
+}
+
+.homepage-appearance button.homepage-appearance-apply {
+  padding: .5rem .75rem;
+  border: 1px solid #20554a;
+  border-radius: .35rem;
+  background: #20554a;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.homepage-appearance button.homepage-appearance-apply:hover:enabled {
+  background: #153e36;
+}
+
+.homepage-appearance button.homepage-appearance-apply:focus-visible {
+  outline: 2px solid #20554a;
+  outline-offset: 2px;
+}
+
+.homepage-appearance button.homepage-appearance-apply:disabled {
+  border-color: #a8bdb8;
+  background: #e5efed;
+  color: #415950;
+  cursor: default;
+}

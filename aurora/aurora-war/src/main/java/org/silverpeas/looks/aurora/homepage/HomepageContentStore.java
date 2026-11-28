@@ -40,6 +40,8 @@ import java.util.stream.Collectors;
 
 /** File storage outside the deployed application. One instance serializes writes in one JVM. */
 public class HomepageContentStore {
+  static final int MAX_CSS_LENGTH = 24_000;
+  private static final String APPEARANCE_CSS = "appearance.css";
   private static HomepageContentStore installationStore;
   private final Path root;
 
@@ -64,6 +66,203 @@ public class HomepageContentStore {
       if (order < 0 || order > 10000) {
         throw new IllegalArgumentException("Invalid widget placement");
       }
+    }
+  }
+
+  record Appearance(String css, String revision) { }
+
+  synchronized Appearance readAppearance(HomepagePage page) throws IOException {
+    Path file = spaceAppearancePath(page);
+    var settings = properties(page);
+    var legacyCss = settings.getProperty(APPEARANCE_CSS);
+    if (legacyCss != null) {
+      if (Files.notExists(file) && !legacyCss.isBlank()) {
+        writeCss(file, legacyCss);
+      }
+      settings.remove(APPEARANCE_CSS);
+      saveProperties(page, settings);
+    }
+    return appearance(Files.notExists(file) ? "" : Files.readString(file));
+  }
+
+  private Path spaceAppearancePath(HomepagePage page) throws IOException {
+    return path("apparences", "espaces", page.owner() + ".css");
+  }
+
+  private Appearance appearance(String css) {
+    return new Appearance(css, revision(APPEARANCE_CSS, css));
+  }
+
+  synchronized Appearance saveAppearance(HomepagePage page, String css, String expectedRevision)
+      throws IOException {
+    validateCss(css);
+    if (!readAppearance(page).revision().equals(expectedRevision)) {
+      throw new ConcurrentModificationException("Homepage appearance has changed");
+    }
+    Path file = spaceAppearancePath(page);
+    if (css.isBlank()) {
+      Files.deleteIfExists(file);
+      return appearance("");
+    }
+    writeCss(file, css);
+    return appearance(css);
+  }
+
+  private void writeCss(Path file, String css) throws IOException {
+    atomicWrite(file, css.getBytes(StandardCharsets.UTF_8));
+  }
+
+  private void validateCss(String css) {
+    if (css == null || css.length() > MAX_CSS_LENGTH || css.indexOf(0) >= 0) {
+      throw new IllegalArgumentException("Invalid homepage CSS");
+    }
+  }
+
+  public record AppearanceChoice(String id, String name, String css, String revision) {
+    public boolean isBuiltIn() { return revision.isEmpty(); }
+    public String getId() { return id; }
+    public String getName() { return name; }
+    public String getCss() { return css; }
+    public String getRevision() { return revision; }
+  }
+
+  private static final java.util.Map<String, String> BUILT_IN_APPEARANCES =
+      java.util.Map.of("aurora-light", "Claire", "aurora-dark", "Sombre");
+
+  private AppearanceChoice builtInAppearance(String id) throws IOException {
+    Path file = libraryAppearancePath(id);
+    if (Files.notExists(file)) {
+      try (var css = HomepageContentStore.class.getResourceAsStream("appearances/" + id + ".css")) {
+        if (css == null) {
+          throw new IOException("Missing Aurora appearance: " + id);
+        }
+        atomicWrite(file, css.readAllBytes());
+      }
+    }
+    return new AppearanceChoice(id, BUILT_IN_APPEARANCES.get(id), Files.readString(file), "");
+  }
+
+  synchronized java.util.List<AppearanceChoice> appearanceChoices() throws IOException {
+    var entries = appearanceLibraryEntries();
+    var choices = new java.util.ArrayList<AppearanceChoice>();
+    for (String id : BUILT_IN_APPEARANCES.keySet()) {
+      choices.add(builtInAppearance(id));
+    }
+    for (String key : entries.stringPropertyNames()) {
+      if (key.endsWith(".name")) {
+        choices.add(requireAppearanceChoice(entries, key.substring(0, key.length() - 5)));
+      }
+    }
+    return choices.stream()
+        .sorted(java.util.Comparator.comparing(AppearanceChoice::name, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(AppearanceChoice::id))
+        .toList();
+  }
+
+  synchronized AppearanceChoice readAppearanceChoice(String id) throws IOException {
+    if (id != null && BUILT_IN_APPEARANCES.containsKey(id)) {
+      return builtInAppearance(id);
+    }
+    return requireAppearanceChoice(appearanceLibraryEntries(), id);
+  }
+
+  synchronized String saveAppearanceChoice(String id, String name, String css,
+      String expectedRevision) throws IOException {
+    validateCss(css);
+    if (name == null || name.isBlank() || name.strip().length() > 100 || css.isBlank()) {
+      throw new IllegalArgumentException("An appearance requires a name and CSS");
+    }
+    var entries = appearanceLibraryEntries();
+    AppearanceChoice previous = null;
+    if (id == null || id.isEmpty()) {
+      id = java.util.UUID.randomUUID().toString();
+    } else {
+      previous = requireAppearanceChoice(entries, id);
+      checkAppearanceRevision(previous, expectedRevision);
+    }
+    Path file = libraryAppearancePath(id);
+    writeCss(file, css);
+    if (!name.strip().equals(entries.setProperty(id + ".name", name.strip()))) {
+      saveAppearanceName(entries, file, previous);
+    }
+    return id;
+  }
+
+  private void saveAppearanceName(Properties entries, Path file, AppearanceChoice previous)
+      throws IOException {
+    try {
+      saveProperties(appearanceLibraryPath(), entries);
+    } catch (IOException failure) {
+      try {
+        if (previous == null) {
+          Files.deleteIfExists(file);
+        } else {
+          writeCss(file, previous.css());
+        }
+      } catch (IOException rollbackFailure) {
+        failure.addSuppressed(rollbackFailure);
+      }
+      throw failure;
+    }
+  }
+
+  synchronized void deleteAppearanceChoice(String id, String expectedRevision) throws IOException {
+    var entries = appearanceLibraryEntries();
+    checkAppearanceRevision(requireAppearanceChoice(entries, id), expectedRevision);
+    entries.remove(id + ".name");
+    saveProperties(appearanceLibraryPath(), entries);
+    Files.deleteIfExists(libraryAppearancePath(id));
+  }
+
+  private Path appearanceLibraryPath() throws IOException {
+    return path("appearance-library.properties");
+  }
+
+  private Path libraryAppearancePath(String id) throws IOException {
+    if (!BUILT_IN_APPEARANCES.containsKey(id) &&
+        !id.matches("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")) {
+      throw new IllegalArgumentException("Invalid appearance identifier");
+    }
+    return path("apparences", "bibliotheque", id + ".css");
+  }
+
+  private Properties appearanceLibraryEntries() throws IOException {
+    Path index = appearanceLibraryPath();
+    var entries = readProperties(index);
+    boolean migrated = false;
+    for (String key : entries.stringPropertyNames()) {
+      if (key.endsWith(".name")) {
+        String id = key.substring(0, key.length() - 5);
+        String legacyCss = entries.getProperty(id + ".css");
+        if (legacyCss != null) {
+          Path file = libraryAppearancePath(id);
+          if (Files.notExists(file)) {
+            writeCss(file, legacyCss);
+          }
+          entries.remove(id + ".css");
+          migrated = true;
+        }
+      }
+    }
+    if (migrated) {
+      saveProperties(index, entries);
+    }
+    return entries;
+  }
+
+  private AppearanceChoice requireAppearanceChoice(Properties entries, String id)
+      throws IOException {
+    if (id == null || BUILT_IN_APPEARANCES.containsKey(id) || !entries.containsKey(id + ".name")) {
+      throw new NoSuchFileException("Apparence introuvable");
+    }
+    String name = entries.getProperty(id + ".name");
+    String css = Files.readString(libraryAppearancePath(id));
+    return new AppearanceChoice(id, name, css, revision(name, css));
+  }
+
+  private void checkAppearanceRevision(AppearanceChoice choice, String expectedRevision) {
+    if (!choice.revision().equals(expectedRevision)) {
+      throw new ConcurrentModificationException("Library appearance has changed");
     }
   }
 
@@ -99,7 +298,7 @@ public class HomepageContentStore {
   }
 
   public synchronized boolean canApplyPageTemplate(HomepagePage page) throws IOException {
-    return "spaces".equals(page.kind()) && properties(page).isEmpty();
+    return "spaces".equals(page.kind()) && properties(page).keySet().stream().allMatch(APPEARANCE_CSS::equals);
   }
 
   public synchronized void savePageTemplate(HomepagePage source, String name) throws IOException {
@@ -107,6 +306,7 @@ public class HomepageContentStore {
       throw new IllegalArgumentException("Invalid homepage template");
     }
     var snapshot = properties(source);
+    snapshot.remove(APPEARANCE_CSS);
     if (snapshot.isEmpty()) {
       throw new IllegalArgumentException("Empty source homepage");
     }
@@ -149,6 +349,8 @@ public class HomepageContentStore {
     }
     var snapshot = readProperties(file);
     snapshot.remove("name");
+    readAppearance(target);
+    snapshot.remove(APPEARANCE_CSS);
     snapshot.setProperty("page.configuration.version", "1");
     saveProperties(target, snapshot);
   }
