@@ -89,3 +89,23 @@ body { margin: 0; color: #203831; background: #f4f8f7; font: 1rem/1.45 system-ui
 .template-library-delete { padding: .85rem 1rem; border-top: 1px solid #d2e2dd; }
 .template-library-delete p { margin: 0 0 .65rem; }
 .template-library-delete button { color: #8a3026; border-color: #a76960; }
+
+.appearance-library-entry,
+.appearance-library-new {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .55rem .65rem;
+  border: 1px solid #c6ded8;
+  border-radius: .4rem;
+  color: #20554a;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.appearance-library-new { font-weight: 600; }
+.appearance-library-entry:hover,
+.appearance-library-entry[aria-current="page"] { background: #e4f1ee; }
+.appearance-library-entry small { color: #3d6259; }
+.appearance-library-delete { margin-top: 1rem; border-top: 1px solid #d2e2dd; padding-top: 1rem; }
+.appearance-library-delete summary { color: #8a3026; cursor: pointer; }
+.appearance-library-delete svg { vertical-align: middle; }

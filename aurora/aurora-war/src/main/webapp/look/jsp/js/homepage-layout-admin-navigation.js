@@ -30,7 +30,8 @@
   const endpoint = new URL(context + '/AuroraHomepageContent', window.location.origin);
   const entries = [
     {id: 'aurora-layout-library-tab', action: 'layoutLibrary', label: 'Dispositions'},
-    {id: 'aurora-template-library-tab', action: 'templateLibrary', label: 'Gabarits'}
+    {id: 'aurora-template-library-tab', action: 'templateLibrary', label: 'Gabarits'},
+    {id: 'aurora-appearance-library-tab', action: 'appearanceLibrary', label: 'Apparences'}
   ];
   endpoint.searchParams.set('action', 'layoutLibraryAccess');
   const documents = new WeakSet();

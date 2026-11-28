@@ -90,7 +90,7 @@
     <link href='css/${smartmenusSkin}/${smartmenusSkin}.css' rel='stylesheet' type='text/css' />
 
     <c:if test="${lookHelper.userDetail.accessAdmin}">
-      <script defer src="<c:url value='/look/jsp/js/homepage-layout-admin-navigation.js?v=3'/>"></script>
+      <script defer src="<c:url value='/look/jsp/js/homepage-layout-admin-navigation.js?v=4'/>"></script>
     </c:if>
     <c:if test="${not empty extraJavascript}">
       <script type="text/javascript" src="${extraJavascript}"></script>

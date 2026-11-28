@@ -199,6 +199,19 @@
           <c:if test="${param.templateResult == 'applyPageTemplate'}">
             <p role="status">Le gabarit a été appliqué. Vérifiez les liens, les sources et les images pour cet espace.</p>
           </c:if>
+          <c:if test="${canEditAppearance}">
+            <c:url value="/AuroraHomepageContent" var="appearanceUrl">
+              <c:param name="action" value="appearance"/>
+              <c:param name="kind" value="${homepageKind}"/>
+              <c:param name="owner" value="${homepageOwner}"/>
+            </c:url>
+            <section class="homepage-layout-panel" aria-labelledby="homepage-appearance-title">
+              <div class="homepage-catalog-header">
+                <h2 id="homepage-appearance-title">Apparence</h2>
+                <a class="homepage-management-action" href="<c:out value='${appearanceUrl}'/>">CSS avancé</a>
+              </div>
+            </section>
+          </c:if>
           <section class="homepage-layout-panel" aria-labelledby="homepage-layout-title">
             <div class="homepage-catalog-header">
               <h2 id="homepage-layout-title">Disposition de la page</h2>

@@ -1,0 +1,12 @@
+{
+  "name": "aurora-homepage-appearance",
+  "private": true,
+  "scripts": {
+    "build": "esbuild editor.js --bundle --minify --outfile=../../webapp/look/jsp/js/homepage-appearance.min.js"
+  },
+  "dependencies": {
+    "@codemirror/lang-css": "6.3.1",
+    "codemirror": "6.0.2",
+    "esbuild": "0.28.2"
+  }
+}
