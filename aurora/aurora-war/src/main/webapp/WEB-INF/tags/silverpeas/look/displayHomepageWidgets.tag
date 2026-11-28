@@ -32,8 +32,10 @@
 <%@ attribute name="questions" type="java.util.Map" required="false" %>
 <%@ attribute name="users" type="java.util.Map" required="false" %>
 <%@ attribute name="subscriptions" type="java.util.Map" required="false" %>
+<%@ attribute name="fallbackForUnknownZones" type="java.lang.Boolean" required="false" %>
+<%@ attribute name="layoutZones" type="java.util.Set" required="false" %>
 <c:forEach items="${widgets}" var="widget">
-  <c:if test="${widget.enabled and widget.zone == zone}">
+  <c:if test="${widget.enabled and (widget.zone == zone or (fallbackForUnknownZones and not layoutZones.contains(widget.zone)))}">
     <c:choose>
       <c:when test="${widget.type == 'spaceAdmins' and homepageKind == 'spaces'}">
         <div class="secteur-container homepage-space-admins" id="homepage-widget-${widget.id}">
@@ -98,7 +100,9 @@
               </c:forEach>
               <c:if test="${hasNavigationGroup}">
                 <div class="homepage-navigation-group">
-                  <h5>${group == 'spaces' ? 'Sous-espaces' : 'Applications'}</h5>
+                  <c:if test="${group == 'spaces' ? widget.navigationConfiguration.subspacesHeading : widget.navigationConfiguration.appsHeading}">
+                    <h5>${group == 'spaces' ? 'Sous-espaces' : 'Applications'}</h5>
+                  </c:if>
                   <ul class="homepage-navigation-${group}">
                     <c:forEach var="item" items="${homepageNavigation[widget.id]}">
                       <c:if test="${item.space == (group == 'spaces')}">
@@ -174,6 +178,12 @@
             <viewTags:displayNewUsers newUsers="${users[widget.id]}" id="homepage-content-${widget.id}" title="${widget.title}"/>
           </c:otherwise>
         </c:choose>
+      </c:when>
+      <c:when test="${widget.type == 'events' and homepageKind == 'spaces'}">
+        <viewTags:displayNextEvents nextEvents="${requestScope.homepageEvents[widget.id]}"
+            dateFormat="${sessionScope['Silverpeas_LookHelper'].lookSettings.eventDateFormat}"
+            id="homepage-content-${widget.id}" title="${widget.title}"
+            showMore="${widget.eventsConfiguration.showMore}"/>
       </c:when>
       <c:when test="${widget.type == 'events' or widget.type == 'rss'}">
         <c:url value="/AuroraHomepageContent" var="feedUrl">

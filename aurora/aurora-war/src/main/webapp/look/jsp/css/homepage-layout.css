@@ -1,0 +1,390 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+.homepage-layout, .homepage-layout-row {
+  display: grid;
+  gap: 1rem;
+}
+
+.homepage-layout-row {
+  grid-template-columns: var(--homepage-layout-tracks);
+}
+
+.homepage-layout-zone {
+  min-width: 0;
+}
+
+.homepage-layout-zone .homepage-users div.user-card {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.homepage-layout-zone .homepage-users div.user-card .field {
+  width: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.main-home-page .homepage-layout-zone .homepage-news .caption h2 {
+  margin: 0 0 .5rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.main-home-page .homepage-layout-zone .homepage-news .caption h2 a {
+  font-size: inherit;
+  font-weight: 700;
+}
+
+.homepage-layout-zone .homepage-news .homepage-news-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .65rem;
+  font-size: .875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.main-home-page .homepage-layout-zone .homepage-news .caption .homepage-news-meta .news-date {
+  padding: 0;
+  font-size: inherit;
+}
+
+.main-home-page .homepage-layout-zone .homepage-news .caption .homepage-news-meta .sp-link {
+  position: static;
+}
+
+.main-home-page .homepage-layout-zone .homepage-news .caption .homepage-news-summary {
+  margin: .65rem 0 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .homepage-layout-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.homepage-layout-panel {
+  margin: 0 0 24px;
+  padding: clamp(16px, 2.5vw, 24px);
+  border: 1px solid #dde3df;
+  border-radius: 12px;
+  background: #fff;
+  color: #183334;
+}
+
+.homepage-layout-panel h2 {
+  margin: 0 0 16px;
+  font-size: 1.35em;
+}
+
+.homepage-layout-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.homepage-layout-field {
+  flex: 0 1 19rem;
+  min-width: 0;
+}
+
+.homepage-layout-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.homepage-layout-select {
+  position: relative;
+}
+
+.homepage-layout-select::after {
+  position: absolute;
+  inset-inline-end: 1rem;
+  top: calc(50% - 5px);
+  width: 8px;
+  height: 8px;
+  border: solid #245d60;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+  content: "";
+}
+
+.homepage-layout-form .homepage-layout-select select {
+  appearance: none;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 2.5rem 8px 12px;
+  border: 1px solid #819997;
+  border-radius: 8px;
+  background: #fff;
+  color: #183334;
+  font: inherit;
+  cursor: pointer;
+}
+
+.homepage-content-management .homepage-management-action {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid #819997;
+  border-radius: 8px;
+  background: #fff;
+  color: #245d60 !important;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  text-shadow: none;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.homepage-content-management .homepage-management-action:hover {
+  background: #eaf4f3;
+}
+
+.homepage-content-management .homepage-management-action-primary {
+  border-color: #245d60;
+  background: #245d60;
+  color: #fff !important;
+}
+
+.homepage-content-management .homepage-management-action-primary:hover:not(:disabled) {
+  background: #19484b;
+}
+
+.homepage-content-management .homepage-management-action:disabled {
+  border-color: #ccd8d7;
+  background: #edf2f1;
+  color: #4b5958 !important;
+  opacity: 1;
+  cursor: default;
+}
+
+.homepage-management-action:focus-visible,
+.homepage-layout-select select:focus-visible {
+  outline: 2px solid #245d60;
+  outline-offset: 2px;
+}
+
+.homepage-layout-preview:empty {
+  display: none;
+}
+
+.homepage-layout-preview {
+  margin-top: 20px;
+  padding: clamp(10px, 2vw, 16px);
+  border: 1px solid #dbe8e6;
+  border-radius: 12px;
+  background: #f2f7f6;
+}
+
+.homepage-layout-preview,
+.homepage-layout-preview .homepage-layout-row {
+  gap: 10px;
+}
+
+.homepage-layout-preview .homepage-layout-zone {
+  padding: 12px;
+  border: 1px solid #c4d8d5;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.homepage-layout-preview .homepage-layout-zone:has(ul:empty) {
+  border-style: dashed;
+  background: transparent;
+}
+
+.homepage-layout-preview .homepage-layout-zone-heading {
+  margin-bottom: 6px;
+}
+
+.homepage-layout-preview .homepage-layout-zone-heading strong {
+  color: #245d60;
+}
+
+.homepage-layout-preview .homepage-layout-zone ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.homepage-layout-zone-empty {
+  display: none;
+  color: #4b5958;
+}
+
+.homepage-layout-preview ul:empty + .homepage-layout-zone-empty {
+  display: block;
+}
+
+.homepage-layout-preview .homepage-layout-zone {
+  min-height: 4.5rem;
+}
+
+.homepage-layout-preview .homepage-layout-zone .homepage-widget-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 4px 6px;
+  border: 1px solid #d5e5e2;
+  background: #f1f7f6;
+}
+
+.homepage-layout-preview .homepage-widget-card[data-enabled="false"] {
+  background: #f2f3f3;
+  color: #4b5958;
+}
+
+.homepage-layout-preview .homepage-widget-card[data-relocated="true"] {
+  border-inline-start: 3px solid #347578;
+}
+
+.homepage-widget-handle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  cursor: grab;
+}
+
+.homepage-widget-icon {
+  display: inline-flex;
+  flex: none;
+  color: #245d60;
+}
+
+.homepage-widget-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.homepage-widget-hidden-label {
+  font-size: .85em;
+  color: #4b5958;
+}
+
+.homepage-widget-card[data-enabled="true"] .homepage-widget-hidden-label {
+  display: none;
+}
+
+.homepage-widget-menu summary {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-height: 32px;
+  border: 1px solid #abc5c2;
+  border-radius: 6px;
+  background: #fff;
+  color: #245d60;
+  cursor: pointer;
+  list-style: none;
+}
+
+.homepage-widget-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .homepage-widget-card:not(:hover):not(:focus-within) .homepage-widget-menu:not([open]) summary {
+    opacity: 0;
+  }
+}
+
+.homepage-widget-menu-actions {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 6px;
+  top: calc(100% - 2px);
+  display: grid;
+  min-width: 10rem;
+  max-width: min(90vw, 16rem);
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #abc5c2;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 18px #18333425;
+}
+
+.homepage-widget-menu-actions > :is(a, button, label) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  color: #183334;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+.homepage-widget-menu-actions > :is(a, button):hover {
+  background: #eaf4f3;
+}
+
+.homepage-widget-menu-actions > button {
+  cursor: pointer;
+}
+
+.homepage-widget-menu-actions > .homepage-delete-widget {
+  color: #a02632;
+}
+
+.homepage-widget-menu-actions select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.homepage-layout-preview .homepage-dragging {
+  opacity: .5;
+}
+
+.homepage-layout-preview .homepage-layout-zone[data-drop-target] {
+  outline: 2px solid #347578;
+  outline-offset: -2px;
+}
+
+.homepage-widget-menu:not([open]) .homepage-widget-menu-actions {
+  display: none;
+}

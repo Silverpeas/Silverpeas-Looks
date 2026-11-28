@@ -34,8 +34,8 @@
 <view:sp-page>
   <view:sp-head-part>
     <title>Configurer la navigation</title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
-    <view:script src="/look/jsp/js/homepage-news.js?version=15592-navigation-v1"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-checkbox-options-v1"/>
+    <view:script src="/look/jsp/js/homepage-news.js?version=15592-navigation-headings-v1"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <view:window><view:frame>
@@ -53,7 +53,7 @@
               <div class="homepage-placement-fields">
                 <div class="homepage-field">
                   <label for="news-zone">Colonne</label>
-                  <select id="news-zone"><option value="main">Principale</option><option value="right">Droite</option></select>
+                  <select id="news-zone"><%@ include file="layout-zone-options.jspf" %></select>
                 </div>
                 <div class="homepage-field">
                   <label for="news-order">Ordre</label>
@@ -61,9 +61,13 @@
                 </div>
               </div>
               <p>Donnez accès aux applications et aux sous-espaces de cet espace. Chaque lecteur voit uniquement les éléments auxquels il a accès.</p>
-              <label><input id="news-apps" type="checkbox"> Afficher les applications</label>
-              <label><input id="news-subspaces" type="checkbox"> Afficher les sous-espaces</label>
-              <label><input id="news-enabled" type="checkbox"> Afficher ce bloc</label>
+              <div class="homepage-checkbox-options">
+                <label><input id="news-apps" type="checkbox"> Afficher les applications</label>
+                <label><input id="news-subspaces" type="checkbox"> Afficher les sous-espaces</label>
+                <label><input id="news-apps-heading" type="checkbox"> Afficher le titre « Applications »</label>
+                <label><input id="news-subspaces-heading" type="checkbox"> Afficher le titre « Sous-espaces »</label>
+                <label><input id="news-enabled" type="checkbox"> Afficher ce bloc</label>
+              </div>
             </fieldset>
           </view:board>
           <div class="homepage-actions">

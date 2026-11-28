@@ -27,6 +27,7 @@ import java.io.IOException;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
@@ -59,10 +60,167 @@ public class HomepageContentStore {
 
   public record Layout(String zone, int order, boolean enabled) {
     public Layout {
-      if ((!"main".equals(zone) && !"right".equals(zone)) || order < 0 || order > 10000) {
+      HomepagePage.validateIdentifier(zone);
+      if (order < 0 || order > 10000) {
         throw new IllegalArgumentException("Invalid widget placement");
       }
     }
+  }
+
+  public synchronized HomepageLayout readLayout(HomepagePage page) throws IOException {
+    String definition = properties(page).getProperty("layout.rows");
+    if (definition == null) {
+      return HomepageLayout.DEFAULT;
+    }
+    return HomepageLayout.parse(definition);
+  }
+
+  public record LayoutChoice(String id, String label, String description, HomepageLayout layout) {
+    public String getId() { return id; }
+    public String getLabel() { return label; }
+    public String getDescription() { return description; }
+    public HomepageLayout getLayout() { return layout; }
+    public String getDefinition() { return layout.definition(); }
+    public boolean isCustom() { return id.startsWith("custom-"); }
+  }
+
+  public synchronized java.util.List<LayoutChoice> layoutChoices() throws IOException {
+    var entries = readProperties(path("layout-library.properties"));
+    var choices = new java.util.ArrayList<LayoutChoice>();
+    for (var preset : HomepageLayout.Preset.values()) {
+      choices.add(new LayoutChoice(preset.getId(), preset.getLabel(), "", preset.getLayout()));
+    }
+    entries.stringPropertyNames().stream().filter(key -> key.endsWith(".rows"))
+        .map(key -> key.substring(0, key.length() - 5))
+        .map(id -> new LayoutChoice(id, entries.getProperty(id + ".name"),
+            entries.getProperty(id + ".description", ""),
+            HomepageLayout.parse(entries.getProperty(id + ".rows"))))
+        .sorted(java.util.Comparator.comparing(LayoutChoice::label, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(LayoutChoice::id)).forEach(choices::add);
+    return java.util.List.copyOf(choices);
+  }
+
+  synchronized LayoutChoice layoutChoice(String id) throws IOException {
+    return layoutChoices().stream().filter(choice -> choice.id().equals(id)).findFirst()
+        .orElseThrow(() -> new NoSuchFileException("Disposition introuvable"));
+  }
+
+  String layoutChoiceRevision(LayoutChoice choice) {
+    return revision(choice.getDefinition(),
+        choice.label().length() + ":" + choice.label() + choice.description());
+  }
+
+  synchronized LayoutChoice activeLayoutChoice(HomepagePage page, HomepageLayout layout,
+      java.util.List<LayoutChoice> choices) throws IOException {
+    String id = properties(page).getProperty("layout.choice");
+    return choices.stream().filter(choice -> choice.layout().equals(layout)
+        && (id == null ? !choice.isCustom() : choice.id().equals(id))).findFirst().orElse(null);
+  }
+
+  synchronized void saveLayoutChoice(String id, String name, String description,
+      String definition, String expectedRevision) throws IOException {
+    if (name == null || name.isBlank() || name.length() > 120 || description == null
+        || description.length() > 1000 || definition == null || definition.length() > 4096) {
+      throw new IllegalArgumentException("Disposition invalide");
+    }
+    var layout = HomepageLayout.parse(definition);
+    if (layout.rows().size() > 12 || layout.rows().stream().anyMatch(row -> row.zones().size() > 4)) {
+      throw new IllegalArgumentException("La disposition accepte jusqu’à 12 lignes de 4 colonnes");
+    }
+    if (id.isEmpty()) {
+      id = "custom-" + java.util.UUID.randomUUID();
+    } else {
+      checkLayoutChoiceRevision(id, expectedRevision);
+    }
+    var file = path("layout-library.properties");
+    var entries = readProperties(file);
+    entries.setProperty(id + ".name", name.strip());
+    entries.setProperty(id + ".description", description.strip());
+    entries.setProperty(id + ".rows", layout.definition());
+    saveProperties(file, entries);
+  }
+
+  synchronized void deleteLayoutChoice(String id, String expectedRevision) throws IOException {
+    checkLayoutChoiceRevision(id, expectedRevision);
+    var file = path("layout-library.properties");
+    var entries = readProperties(file);
+    entries.remove(id + ".name");
+    entries.remove(id + ".description");
+    entries.remove(id + ".rows");
+    saveProperties(file, entries);
+  }
+
+  private void checkLayoutChoiceRevision(String id, String expectedRevision) throws IOException {
+    var choice = layoutChoice(id);
+    if (!choice.isCustom()) {
+      throw new IllegalArgumentException("Disposition prédéfinie");
+    }
+    if (!layoutChoiceRevision(choice).equals(expectedRevision)) {
+      throw new ConcurrentModificationException("Disposition modifiée");
+    }
+  }
+
+  public synchronized String displayedZone(HomepagePage page, String savedZone)
+      throws IOException {
+    var zones = readLayout(page).getOrderedZoneIds();
+    return zones.contains(savedZone) ? savedZone : zones.getFirst();
+  }
+
+  public synchronized void validatePlacementZone(HomepagePage page, String zone)
+      throws IOException {
+    String definition = properties(page).getProperty("layout.rows");
+    boolean valid = definition == null ? "main".equals(zone) || "right".equals(zone)
+        : HomepageLayout.parse(definition).getZoneIds().contains(zone);
+    if (!valid) {
+      throw new IllegalArgumentException("Unknown homepage zone");
+    }
+  }
+
+  public synchronized String layoutRevision(HomepagePage page) throws IOException {
+    return layoutRevision(properties(page));
+  }
+
+  private String layoutRevision(Properties settings) {
+    var ordered = new java.util.TreeMap<String, String>();
+    settings.stringPropertyNames().forEach(key -> ordered.put(key, settings.getProperty(key)));
+    var fingerprint = new StringBuilder();
+    ordered.forEach((key, value) ->
+        fingerprint.append(key.length()).append(':').append(key)
+            .append(value.length()).append(':').append(value));
+    return revision("homepage-layout", fingerprint.toString());
+  }
+
+  public synchronized void applyLayout(HomepagePage page, HomepageLayout.Preset preset,
+      String widget, String zone, String expectedRevision) throws IOException {
+    var settings = properties(page);
+    if (!layoutRevision(settings).equals(expectedRevision)) {
+      throw new ConcurrentModificationException("Homepage changed");
+    }
+    String definition = preset == null ? settings.getProperty("layout.rows") : preset.definition();
+    var layout = definition == null ? HomepageLayout.DEFAULT : HomepageLayout.parse(definition);
+    var zones = layout.getOrderedZoneIds();
+    var widgets = Arrays.stream(settings.getProperty("widgets", "").split(","))
+        .filter(id -> !id.isBlank())
+        .filter(id -> !Boolean.parseBoolean(settings.getProperty("widget." + id + ".deleted")))
+        .toList();
+    if (preset == null && (widget == null || zone == null || !widgets.contains(widget) || !zones.contains(zone))) {
+      throw new IllegalArgumentException("Invalid widget zone");
+    }
+    for (String id : widgets) {
+      String key = "widget." + id + ".zone";
+      if (id.equals(widget)) {
+        settings.setProperty(key, zone);
+      } else if (!zones.contains(settings.getProperty(key, "main"))) {
+        settings.setProperty(key, zones.getLast());
+      }
+    }
+    if (definition != null) {
+      settings.setProperty("layout.rows", definition);
+    }
+    if (preset != null) {
+      settings.setProperty("layout.choice", preset.getId());
+    }
+    saveProperties(page, settings);
   }
 
   public record Content(String title, String html, String revision, Layout layout) { }
@@ -304,10 +462,46 @@ public class HomepageContentStore {
     saveProperties(page, properties);
   }
 
-  public record LayoutUpdate(String widget, String revision, int order, boolean enabled) { }
+  public record LayoutUpdate(String widget, String revision, int order, boolean enabled,
+      String zone) {
+    public LayoutUpdate(String widget, String revision, int order, boolean enabled) {
+      this(widget, revision, order, enabled, null);
+    }
+  }
 
   public synchronized void updateLayouts(HomepagePage page, String language,
       java.util.List<LayoutUpdate> updates) throws IOException {
+    updateLayoutChoice(page, language, updates, null, null);
+  }
+
+  public synchronized void updateLayouts(HomepagePage page, String language,
+      java.util.List<LayoutUpdate> updates, HomepageLayout.Preset preset, String expectedRevision)
+      throws IOException {
+    updateLayoutChoice(page, language, updates, preset == null ? null
+        : new LayoutChoice(preset.getId(), preset.getLabel(), "", preset.getLayout()), expectedRevision);
+  }
+
+  synchronized void applyLayoutChoice(HomepagePage page, String language,
+      java.util.List<LayoutUpdate> updates, String id, String definition, String expectedRevision)
+      throws IOException {
+    var choice = "CURRENT".equals(id)
+        ? new LayoutChoice(id, "Disposition actuelle", "", readLayout(page))
+        : id == null ? null : layoutChoice(id);
+    if (choice != null && (choice.isCustom() || definition != null)
+        && !choice.getDefinition().equals(definition)) {
+      throw new ConcurrentModificationException("Layout changed");
+    }
+    updateLayoutChoice(page, language, updates, choice, expectedRevision);
+  }
+
+  synchronized void updateLayoutChoice(HomepagePage page, String language,
+      java.util.List<LayoutUpdate> updates, LayoutChoice choice, String expectedRevision)
+      throws IOException {
+    var settings = properties(page);
+    if (choice != null && !layoutRevision(settings).equals(expectedRevision)) {
+      throw new ConcurrentModificationException("Homepage changed");
+    }
+    var zones = choice == null ? java.util.Set.<String>of() : choice.layout().getZoneIds();
     var deleted = deletedWidgets(page);
     var current = widgets(page, language).stream()
         .filter(widget -> !deleted.contains(widget.getId())).toList();
@@ -316,13 +510,22 @@ public class HomepageContentStore {
         .map(Widget::getId).collect(Collectors.toSet()))) {
       throw new ConcurrentModificationException("Widget list changed");
     }
-    var settings = properties(page);
+    if (choice != null) {
+      settings.setProperty("layout.rows", choice.getDefinition());
+      if (!"CURRENT".equals(choice.id())) {
+        settings.setProperty("layout.choice", choice.id());
+      }
+    }
     for (var update : updates) {
       var content = read(page, update.widget(), language);
       if (!content.revision().equals(update.revision())) {
         throw new ConcurrentModificationException("Widget changed");
       }
-      var layout = new Layout(content.layout().zone(), update.order(), update.enabled());
+      if (choice != null && (update.zone() == null || !zones.contains(update.zone()))) {
+        throw new IllegalArgumentException("Invalid widget zone");
+      }
+      var layout = new Layout(choice == null ? content.layout().zone() : update.zone(),
+          update.order(), update.enabled());
       configureLayout(settings, "widget." + update.widget(), content.title(), layout);
     }
     saveProperties(page, settings);
@@ -364,15 +567,24 @@ public class HomepageContentStore {
       throw new IllegalArgumentException("Invalid title");
     }
     properties.setProperty(prefix + ".title", title);
-    properties.setProperty(prefix + ".zone", layout.zone());
+    String definition = properties.getProperty("layout.rows");
+    var zones = (definition == null ? HomepageLayout.DEFAULT : HomepageLayout.parse(definition))
+        .getOrderedZoneIds();
+    String zone = definition == null || zones.contains(layout.zone())
+        ? layout.zone() : zones.getFirst();
+    properties.setProperty(prefix + ".zone", zone);
     properties.setProperty(prefix + ".enabled", String.valueOf(layout.enabled()));
     properties.setProperty(prefix + ".order", String.valueOf(layout.order()));
   }
 
   private void saveProperties(HomepagePage page, Properties properties) throws IOException {
+    saveProperties(propertiesPath(page), properties);
+  }
+
+  private void saveProperties(Path file, Properties properties) throws IOException {
     StringWriter writer = new StringWriter();
     properties.store(writer, "Aurora homepage");
-    atomicWrite(propertiesPath(page),
+    atomicWrite(file,
         writer.toString().getBytes(StandardCharsets.UTF_8));
   }
 
@@ -630,7 +842,14 @@ public class HomepageContentStore {
     saveProperties(page, properties);
   }
 
-  public record NavigationConfiguration(boolean apps, boolean subspaces) {
+  public record NavigationConfiguration(boolean apps, boolean subspaces,
+      boolean appsHeading, boolean subspacesHeading) {
+    public NavigationConfiguration(boolean apps, boolean subspaces) {
+      this(apps, subspaces, true, true);
+    }
+
+    public boolean isAppsHeading() { return appsHeading; }
+    public boolean isSubspacesHeading() { return subspacesHeading; }
     public boolean isApps() { return apps; }
     public boolean isSubspaces() { return subspaces; }
   }
@@ -687,7 +906,9 @@ public class HomepageContentStore {
   private NavigationConfiguration readNavigation(Properties properties, String prefix) {
     return new NavigationConfiguration(
         Boolean.parseBoolean(properties.getProperty(prefix + ".apps", "true")),
-        Boolean.parseBoolean(properties.getProperty(prefix + ".subspaces", "true")));
+        Boolean.parseBoolean(properties.getProperty(prefix + ".subspaces", "true")),
+        Boolean.parseBoolean(properties.getProperty(prefix + ".appsHeading", "true")),
+        Boolean.parseBoolean(properties.getProperty(prefix + ".subspacesHeading", "true")));
   }
 
   public synchronized void saveSpaceAdminsWidget(HomepagePage page, String widget, String language,
@@ -724,6 +945,8 @@ public class HomepageContentStore {
     properties.setProperty(prefix + ".type", "navigation");
     properties.setProperty(prefix + ".apps", String.valueOf(configuration.apps()));
     properties.setProperty(prefix + ".subspaces", String.valueOf(configuration.subspaces()));
+    properties.setProperty(prefix + ".appsHeading", String.valueOf(configuration.appsHeading()));
+    properties.setProperty(prefix + ".subspacesHeading", String.valueOf(configuration.subspacesHeading()));
     saveProperties(page, properties);
   }
 
@@ -992,7 +1215,10 @@ public class HomepageContentStore {
   }
 
   private Properties properties(HomepagePage page) throws IOException {
-    Path file = propertiesPath(page);
+    return readProperties(propertiesPath(page));
+  }
+
+  private Properties readProperties(Path file) throws IOException {
     Properties properties = new Properties();
     if (Files.exists(file)) {
       try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {

@@ -89,6 +89,9 @@
     <link href="css/sm-core-css.css" rel="stylesheet" type="text/css" />
     <link href='css/${smartmenusSkin}/${smartmenusSkin}.css' rel='stylesheet' type='text/css' />
 
+    <c:if test="${lookHelper.userDetail.accessAdmin}">
+      <script defer src="<c:url value='/look/jsp/js/homepage-layout-admin-navigation.js?v=1'/>"></script>
+    </c:if>
     <c:if test="${not empty extraJavascript}">
       <script type="text/javascript" src="${extraJavascript}"></script>
     </c:if>

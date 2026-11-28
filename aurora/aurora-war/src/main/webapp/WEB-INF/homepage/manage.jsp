@@ -164,18 +164,19 @@
 </c:url>
 <view:sp-page>
   <view:sp-head-part>
-    <view:script src="/look/jsp/js/homepage-management.js?version=15592-layout-v1"/>
+    <view:script src="/look/jsp/js/homepage-management.js?version=15592-layout-library-v1"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-layout-v6"/>
     <title>Modifier la page d’accueil</title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-dialog-buttons-v1"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v7"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <view:browseBar>
       <view:browseBarElt label="Page d’accueil" link="${homeUrl}"/>
-      <view:browseBarElt label="Widgets"/>
+      <view:browseBarElt label="Configuration de l’accueil"/>
     </view:browseBar>
     <view:window>
       <view:frame>
-        <main class="homepage-content-editor homepage-content-management" data-kind="${param.kind}" data-owner="<c:out value='${param.owner}'/>" data-language="${homepageLanguage}" data-csrf="<c:out value='${homepageCsrf}'/>" data-endpoint="<c:url value='/AuroraHomepageContent'/>">
+        <main class="homepage-content-editor homepage-content-management" data-kind="${param.kind}" data-owner="<c:out value='${param.owner}'/>" data-language="${homepageLanguage}" data-csrf="<c:out value='${homepageCsrf}'/>" data-layout-revision="${homepageLayoutRevision}" data-endpoint="<c:url value='/AuroraHomepageContent'/>">
           <p role="status" class="homepage-delete-status"></p>
           <dialog class="homepage-delete-dialog" aria-labelledby="homepage-delete-title">
             <h2 id="homepage-delete-title">Supprimer ce widget ?</h2>
@@ -188,177 +189,208 @@
           <header class="homepage-management-header">
             <div>
               <h1>Modifier la page d’accueil</h1>
-              <p class="homepage-introduction">Ajoutez des widgets et choisissez leur colonne, leur ordre et leur visibilité.</p>
+              <p class="homepage-introduction">Glissez les widgets pour les réordonner ou les déplacer vers une autre zone.</p>
             </div>
-            <a class="simple-button homepage-return" href="<c:out value='${homeUrl}'/>">Retour à la page d’accueil</a>
+            <a class="homepage-management-action homepage-return" href="<c:out value='${homeUrl}'/>">Retour à la page d’accueil</a>
           </header>
-          <div class="homepage-management-layout">
-          <section class="homepage-installed" aria-labelledby="homepage-installed-title">
-          <h2 id="homepage-installed-title">Widgets installés</h2>
-          <p class="homepage-section-description">Organisez les widgets affichés sur votre page d’accueil.</p>
-          <c:choose>
-            <c:when test="${empty homepageWidgets}">
-              <view:board>
-                <div class="homepage-empty-state">
-                  <h2>Aucun widget pour le moment</h2>
-                  <p>Choisissez un widget dans le catalogue pour commencer.</p>
-                </div>
-              </view:board>
-            </c:when>
-            <c:otherwise>
-              <table class="homepage-installed-table">
-                <thead><tr><th aria-label="Ordre"></th><th>Widget</th><th>Type</th><th>Colonne</th><th>Ordre</th><th>Affichage</th><th>Actions</th></tr></thead>
-                <tbody>
-                <c:forEach items="${homepageWidgets}" var="widget">
-                  <c:url value="/AuroraHomepageContent" var="editUrl">
-                    <c:param name="action" value="${widget.type == 'medias' ? 'mediasEditor' : widget.type == 'selectedUsers' ? 'selectedUsersEditor' : widget.type == 'spaceAdmins' ? 'spaceAdminsEditor' : widget.type == 'image' ? 'imageEditor' : widget.type == 'navigation' ? 'navigationEditor' : widget.type == 'weather' ? 'weatherEditor' : widget.type == 'bookmarks' ? 'bookmarksEditor' : widget.type == 'search' ? 'searchEditor' : widget.type == 'news' ? 'newsEditor' : (widget.type == 'publications' ? 'publicationsEditor' : (widget.type == 'ephemeris' ? 'ephemerisEditor' : (widget.type == 'events' ? 'eventsEditor' : (widget.type == 'rss' ? 'rssEditor' : (widget.type == 'faq' ? 'faqEditor' : (widget.type == 'users' ? 'usersEditor' : (widget.type == 'subscriptions' ? 'subscriptionsEditor' : (widget.type == 'shortcuts' ? 'shortcutsEditor' : 'editor'))))))))}"/>
-                    <c:param name="kind" value="${param.kind}"/>
-                    <c:param name="owner" value="${param.owner}"/>
-                    <c:param name="widget" value="${widget.id}"/>
-                    <c:param name="language" value="${homepageLanguage}"/>
-                  </c:url>
-                  <c:set var="editLink"><a href="<c:out value='${editUrl}'/>"><c:out value="${empty widget.title ? 'Zone sans titre' : widget.title}"/></a></c:set>
-                  <c:set var="displayStatus"><button type="button" aria-pressed="${widget.enabled}" title="Afficher ou masquer le widget" class="homepage-status-badge ${widget.enabled ? 'homepage-status-visible' : 'homepage-status-hidden'}"><c:out value="${widget.enabled ? 'Visible' : 'Masquée'}"/></button></c:set>
-                  <c:set var="deleteButton"><button type="button" class="homepage-delete-widget simple-button" aria-label="Supprimer le widget" title="Supprimer le widget" data-widget="<c:out value='${widget.id}'/>" data-revision="<c:out value='${widget.revision}'/>" data-kind="<c:out value='${param.kind}'/>" data-owner="<c:out value='${param.owner}'/>" data-language="<c:out value='${homepageLanguage}'/>"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg></button></c:set>
-                  <c:set var="widgetActions"><span class="homepage-widget-actions"><a class="homepage-edit-widget simple-button" href="<c:out value='${editUrl}'/>" aria-label="Modifier le widget" title="Modifier le widget"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 3 5 5-12 12-6 1 1-6z M14 5l5 5"/></svg></a>${deleteButton}</span></c:set>
-                  <tr data-widget="${widget.id}" data-revision="${widget.revision}" data-enabled="${widget.enabled}" data-zone="${widget.zone}">
-                    <td><button type="button" draggable="true" class="homepage-widget-grip" aria-label="Déplacer le widget" title="Glisser pour déplacer ; flèches haut et bas au clavier"><svg viewBox="0 0 16 24" width="16" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="6" r="1.5"/><circle cx="11" cy="6" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="11" cy="12" r="1.5"/><circle cx="5" cy="18" r="1.5"/><circle cx="11" cy="18" r="1.5"/></svg></button></td>
-                    <td>${editLink}</td>
-                    <td>${widget.type == 'medias' ? 'Derniers médias des galeries' : widget.type == 'selectedUsers' ? 'Utilisateurs sélectionnés' : widget.type == 'spaceAdmins' ? 'Responsables de l’espace' : widget.type == 'image' ? 'Image' : widget.type == 'navigation' ? 'Navigation' : widget.type == 'weather' ? 'Météo' : widget.type == 'bookmarks' ? 'Favoris personnels' : widget.type == 'search' ? 'Recherche' : widget.type == 'news' ? 'Actualités' : (widget.type == 'publications' ? 'Dernières publications' : (widget.type == 'ephemeris' ? 'Éphémérides' : (widget.type == 'events' ? 'Prochains événements' : (widget.type == 'rss' ? 'Flux RSS' : (widget.type == 'faq' ? 'FAQ' : (widget.type == 'users' ? (param.kind == 'spaces' ? 'Nouveaux utilisateurs de l’espace' : 'Nouveaux utilisateurs') : (widget.type == 'subscriptions' ? 'Actualités des abonnements' : (widget.type == 'shortcuts' ? 'Raccourcis' : 'Zone libre'))))))))}</td>
-                    <td>${widget.zone == 'right' ? 'Droite' : 'Principale'}</td>
-                    <td>${widget.order}</td>
-                    <td>${displayStatus}</td>
-                    <td>${widgetActions}</td>
-                  </tr>
-                </c:forEach>
-              </tbody></table>
-            </c:otherwise>
-          </c:choose>
-          <p class="homepage-help">Glissez la poignée pour ordonner les widgets dans leur colonne. Cliquez sur la pastille pour les afficher ou les masquer.</p>
-          </section>
-          <aside class="homepage-catalog" aria-labelledby="homepage-catalog-title">
-            <h2 id="homepage-catalog-title">Ajouter un widget</h2>
-            <p class="homepage-section-description">Choisissez un widget pour le configurer et l’ajouter à la page.</p>
-            <div class="homepage-catalog-filters" role="group" aria-label="Catégories de widgets">
-              <button type="button" class="simple-button" data-catalog-filter="all" aria-pressed="true">Tous</button>
-              <button type="button" class="simple-button" data-catalog-filter="content" aria-pressed="false">Contenus</button>
-              <button type="button" class="simple-button" data-catalog-filter="community" aria-pressed="false">Vie collective</button>
-              <button type="button" class="simple-button" data-catalog-filter="services" aria-pressed="false">Pratique</button>
+          <section class="homepage-layout-panel" aria-labelledby="homepage-layout-title">
+            <div class="homepage-catalog-header">
+              <h2 id="homepage-layout-title">Disposition de la page</h2>
+              <button type="button" class="homepage-management-action" data-open-catalog
+                      aria-haspopup="dialog" aria-controls="homepage-widget-catalog">Catalogue de widgets</button>
             </div>
-            <div class="homepage-catalog-grid">
+            <form class="homepage-layout-form" data-active-preset="${homepageActiveLayoutPreset}">
+              <div class="homepage-layout-field">
+                <label for="homepage-layout-preset">Disposition</label>
+                <div class="homepage-layout-select">
+                  <select id="homepage-layout-preset">
+                    <c:if test="${empty homepageActiveLayoutPreset}"><option value="" disabled>Choisir une disposition</option></c:if>
+                    <c:forEach items="${homepageLayoutPresets}" var="preset">
+                      <option value="${preset.id}" ${preset.id eq homepageActiveLayoutPreset ? 'selected' : ''}><c:out value="${preset.label}"/></option>
+                    </c:forEach>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="homepage-management-action homepage-management-action-primary" disabled>Enregistrer</button>
+              <button type="button" class="homepage-management-action" data-layout-reset disabled>Annuler</button>
+            </form>
+            <div class="homepage-layout homepage-layout-preview" role="region" aria-label="Aperçu de la disposition"></div>
+            <c:forEach items="${homepageLayoutPresets}" var="preset">
+              <template data-layout-preset="${preset.id}" data-layout-definition="${preset.definition}">
+                <c:forEach items="${preset.layout.rows}" var="row">
+                  <div class="homepage-layout-row" style="--homepage-layout-tracks: ${row.tracks}">
+                    <c:forEach items="${row.zones}" var="zone">
+                      <div class="homepage-layout-zone" data-preview-zone="${zone.id}"></div>
+                    </c:forEach>
+                  </div>
+                </c:forEach>
+              </template>
+            </c:forEach>
+          </section>
+          <template class="homepage-widget-source">
+            <c:forEach items="${homepageWidgets}" var="widget">
+              <c:url value="/AuroraHomepageContent" var="editUrl">
+                <c:param name="action" value="${widget.type == 'medias' ? 'mediasEditor' : widget.type == 'selectedUsers' ? 'selectedUsersEditor' : widget.type == 'spaceAdmins' ? 'spaceAdminsEditor' : widget.type == 'image' ? 'imageEditor' : widget.type == 'navigation' ? 'navigationEditor' : widget.type == 'weather' ? 'weatherEditor' : widget.type == 'bookmarks' ? 'bookmarksEditor' : widget.type == 'search' ? 'searchEditor' : widget.type == 'news' ? 'newsEditor' : (widget.type == 'publications' ? 'publicationsEditor' : (widget.type == 'ephemeris' ? 'ephemerisEditor' : (widget.type == 'events' ? 'eventsEditor' : (widget.type == 'rss' ? 'rssEditor' : (widget.type == 'faq' ? 'faqEditor' : (widget.type == 'users' ? 'usersEditor' : (widget.type == 'subscriptions' ? 'subscriptionsEditor' : (widget.type == 'shortcuts' ? 'shortcutsEditor' : 'editor'))))))))}"/>
+                <c:param name="kind" value="${param.kind}"/>
+                <c:param name="owner" value="${param.owner}"/>
+                <c:param name="widget" value="${widget.id}"/>
+                <c:param name="language" value="${homepageLanguage}"/>
+              </c:url>
+              <c:set var="deleteButton"><button type="button" class="homepage-delete-widget" aria-label="Supprimer le widget" title="Supprimer le widget" data-widget="<c:out value='${widget.id}'/>" data-revision="<c:out value='${widget.revision}'/>" data-kind="<c:out value='${param.kind}'/>" data-owner="<c:out value='${param.owner}'/>" data-language="<c:out value='${homepageLanguage}'/>">Supprimer</button></c:set>
+              <li class="homepage-widget-card" data-widget="<c:out value='${widget.id}'/>"
+                  data-type="<c:out value='${widget.type}'/>" data-revision="<c:out value='${widget.revision}'/>"
+                  data-enabled="${widget.enabled}" data-zone="<c:out value='${widget.zone}'/>">
+                <span class="homepage-widget-handle" draggable="true">
+                  <span class="homepage-widget-icon"></span>
+                  <span><c:out value="${empty widget.title ? 'Widget sans titre' : widget.title}"/></span>
+                </span>
+                <span class="homepage-widget-hidden-label">Masqué</span>
+                <details class="homepage-widget-menu">
+                  <summary aria-label="Actions pour <c:out value='${widget.title}'/>">⋯</summary>
+                  <div class="homepage-widget-menu-actions">
+                    <a href="<c:out value='${editUrl}'/>">Modifier</a>
+                    <button type="button" data-widget-visibility></button>
+                    <label>Déplacer vers <select data-widget-zone></select></label>
+                    <button type="button" data-widget-step="-1">Monter</button>
+                    <button type="button" data-widget-step="1">Descendre</button>
+                    ${deleteButton}
+                  </div>
+                </details>
+              </li>
+            </c:forEach>
+          </template>
+          <dialog id="homepage-widget-catalog" class="homepage-catalog" aria-labelledby="homepage-catalog-title">
+            <div class="homepage-catalog-toolbar">
+              <div class="homepage-catalog-header">
+                <h2 id="homepage-catalog-title">Catalogue de widgets</h2>
+                <form method="dialog">
+                  <button class="homepage-catalog-icon" aria-label="Fermer le catalogue" title="Fermer le catalogue">×</button>
+                </form>
+              </div>
+              <label class="homepage-catalog-search">Rechercher un widget
+                <input type="search" data-catalog-search autofocus>
+              </label>
+              <div class="homepage-catalog-filters" role="group" aria-label="Catégories de widgets">
+                <button type="button" class="simple-button" data-catalog-filter="all" aria-pressed="true">Tous</button>
+                <button type="button" class="simple-button" data-catalog-filter="content" aria-pressed="false">Contenus</button>
+                <button type="button" class="simple-button" data-catalog-filter="community" aria-pressed="false">Vie collective</button>
+                <button type="button" class="simple-button" data-catalog-filter="services" aria-pressed="false">Pratique</button>
+              </div>
+              <p class="homepage-catalog-message" data-catalog-message role="status"></p>
+            </div>
+            <div class="homepage-catalog-list">
               <c:if test="${param.kind == 'spaces'}">
-                <a class="homepage-catalog-tile" data-category="community" href="<c:out value='${addSpaceAdminsUrl}'/>">
+                <a class="homepage-catalog-tile" data-category="community" data-widget-type="spaceAdmins" href="<c:out value='${addSpaceAdminsUrl}'/>">
                   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 14 0v3 M17 3a4 4 0 0 1 0 8 M19 14a6 6 0 0 1 3 5v2"/></svg>
                   <span class="homepage-catalog-name">Responsables de l’espace</span>
                   <span class="homepage-catalog-description">Identifiez les personnes responsables de cet espace.</span>
                   <span class="homepage-catalog-add" aria-hidden="true">+</span>
                 </a>
-                <a class="homepage-catalog-tile" data-category="services" href="<c:out value='${addNavigationUrl}'/>">
+                <a class="homepage-catalog-tile" data-category="services" data-widget-type="navigation" href="<c:out value='${addNavigationUrl}'/>">
                   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg>
                   <span class="homepage-catalog-name">Navigation</span>
                   <span class="homepage-catalog-description">Donnez accès aux applications et aux sous-espaces de cet espace.</span>
                   <span class="homepage-catalog-add" aria-hidden="true">+</span>
                 </a>
               </c:if>
-              <a class="homepage-catalog-tile" data-category="content" href="<c:out value='${addUrl}'/>">
+              <a class="homepage-catalog-tile" data-category="content" data-widget-type="html" href="<c:out value='${addUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h4"/></svg>
                 <span class="homepage-catalog-name">Zone libre</span>
                 <span class="homepage-catalog-description">Composez un contenu avec du texte, des images et des liens.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a>
-              <a class="homepage-catalog-tile" data-category="content" href="<c:out value='${addNewsUrl}'/>">
+              <a class="homepage-catalog-tile" data-category="content" data-widget-type="news" href="<c:out value='${addNewsUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4z M8 8h3v4H8z M14 8h3 M14 12h3 M8 16h9"/></svg>
                 <span class="homepage-catalog-name">Actualités</span>
                 <span class="homepage-catalog-description">Mettez en avant les nouvelles de votre organisation.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a>
-              <a class="homepage-catalog-tile" data-category="content" href="<c:out value='${addMediasUrl}'/>">
+              <a class="homepage-catalog-tile" data-category="content" data-widget-type="medias" href="<c:out value='${addMediasUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 8h1"/></svg>
                 <span class="homepage-catalog-name">Derniers médias des galeries</span>
                 <span class="homepage-catalog-description">Présentez les nouveaux médias d’un espace ou d’une galerie.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a>
-              <a class="homepage-catalog-tile" data-category="content" href="<c:out value='${addPublicationsUrl}'/>">
+              <a class="homepage-catalog-tile" data-category="content" data-widget-type="publications" href="<c:out value='${addPublicationsUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/></svg>
                 <span class="homepage-catalog-name">Dernières publications</span>
                 <span class="homepage-catalog-description">Retrouvez les documents récemment publiés.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a>
-              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="content" href="<c:out value='${addRssUrl}'/>">
+              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="content" data-widget-type="rss" href="<c:out value='${addRssUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 5a14 14 0 0 1 14 14 M5 11a8 8 0 0 1 8 8 M5 18h1v1H5z"/></svg>
                 <span class="homepage-catalog-name">Flux RSS</span>
                 <span class="homepage-catalog-description">Suivez les nouveautés de vos sources externes.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a></c:if>
-              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="content" href="<c:out value='${addSubscriptionsUrl}'/>">
+              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="content" data-widget-type="subscriptions" href="<c:out value='${addSubscriptionsUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 16V9a6 6 0 0 1 12 0v7l2 2H4z M10 21h4"/></svg>
                 <span class="homepage-catalog-name">Actualités des abonnements</span>
                 <span class="homepage-catalog-description">Regroupez les nouveautés suivies par chaque utilisateur.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a></c:if>
-              <a class="homepage-catalog-tile" data-category="community" href="<c:out value='${addEventsUrl}'/>">
+              <a class="homepage-catalog-tile" data-category="community" data-widget-type="events" href="<c:out value='${addEventsUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h3 M8 17h6"/></svg>
                 <span class="homepage-catalog-name">Prochains événements</span>
                 <span class="homepage-catalog-description">Affichez les rendez-vous à venir.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a>
-              <c:if test="${param.kind == 'spaces'}"><a class="homepage-catalog-tile" data-category="community" href="<c:out value='${addUsersUrl}'/>">
+              <c:if test="${param.kind == 'spaces'}"><a class="homepage-catalog-tile" data-category="community" data-widget-type="users" href="<c:out value='${addUsersUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-2a6 6 0 0 1 12 0v2 M19 8v6 M16 11h6"/></svg>
                 <span class="homepage-catalog-name">Nouveaux utilisateurs de l’espace</span>
                 <span class="homepage-catalog-description">Présentez les nouveaux utilisateurs ayant accès à cet espace.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a></c:if>
-              <a class="homepage-catalog-tile" data-category="community" href="<c:out value='${addSelectedUsersUrl}'/>">
+              <a class="homepage-catalog-tile" data-category="community" data-widget-type="selectedUsers" href="<c:out value='${addSelectedUsersUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-2a6 6 0 0 1 12 0v2 M19 8v6 M16 11h6"/></svg>
                 <span class="homepage-catalog-name">Utilisateurs sélectionnés</span>
                 <span class="homepage-catalog-description">Mettez en avant les personnes de votre choix sur la page d’accueil.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a>
-              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="community" href="<c:out value='${addFaqUrl}'/>">
+              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="community" data-widget-type="faq" href="<c:out value='${addFaqUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h18v14H9l-6 4z M9 9a3 3 0 1 1 5 2l-2 1v1 M12 15v1"/></svg>
                 <span class="homepage-catalog-name">FAQ</span>
                 <span class="homepage-catalog-description">Donnez accès aux questions et réponses utiles.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a></c:if>
-              <a class="homepage-catalog-tile" data-category="content" href="<c:out value='${addImageUrl}'/>">
+              <a class="homepage-catalog-tile" data-category="content" data-widget-type="image" href="<c:out value='${addImageUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg>
                 <span class="homepage-catalog-name">Image</span>
                 <span class="homepage-catalog-description">Ajoutez une image, avec un lien si vous le souhaitez.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a>
-              <a class="homepage-catalog-tile" data-category="services" href="<c:out value='${addShortcutsUrl}'/>">
+              <a class="homepage-catalog-tile" data-category="services" data-widget-type="shortcuts" href="<c:out value='${addShortcutsUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 15l6-6 M8 17l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0 M16 7l1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/></svg>
                 <span class="homepage-catalog-name">Raccourcis</span>
                 <span class="homepage-catalog-description">Proposez des liens utiles sur la page d’accueil.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a>
-              <a class="homepage-catalog-tile" data-category="services" href="<c:out value='${addSearchUrl}'/>">
+              <a class="homepage-catalog-tile" data-category="services" data-widget-type="search" href="<c:out value='${addSearchUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6"/></svg>
                 <span class="homepage-catalog-name">Recherche</span>
                 <span class="homepage-catalog-description">Recherchez par plan de classement ou avec un formulaire avancé.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a>
-              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="services" href="<c:out value='${addBookmarksUrl}'/>">
+              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="services" data-widget-type="bookmarks" href="<c:out value='${addBookmarksUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
                 <span class="homepage-catalog-name">Favoris personnels</span>
                 <span class="homepage-catalog-description">Retrouvez les favoris propres à chaque utilisateur.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a></c:if>
-              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="services" href="<c:out value='${addEphemerisUrl}'/>">
+              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="services" data-widget-type="ephemeris" href="<c:out value='${addEphemerisUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/></svg>
                 <span class="homepage-catalog-name">Éphémérides</span>
                 <span class="homepage-catalog-description">Affichez les informations et les fêtes du jour.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a></c:if>
-              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="services" href="<c:out value='${addWeatherUrl}'/>">
+              <c:if test="${param.kind != 'spaces'}"><a class="homepage-catalog-tile" data-category="services" data-widget-type="weather" href="<c:out value='${addWeatherUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 16a5 5 0 1 1 9-4h1a4 4 0 0 1 0 8H7a4 4 0 1 1 1-8 M5 3v2 M1 7l2 1 M10 3l-1 2"/></svg>
                 <span class="homepage-catalog-name">Météo</span>
                 <span class="homepage-catalog-description">Consultez les prévisions des villes configurées.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a></c:if>
             </div>
-          </aside>
-          </div>
+          </dialog>
         </main>
       </view:frame>
     </view:window>
