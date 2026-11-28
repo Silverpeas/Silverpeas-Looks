@@ -205,6 +205,7 @@ class HomepageContentServletTest {
     when(request.getParameter("enabled")).thenReturn("true");
     when(request.getParameter("apps")).thenReturn("true");
     when(request.getParameter("subspaces")).thenReturn("false");
+    when(request.getParameter("appsHeading")).thenReturn("false");
     when(request.getParameter("revision")).thenReturn("");
     servlet.doPost(request, response);
     verify(response).sendError(403);
@@ -214,6 +215,8 @@ class HomepageContentServletTest {
     assertEquals("navigation", saved.type());
     assertTrue(saved.navigationConfiguration().apps());
     assertFalse(saved.navigationConfiguration().subspaces());
+    assertFalse(saved.navigationConfiguration().appsHeading());
+    assertTrue(saved.navigationConfiguration().subspacesHeading());
     assertTrue(output.toString().contains("\"title\":\"Explorer\""));
   }
 
@@ -461,6 +464,8 @@ class HomepageContentServletTest {
   @Test
   void dynamicNewsUsesTheSharedPlacementAndRevision() throws Exception {
     prepareNewsSave();
+    var page = new HomepagePage("skins", "waves");
+    store.applyLayout(page, HomepageLayout.Preset.EQUAL, null, null, store.layoutRevision(page));
     when(request.getParameter("widget")).thenReturn("news-fourth");
     when(request.getParameter("title")).thenReturn("Vie des équipes");
     when(request.getParameter("zone")).thenReturn("right");
@@ -707,7 +712,13 @@ class HomepageContentServletTest {
     verify(request).setAttribute(eq("newNewsWidgetId"), argThat(v -> v.toString().startsWith("news-")));
     verify(request).setAttribute(eq("newWidgetId"), argThat(v -> v.toString().startsWith("html-")));
     verify(request).setAttribute("homepageLanguage", "fr");
+    verify(request).setAttribute("homepageActiveLayoutPreset", "SINGLE");
     verify(dispatcher).forward(request, response);
+
+    var page = new HomepagePage("skins", "waves");
+    store.applyLayout(page, HomepageLayout.Preset.WIDE_LEFT, null, null, store.layoutRevision(page));
+    servlet.doGet(request, response);
+    verify(request).setAttribute("homepageActiveLayoutPreset", "WIDE_LEFT");
   }
 
   @Test
@@ -1263,4 +1274,42 @@ class HomepageContentServletTest {
 
   }
 
+
+  @Test
+  void rejectsNonSystemAdministratorsForLibraryReadsAndWrites() throws Exception {
+    when(request.getParameter("kind")).thenReturn("spaces");
+    for (String action : new String[]{"layoutLibraryAccess", "layoutLibrary"}) {
+      when(request.getParameter("action")).thenReturn(action);
+      servlet.doGet(request, response);
+      servlet.doPost(request, response);
+    }
+    verify(response, times(4)).sendError(HttpServletResponse.SC_FORBIDDEN);
+    verify(request, never()).getRequestDispatcher(anyString());
+  }
+
+  @Test
+  void exposesLibraryToSystemAdministratorsAndProtectsWritesWithCsrf() throws Exception {
+    when(user.isAccessAdmin()).thenReturn(true);
+    when(request.getParameter("action")).thenReturn("layoutLibraryAccess");
+    servlet.doGet(request, response);
+    verify(response).setStatus(HttpServletResponse.SC_NO_CONTENT);
+
+    when(request.getParameter("action")).thenReturn("layoutLibrary");
+    when(request.getParameter("operation")).thenReturn("save");
+    when(request.getParameter("name")).thenReturn("Actualités et liens");
+    when(request.getParameter("description")).thenReturn("");
+    when(request.getParameter("definition")).thenReturn("main:60,right:40");
+    servlet.doPost(request, response);
+    verify(response).sendError(HttpServletResponse.SC_FORBIDDEN);
+    assertFalse(store.layoutChoices().stream().anyMatch(HomepageContentStore.LayoutChoice::isCustom));
+
+    when(request.getHeader("X-Aurora-CSRF")).thenReturn("test-token");
+    servlet.doPost(request, response);
+    verify(response, times(2)).setStatus(HttpServletResponse.SC_NO_CONTENT);
+    var dispatcher = mock(jakarta.servlet.RequestDispatcher.class);
+    when(request.getRequestDispatcher("/WEB-INF/homepage/layoutLibrary.jsp")).thenReturn(dispatcher);
+    servlet.doGet(request, response);
+    verify(dispatcher).forward(request, response);
+    assertTrue(store.layoutChoices().stream().anyMatch(HomepageContentStore.LayoutChoice::isCustom));
+  }
 }

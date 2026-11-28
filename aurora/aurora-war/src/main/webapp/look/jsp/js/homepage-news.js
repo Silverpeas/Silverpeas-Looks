@@ -31,7 +31,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   const ephemeris = widgetType === 'ephemeris';
   const commonFields = {title: 'title', zone: 'zone', order: 'order', enabled: 'enabled'};
   const publications = document.getElementById('news-space');
-  const fields = widgetType === 'navigation' ? {...commonFields, apps: 'apps', subspaces: 'subspaces'} : ['spaceAdmins', 'weather'].includes(widgetType) ? commonFields : widgetType === 'bookmarks' ? {...commonFields, showWhenEmpty: 'show-when-empty', emptyFragment: 'empty-fragment'} : widgetType === 'search' ? {...commonFields, mode: 'mode', template: 'template', labelsInside: 'labels-inside', period: 'period', space: 'space'} : widgetType === 'shortcuts' ? commonFields : widgetType === 'subscriptions' ? {...commonFields, size: 'size', showMore: 'show-more'} : community ? {...commonFields, size: 'size', ...(widgetType === 'faq'
+  const fields = widgetType === 'navigation' ? {
+    ...commonFields, apps: 'apps', subspaces: 'subspaces',
+    appsHeading: 'apps-heading', subspacesHeading: 'subspaces-heading'
+  } : ['spaceAdmins', 'weather'].includes(widgetType) ? commonFields : widgetType === 'bookmarks' ? {...commonFields, showWhenEmpty: 'show-when-empty', emptyFragment: 'empty-fragment'} : widgetType === 'search' ? {...commonFields, mode: 'mode', template: 'template', labelsInside: 'labels-inside', period: 'period', space: 'space'} : widgetType === 'shortcuts' ? commonFields : widgetType === 'subscriptions' ? {...commonFields, size: 'size', showMore: 'show-more'} : community ? {...commonFields, size: 'size', ...(widgetType === 'faq'
     ? {source: 'source', selection: 'selection'} : {group: 'group', avatar: 'avatar', fields: 'fields', ...(widgetType === 'selectedUsers' ? {userIds: 'user-ids'} : {})})} : feed ? {...commonFields, source: 'source', ...(widgetType === 'events'
     ? {maxDays: 'max-days', includeToday: 'include-today', personal: 'personal', importantOnly: 'important', showMore: 'show-more'}
     : {rendering: 'rendering'})} : ephemeris ? {title: 'title', zone: 'zone', order: 'order', enabled: 'enabled'} : publications ? {title: 'title', zone: 'zone', order: 'order', enabled: 'enabled',
@@ -106,7 +109,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     Object.keys(fields).forEach(key => {
       const input = control(key);
       if (input.type === 'checkbox') { input.checked = data[key]; }
-      else { input.value = data[key]; }
+      else if (key !== 'zone' || revision || !input.selectedOptions[0]?.defaultSelected) { input.value = data[key]; }
     });
     if (widgetType === 'selectedUsers') { window.AuroraSelectedUsers.load(data.selectedUsers, request); }
     if (!community && !feed && !ephemeris && !publications && data.source && !['*', 'delegated', 'taxonomy'].includes(data.source)) {

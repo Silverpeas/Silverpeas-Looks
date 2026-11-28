@@ -75,8 +75,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   try {
     const data = await request('loadImage');
     Object.keys(fields).forEach(key => {
-      if (control(key).type === 'checkbox') { control(key).checked = data[key]; }
-      else { control(key).value = data[key]; }
+      const input = control(key);
+      if (input.type === 'checkbox') { input.checked = data[key]; }
+      else if (key !== 'zone' || data.revision || !input.selectedOptions[0]?.defaultSelected) { input.value = data[key]; }
     });
     revision = data.revision;
     csrf = data.csrf;

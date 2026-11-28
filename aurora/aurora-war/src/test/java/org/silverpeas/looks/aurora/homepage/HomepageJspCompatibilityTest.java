@@ -65,7 +65,8 @@ class HomepageJspCompatibilityTest {
     Path web = Path.of("src/main/webapp");
     String page = Files.readString(web.resolve("look/jsp/spaceHomePage.jsp"));
     assertTrue(page.contains("HomepageWidgets.users(homepagePage, widgets, helper)"));
-    assertTrue(page.contains("users=\"${homepageUsers}\""));
+    String grid = Files.readString(web.resolve("WEB-INF/tags/silverpeas/look/displayHomepageLayout.tag"));
+    assertTrue(grid.contains("users=\"${requestScope.homepageUsers}\""));
     String editor = Files.readString(web.resolve("WEB-INF/homepage/usersEditor.jsp"));
     assertTrue(editor.contains("id=\"news-group\" type=\"hidden\" value=\"\""));
     String widgets = Files.readString(web.resolve("WEB-INF/tags/silverpeas/look/displayHomepageWidgets.tag"));
@@ -160,13 +161,24 @@ class HomepageJspCompatibilityTest {
   }
 
   @Test
+  void spaceEventsAreRenderedWithTheHomepage() throws Exception {
+    Path web = Path.of("src/main/webapp");
+    String page = Files.readString(web.resolve("look/jsp/spaceHomePage.jsp"));
+    String widgets = Files.readString(web.resolve(
+        "WEB-INF/tags/silverpeas/look/displayHomepageWidgets.tag"));
+    assertTrue(page.contains("HomepageWidgets.eventsByWidget(homepagePage, widgets, helper)"));
+    int spaceEvents = widgets.indexOf("widget.type == 'events' and homepageKind == 'spaces'");
+    assertTrue(spaceEvents >= 0 && spaceEvents < widgets.indexOf("renderFeed"));
+    assertTrue(widgets.contains("requestScope.homepageEvents[widget.id]"));
+  }
+
+  @Test
   void spacesUseTheOperationMenuAndKeepWidgetRequestsAndMoreLinksScoped() throws Exception {
     String page = Files.readString(Path.of("src/main/webapp/look/jsp/spaceHomePage.jsp"));
     assertTrue(page.contains("<view:operation action=\"${manageHomepageUrl}\""));
     assertFalse(page.contains("homepage-edit-button"));
     assertFalse(page.contains("spaceHomepageProxy"));
-    assertTrue(page.contains("zone=\"main\""));
-    assertTrue(page.contains("zone=\"right\""));
+    assertTrue(page.contains("<viewTags:displayHomepageLayout/>"));
     String widgets = Files.readString(Path.of("src/main/webapp/WEB-INF/tags/silverpeas/look/displayHomepageWidgets.tag"));
     assertTrue(widgets.contains("empty homepageKind ? 'skins' : homepageKind"));
     assertTrue(widgets.contains("spaceId=\"${homepageKind == 'spaces' ? homepageOwner : ''}\""));
@@ -229,13 +241,17 @@ class HomepageJspCompatibilityTest {
   }
 
   @Test
-  void homepageUsesOneWidgetModelForBothColumnsAndNewsResources() throws Exception {
+  void homepageUsesOneWidgetModelForTheGridAndNewsResources() throws Exception {
     String jsp = Files.readString(Path.of("src/main/webapp/look/jsp/Main.jsp"));
     assertTrue(jsp.contains("request.setAttribute(\"homepageWidgets\", homepageWidgets)"));
     assertTrue(jsp.contains("request.setAttribute(\"homepageNews\", homepageNews)"));
-    for (String zone : List.of("main", "right")) {
-      assertTrue(jsp.contains("widgets=\"${homepageWidgets}\" news=\"${homepageNews}\" publications=\"${homepagePublications}\" questions=\"${homepageQuestions}\" users=\"${homepageUsers}\" subscriptions=\"${homepageSubscriptions}\" zone=\"" + zone + "\""));
-    }
+    assertTrue(jsp.contains("<viewTags:displayHomepageLayout/>"));
+    String grid = Files.readString(Path.of(
+        "src/main/webapp/WEB-INF/tags/silverpeas/look/displayHomepageLayout.tag"));
+    assertTrue(grid.contains("items=\"${requestScope.homepageLayout.rows}\""));
+    assertTrue(grid.contains("items=\"${row.zones}\""));
+    assertTrue(grid.contains("zone=\"${zone.id}\""));
+    assertTrue(grid.contains("<viewTags:displayHomepageWidgets"));
     assertTrue(jsp.contains("homepageNews.values().stream()"));
     assertTrue(!jsp.contains("<viewTags:displayNews listOfNews="));
   }

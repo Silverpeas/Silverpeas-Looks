@@ -29,12 +29,64 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ConcurrentModificationException;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class HomepageContentStoreTest {
   @TempDir
   Path root;
+
+  @Test
+  void readsDefaultAndExplicitLayoutPerPage() throws Exception {
+    var store = new HomepageContentStore(root);
+    var space = new HomepagePage("spaces", "WA12");
+    assertEquals(List.of(new HomepageLayout.Zone("main", 100)),
+        store.readLayout(space).rows().getFirst().zones());
+
+    Files.createDirectories(root.resolve("spaces"));
+    var settings = root.resolve("spaces/WA12.properties");
+    Files.writeString(settings, "layout.rows=banner:100;content:70,sidebar:30");
+    var rows = store.readLayout(space).rows();
+    assertEquals(List.of(new HomepageLayout.Zone("banner", 100)), rows.getFirst().zones());
+    assertEquals(List.of(new HomepageLayout.Zone("content", 70),
+        new HomepageLayout.Zone("sidebar", 30)), rows.getLast().zones());
+    assertEquals(HomepageLayout.DEFAULT, store.readLayout(new HomepagePage("spaces", "WA13")));
+
+    Files.writeString(settings, "layout.rows=content:100;content:100");
+    assertThrows(IllegalArgumentException.class, () -> store.readLayout(space));
+    Files.writeString(settings, "layout.rows=content:70,sidebar:20");
+    assertThrows(IllegalArgumentException.class, () -> store.readLayout(space));
+  }
+
+  @Test
+  void appliesAndReducesLayoutsWithoutLosingContentsOrderOrVisibility() throws Exception {
+    var store = new HomepageContentStore(root);
+    var page = new HomepagePage("spaces", "WA12");
+    var initialRevision = store.layoutRevision(page);
+    store.applyLayout(page, HomepageLayout.Preset.EQUAL, null, null, initialRevision);
+    store.saveConfigured(page, "first", "fr", "Premier", "Bonjour", "",
+        new HomepageContentStore.Layout("main", 1, true));
+    store.saveConfigured(page, "second", "fr", "Deuxième", "Salut", "",
+        new HomepageContentStore.Layout("right", 2, false));
+    assertThrows(ConcurrentModificationException.class,
+        () -> store.applyLayout(page, HomepageLayout.Preset.SINGLE, null, null, initialRevision));
+    store.applyLayout(page, HomepageLayout.Preset.BANNER_TWO, null, null,
+        store.layoutRevision(page));
+    assertThrows(IllegalArgumentException.class,
+        () -> store.applyLayout(page, null, "second", "missing", store.layoutRevision(page)));
+    store.applyLayout(page, null, "second", "banner", store.layoutRevision(page));
+    assertEquals("banner", store.read(page, "second", "fr").layout().zone());
+    store.applyLayout(page, HomepageLayout.Preset.SINGLE, null, null, store.layoutRevision(page));
+
+    var reopened = new HomepageContentStore(root);
+    assertEquals(HomepageLayout.DEFAULT, reopened.readLayout(page));
+    var widgets = reopened.widgets(page, "fr");
+    assertEquals(List.of("first", "second"), widgets.stream().map(w -> w.getId()).toList());
+    assertTrue(widgets.stream().allMatch(w -> "main".equals(w.getZone())));
+    assertEquals("Salut", widgets.getLast().getHtml());
+    assertFalse(widgets.getLast().isEnabled());
+  }
 
   @Test
   void deletionIsPersistentIsolatedAndRejectsStaleEditors() throws Exception {
@@ -176,11 +228,50 @@ class HomepageContentStoreTest {
   @Test
   void rejectsInvalidPlacement() {
     assertThrows(IllegalArgumentException.class,
-        () -> new HomepageContentStore.Layout("third", 10, true));
+        () -> new HomepageContentStore.Layout("../third", 10, true));
     assertThrows(IllegalArgumentException.class,
         () -> new HomepageContentStore.Layout("main", -1, true));
     assertThrows(IllegalArgumentException.class,
         () -> new HomepageContentStore.Layout("main", 10001, true));
   }
 
+
+  @Test
+  void keepsAppliedCustomLayoutAndWidgetPlacementsAfterLibraryChanges() throws Exception {
+    var store = new HomepageContentStore(root);
+    var page = new HomepagePage("skins", "waves");
+    store.saveConfigured(page, "first", "fr", "Premier", "Bonjour", "",
+        new HomepageContentStore.Layout("main", 1, true));
+    store.saveLayoutChoice("", "Dispositif", "Description", "main:55,extra:45", "");
+    var choice = new HomepageContentStore(root).layoutChoices().stream()
+        .filter(HomepageContentStore.LayoutChoice::isCustom).findFirst().orElseThrow();
+    var widget = store.read(page, "first", "fr");
+    var updates = java.util.List.of(new HomepageContentStore.LayoutUpdate(
+        "first", widget.revision(), 1, true, "extra"));
+    var pageRevision = store.layoutRevision(page);
+    assertThrows(java.util.ConcurrentModificationException.class, () ->
+        store.applyLayoutChoice(page, "fr", updates, choice.id(), "main:100", pageRevision));
+    store.applyLayoutChoice(page, "fr", updates, choice.id(), choice.getDefinition(), pageRevision);
+    assertEquals(choice, store.activeLayoutChoice(page, store.readLayout(page), store.layoutChoices()));
+    assertEquals("extra", store.read(page, "first", "fr").layout().zone());
+
+    var revision = store.layoutChoiceRevision(choice);
+    store.saveLayoutChoice(choice.id(), "Modifiée", "", "main:100", revision);
+    assertThrows(java.util.ConcurrentModificationException.class,
+        () -> store.deleteLayoutChoice(choice.id(), revision));
+    assertNull(store.activeLayoutChoice(page, store.readLayout(page), store.layoutChoices()));
+    store.deleteLayoutChoice(choice.id(), store.layoutChoiceRevision(store.layoutChoice(choice.id())));
+    assertEquals(choice.layout(), store.readLayout(page));
+    assertEquals("extra", store.read(page, "first", "fr").layout().zone());
+    var currentWidget = store.read(page, "first", "fr");
+    var currentUpdates = java.util.List.of(new HomepageContentStore.LayoutUpdate(
+        "first", currentWidget.revision(), 1, false, "extra"));
+    store.applyLayoutChoice(page, "fr", currentUpdates, "CURRENT", choice.getDefinition(),
+        store.layoutRevision(page));
+    assertFalse(store.read(page, "first", "fr").layout().enabled());
+    assertThrows(IllegalArgumentException.class,
+        () -> store.saveLayoutChoice("", "Invalide", "", "main:45,extra:45", ""));
+    assertThrows(IllegalArgumentException.class,
+        () -> store.deleteLayoutChoice("SINGLE", ""));
+  }
 }

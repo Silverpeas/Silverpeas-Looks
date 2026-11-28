@@ -88,14 +88,16 @@
           </a>
           <div class="caption">
             <h2><a class="sp-permalink" href="${news.permalink}">${news.title}</a></h2>
-            <p>
+            <div class="homepage-news-meta">
               <span class="news-date"><view:formatDate value="${news.date}"/></span>
               <view:componentPath componentId="${news.news.componentInstanceId}" includeComponent="false"/>
               <c:if test="${empty listOfNews.uniqueAppURL}">
                 <a class="sp-link" href="${news.appShortcut.url}" title="${labelNewsMore}"><span class="news-app">${news.appShortcut.altText}</span></a>
               </c:if>
-                ${news.description}
-            </p>
+            </div>
+            <c:if test="${not empty news.description}">
+              <p class="homepage-news-summary">${news.description}</p>
+            </c:if>
           </div>
         </li>
       </c:forEach>

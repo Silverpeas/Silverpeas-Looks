@@ -55,6 +55,7 @@
       homepageController.getFavoriteLanguage(), homepageHelper);
   java.util.Map<String, NewsList> homepageNews = HomepageWidgets.news(
       HomepageContentStore.forInstallation(), homepagePage, homepageWidgets, homepageHelper);
+  request.setAttribute("homepageLayout", HomepageContentStore.forInstallation().readLayout(homepagePage));
   request.setAttribute("homepageWidgets", homepageWidgets);
   request.setAttribute("homepageNews", homepageNews);
   request.setAttribute("homepageQuestions", HomepageWidgets.questions(homepageWidgets, homepageHelper));
@@ -107,6 +108,7 @@
     <view:link href="/look/jsp/css/homepage-medias.css?version=15592-carousel-v3"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v1"/>
     <view:link href="/look/jsp/css/homepage-main.css?version=15592-weather-v2"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-news-caption-v1"/>
     <script type="text/javascript" src="js/responsiveslides.min.js"></script>
     <view:script src="/look/jsp/js/homepage-feeds.js?version=15592-weather-v2"/>
     <script type="text/javascript" src="js/jquery.cookie.js"></script>
@@ -134,22 +136,7 @@
     </div>
   </c:if>
   <div class="main wrapper clearfix">
-    <div class="right-main-container">
-
-
-
-
-
-
-
-      <viewTags:displayHomepageWidgets widgets="${homepageWidgets}" news="${homepageNews}" publications="${homepagePublications}" questions="${homepageQuestions}" users="${homepageUsers}" subscriptions="${homepageSubscriptions}" zone="right"/>
-    </div>
-
-    <div class="principal-main-container">
-
-      <viewTags:displayHomepageWidgets widgets="${homepageWidgets}" news="${homepageNews}" publications="${homepagePublications}" questions="${homepageQuestions}" users="${homepageUsers}" subscriptions="${homepageSubscriptions}" zone="main"/>
-
-    </div>
+    <viewTags:displayHomepageLayout/>
   </div>
 </div>
 </view:sp-body-part>

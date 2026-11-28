@@ -36,7 +36,7 @@
     <title>Modifier une zone libre</title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
     <view:includePlugin name="wysiwyg"/>
-    <view:script src="/look/jsp/js/homepage-content.js?version=15592-iframe-v1"/>
+    <view:script src="/look/jsp/js/homepage-content.js?version=15592-layout-v6"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <view:browseBar>
@@ -61,7 +61,7 @@
                 <div class="homepage-placement-fields">
                   <div class="homepage-field">
                     <label for="homepage-zone">Colonne</label>
-                    <select id="homepage-zone"><option value="main">Principale</option><option value="right">Droite</option></select>
+                    <select id="homepage-zone"><%@ include file="layout-zone-options.jspf" %></select>
                   </div>
                   <div class="homepage-field">
                     <label for="homepage-order">Ordre d’affichage</label>
