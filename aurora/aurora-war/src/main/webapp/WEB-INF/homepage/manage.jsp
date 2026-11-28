@@ -193,6 +193,12 @@
             </div>
             <a class="homepage-management-action homepage-return" href="<c:out value='${homeUrl}'/>">Retour à la page d’accueil</a>
           </header>
+          <c:if test="${param.templateResult == 'savePageTemplate'}">
+            <p role="status">Le gabarit a été enregistré.</p>
+          </c:if>
+          <c:if test="${param.templateResult == 'applyPageTemplate'}">
+            <p role="status">Le gabarit a été appliqué. Vérifiez les liens, les sources et les images pour cet espace.</p>
+          </c:if>
           <section class="homepage-layout-panel" aria-labelledby="homepage-layout-title">
             <div class="homepage-catalog-header">
               <h2 id="homepage-layout-title">Disposition de la page</h2>
@@ -227,6 +233,45 @@
               </template>
             </c:forEach>
           </section>
+          <c:if test="${canSavePageTemplate or not empty pageTemplates}">
+            <section class="homepage-layout-panel" aria-labelledby="homepage-template-title">
+              <h2 id="homepage-template-title">Gabarit de page d’accueil</h2>
+              <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
+                <input type="hidden" name="kind" value="spaces">
+                <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
+                <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
+                <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
+                <c:choose>
+                  <c:when test="${canSavePageTemplate}">
+                    <input type="hidden" name="action" value="savePageTemplate">
+                    <div class="homepage-layout-field">
+                      <label for="homepage-template-name">Nom du gabarit</label>
+                      <input id="homepage-template-name" name="name" required maxlength="100">
+                    </div>
+                    <button class="homepage-management-action" type="submit">Enregistrer comme gabarit</button>
+                  </c:when>
+                  <c:otherwise>
+                    <input type="hidden" name="action" value="applyPageTemplate">
+                    <div class="homepage-layout-field">
+                      <label for="homepage-template-choice">Gabarit</label>
+                      <div class="homepage-layout-select">
+                        <select id="homepage-template-choice" name="template" required>
+                          <option value="">Choisir un gabarit</option>
+                          <c:forEach items="${pageTemplates}" var="template">
+                            <option value="<c:out value='${template.id}'/>"><c:out value="${template.name}"/></option>
+                          </c:forEach>
+                        </select>
+                      </div>
+                    </div>
+                    <button class="homepage-management-action" type="submit">Appliquer le gabarit</button>
+                  </c:otherwise>
+                </c:choose>
+              </form>
+              <c:if test="${canSavePageTemplate}">
+                <p>La dernière version enregistrée sera réutilisable dans d’autres espaces. Vérifiez les contenus, les liens et les sources avant de la partager.</p>
+              </c:if>
+            </section>
+          </c:if>
           <template class="homepage-widget-source">
             <c:forEach items="${homepageWidgets}" var="widget">
               <c:url value="/AuroraHomepageContent" var="editUrl">

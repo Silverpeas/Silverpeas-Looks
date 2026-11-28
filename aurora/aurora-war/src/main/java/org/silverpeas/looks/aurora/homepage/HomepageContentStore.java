@@ -75,6 +75,106 @@ public class HomepageContentStore {
     return HomepageLayout.parse(definition);
   }
 
+  public record PageTemplate(String id, String name) {
+    public String getId() { return id; }
+    public String getName() { return name; }
+  }
+
+  public synchronized java.util.List<PageTemplate> pageTemplates() throws IOException {
+    Path directory = path("templates");
+    if (Files.notExists(directory)) {
+      return java.util.List.of();
+    }
+    try (var files = Files.list(directory)) {
+      var templates = new java.util.ArrayList<PageTemplate>();
+      for (String file : files.map(entry -> entry.getFileName().toString())
+          .filter(name -> name.matches("[a-f0-9-]{36}\\.properties")).toList()) {
+        String id = file.substring(0, 36);
+        templates.add(new PageTemplate(id, readProperties(templatePath(id)).getProperty("name")));
+      }
+      templates.sort(java.util.Comparator.comparing(PageTemplate::name, String.CASE_INSENSITIVE_ORDER)
+          .thenComparing(PageTemplate::id));
+      return java.util.List.copyOf(templates);
+    }
+  }
+
+  public synchronized boolean canApplyPageTemplate(HomepagePage page) throws IOException {
+    return "spaces".equals(page.kind()) && properties(page).isEmpty();
+  }
+
+  public synchronized void savePageTemplate(HomepagePage source, String name) throws IOException {
+    if (!"spaces".equals(source.kind())) {
+      throw new IllegalArgumentException("Invalid homepage template");
+    }
+    var snapshot = properties(source);
+    if (snapshot.isEmpty()) {
+      throw new IllegalArgumentException("Empty source homepage");
+    }
+    snapshot.setProperty("name", validatedTemplateName(name));
+    snapshot.setProperty("layout.rows", readLayout(source).definition());
+    var widgets = Arrays.stream(snapshot.getProperty("widgets", "").split(","))
+        .filter(id -> !id.isBlank()).distinct()
+        .filter(id -> !Boolean.parseBoolean(snapshot.getProperty("widget." + id + ".deleted")))
+        .toList();
+    snapshot.setProperty("widgets", String.join(",", widgets));
+    snapshot.keySet().removeIf(key -> {
+      String[] parts = key.toString().split("\\.", 3);
+      return parts.length == 3 && ("widget".equals(parts[0]) || "content".equals(parts[0]))
+          && !widgets.contains(parts[1]);
+    });
+    for (String id : widgets) {
+      Path directory = contentPath(source, id, "fr").getParent();
+      if (Files.isDirectory(directory)) {
+        try (var files = Files.list(directory)) {
+          for (String file : files.map(entry -> entry.getFileName().toString())
+              .filter(value -> value.matches("content-[a-z]{2,3}(-[A-Za-z]{2,8})?\\.html")).toList()) {
+            snapshot.setProperty(templateContentKey(id, file),
+                Files.readString(path(source.kind(), source.owner(), "widgets", id, file)));
+          }
+        }
+      }
+      // Uploaded assets are owned by the source homepage.
+      snapshot.remove("widget." + id + ".image");
+    }
+    saveProperties(templatePath(java.util.UUID.randomUUID().toString()), snapshot);
+  }
+
+  public synchronized void applyPageTemplate(HomepagePage target, String id) throws IOException {
+    if (!canApplyPageTemplate(target)) {
+      throw new ConcurrentModificationException("Homepage is already configured");
+    }
+    Path file = templatePath(id);
+    if (!Files.isRegularFile(file)) {
+      throw new NoSuchFileException("Gabarit introuvable");
+    }
+    var snapshot = readProperties(file);
+    snapshot.remove("name");
+    snapshot.setProperty("page.configuration.version", "1");
+    saveProperties(target, snapshot);
+  }
+
+  private String validatedTemplateName(String name) {
+    if (name == null || name.isBlank() || name.strip().length() > 100) {
+      throw new IllegalArgumentException("Invalid homepage template name");
+    }
+    return name.strip();
+  }
+
+  public synchronized void deletePageTemplate(String id) throws IOException {
+    Files.delete(templatePath(id));
+  }
+
+  private Path templatePath(String id) throws IOException {
+    if (id == null || !id.matches("[a-f0-9-]{36}")) {
+      throw new IllegalArgumentException("Invalid homepage template identifier");
+    }
+    return path("templates", id + ".properties");
+  }
+
+  private String templateContentKey(String widget, String file) {
+    return "content." + widget + "." + file;
+  }
+
   public record LayoutChoice(String id, String label, String description, HomepageLayout layout) {
     public String getId() { return id; }
     public String getLabel() { return label; }
@@ -378,7 +478,8 @@ public class HomepageContentStore {
     Path file = contentPath(page, widget, language);
     Properties properties = properties(page);
     String title = properties.getProperty("widget." + widget + ".title", "");
-    String html = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : "";
+    String html = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8)
+        : properties.getProperty(templateContentKey(widget, file.getFileName().toString()), "");
     String prefix = "widget." + widget;
     var layout = new Layout(properties.getProperty(prefix + ".zone", "main"),
         Integer.parseInt(properties.getProperty(prefix + ".order", "10")),
@@ -458,7 +559,9 @@ public class HomepageContentStore {
     registerWidget(properties, widget);
     properties.setProperty(prefix + ".type", "html");
     configureLayout(properties, prefix, title, layout);
-    atomicWrite(contentPath(page, widget, language), html.getBytes(StandardCharsets.UTF_8));
+    Path file = contentPath(page, widget, language);
+    atomicWrite(file, html.getBytes(StandardCharsets.UTF_8));
+    properties.remove(templateContentKey(widget, file.getFileName().toString()));
     saveProperties(page, properties);
   }
 
@@ -539,6 +642,7 @@ public class HomepageContentStore {
     }
     var settings = properties(page);
     settings.setProperty("widget." + widget + ".deleted", "true");
+    settings.keySet().removeIf(key -> key.toString().startsWith("content." + widget + "."));
     saveProperties(page, settings);
   }
 
@@ -678,7 +782,13 @@ public class HomepageContentStore {
         url.matches(image ? "(?i)https?://.+" : "(?i)(?:https?://.+|mailto:.+)");
   }
 
-  public record ShortcutsConfiguration(java.util.List<HomeShortcut> entries) {
+  public record ShortcutsConfiguration(java.util.List<HomeShortcut> entries, boolean tiles) {
+    public ShortcutsConfiguration(java.util.List<HomeShortcut> entries) {
+      this(entries, false);
+    }
+
+    public boolean isTiles() { return tiles; }
+
     public ShortcutsConfiguration {
       if (entries == null || entries.size() > 100 || entries.stream().anyMatch(java.util.Objects::isNull)) {
         throw new IllegalArgumentException("Invalid home shortcuts configuration");
@@ -698,7 +808,7 @@ public class HomepageContentStore {
       return new HomeShortcut(properties.getProperty(key + ".label", ""),
           properties.getProperty(key + ".url", ""), properties.getProperty(key + ".iconUrl", ""),
           properties.getProperty(key + ".target", ""));
-    }).toList());
+    }).toList(), Boolean.parseBoolean(properties.getProperty(prefix + ".tiles")));
   }
 
   public synchronized void saveShortcutsWidget(HomepagePage page, String widget, String language,
@@ -719,6 +829,7 @@ public class HomepageContentStore {
     registerWidget(properties, widget);
     configureLayout(properties, prefix, title, layout);
     properties.setProperty(prefix + ".type", "shortcuts");
+    properties.setProperty(prefix + ".tiles", String.valueOf(configuration.tiles()));
     properties.keySet().removeIf(key -> key.toString().startsWith(prefix + ".entry."));
     properties.setProperty(prefix + ".count", String.valueOf(configuration.entries().size()));
     for (int index = 0; index < configuration.entries().size(); index++) {
