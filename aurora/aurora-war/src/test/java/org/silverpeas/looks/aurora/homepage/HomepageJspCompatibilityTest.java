@@ -54,7 +54,7 @@ class HomepageJspCompatibilityTest {
     assertTrue(editor.contains("selected-users-search"));
     assertTrue(editor.contains("homepage-selected-users.js"));
     String tag = Files.readString(web.resolve("WEB-INF/tags/silverpeas/look/displayHomepageWidgets.tag"));
-    assertTrue(tag.contains("widget.type == 'selectedUsers' or (widget.type == 'users' and homepageKind == 'spaces')"));
+    assertTrue(tag.contains("widget.type == 'selectedUsers' or widget.type == 'users'"));
     assertTrue(tag.contains("Aucun utilisateur sélectionné à afficher."));
     String main = Files.readString(web.resolve("look/jsp/Main.jsp"));
     assertTrue(main.contains("HomepageWidgets.users(homepagePage, homepageWidgets, homepageHelper)"));
@@ -73,6 +73,7 @@ class HomepageJspCompatibilityTest {
     assertTrue(widgets.contains("Aucun nouvel utilisateur à afficher pour cet espace."));
     String catalogue = Files.readString(web.resolve("WEB-INF/homepage/manage.jsp"));
     assertTrue(catalogue.contains("Nouveaux utilisateurs de l’espace"));
+    assertTrue(catalogue.contains("Bienvenue à"));
   }
 
   @Test
@@ -96,10 +97,10 @@ class HomepageJspCompatibilityTest {
     Path web = Path.of("src/main/webapp");
     String news = Files.readString(web.resolve("WEB-INF/tags/silverpeas/look/displayNews.tag"));
     assertTrue(news.contains("secteur-container homepage-news"));
-    String css = Files.readString(web.resolve("look/jsp/css/homepage-space.css"));
-    assertTrue(css.contains(".homepage-space-columns .homepage-news .caption {\n  position: static;"));
-    assertTrue(css.contains(".homepage-space-columns .homepage-news .list-news > li > a"));
-    assertTrue(css.contains(".homepage-space-columns .homepage-news .rslides > li {\n  height: auto;"));
+    String css = Files.readString(web.resolve("look/jsp/css/homepage-layout.css"));
+    assertTrue(css.contains(".homepage-layout-zone .homepage-news .caption {\n  position: static;"));
+    assertTrue(css.contains(".homepage-layout-zone .homepage-news .list-news > li > a"));
+    assertTrue(css.contains(".homepage-layout-zone .homepage-news .rslides > li {\n  height: auto;"));
     String management = Files.readString(web.resolve("look/jsp/css/homepage-content.css"));
     assertTrue(management.contains(".homepage-delete-dialog-actions > button {"));
     assertTrue(management.contains("height: 42px;"));
@@ -181,7 +182,7 @@ class HomepageJspCompatibilityTest {
     assertTrue(page.contains("<viewTags:displayHomepageLayout/>"));
     String widgets = Files.readString(Path.of("src/main/webapp/WEB-INF/tags/silverpeas/look/displayHomepageWidgets.tag"));
     assertTrue(widgets.contains("empty homepageKind ? 'skins' : homepageKind"));
-    assertTrue(widgets.contains("spaceId=\"${homepageKind == 'spaces' ? homepageOwner : ''}\""));
+    assertTrue(widgets.contains("spaceId=\"${homepageKind == 'spaces' ? homepageBaseOwner : ''}\""));
     String search = Files.readString(Path.of("src/main/webapp/WEB-INF/homepage/searchWidget.jsp"));
     assertTrue(search.contains("extraSearchFieldSpace"));
     assertTrue(search.contains("data-space-id="));

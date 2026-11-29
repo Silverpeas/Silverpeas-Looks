@@ -26,38 +26,43 @@
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <c:url value="/AuroraHomepageContent" var="appearanceUrl">
   <c:param name="action" value="appearance"/>
-  <c:param name="kind" value="spaces"/>
+  <c:param name="kind" value="${homepageKind}"/>
   <c:param name="owner" value="${homepageOwner}"/>
 </c:url>
-<c:url value="/AuroraHomepageContent" var="manageUrl">
-  <c:param name="action" value="manage"/>
-  <c:param name="kind" value="spaces"/>
-  <c:param name="owner" value="${homepageOwner}"/>
-</c:url>
-<c:url value="/look/jsp/spaceHomePage.jsp" var="previewUrl">
-  <c:param name="SpaceId" value="${homepageOwner}"/>
-</c:url>
-<c:url value="/look/jsp/js/homepage-appearance.min.js?v=3" var="editorScript"/>
+<c:choose>
+  <c:when test="${homepageKind == 'spaces'}">
+    <c:url value="/look/jsp/spaceHomePage.jsp" var="previewUrl">
+      <c:param name="SpaceId" value="${homepageBaseOwner}"/>
+      <c:param name="auroraHomepagePreview" value="${homepageOwner}"/>
+    </c:url>
+  </c:when>
+  <c:otherwise>
+    <c:url value="/look/jsp/Main.jsp" var="previewUrl">
+      <c:param name="auroraHomepagePreview" value="${homepageOwner}"/>
+    </c:url>
+  </c:otherwise>
+</c:choose>
+<c:url value="/look/jsp/js/homepage-appearance.min.js?v=7" var="editorScript"/>
 <view:sp-page>
   <view:sp-head-part>
-    <view:link href="/look/jsp/css/homepage-appearance.css?v=3"/>
+    <view:link href="/look/jsp/css/homepage-appearance.css?v=4"/>
     <script defer src="<c:out value='${editorScript}'/>"></script>
   </view:sp-head-part>
   <view:sp-body-part>
-    <view:browseBar spaceId="${homepageOwner}">
-      <view:browseBarElt label="CSS avancé"/>
-    </view:browseBar>
     <main class="homepage-appearance">
       <header>
         <h1>Apparence de la page d’accueil</h1>
-        <a class="simple-button" href="<c:out value='${manageUrl}'/>">Retour à la configuration</a>
+        <div class="homepage-appearance-preview-tools">
+          <button class="simple-button" type="button" data-open-preview>Ouvrir l’aperçu dans un nouvel onglet</button>
+          <a class="simple-button" href="<c:out value='${previewUrl}'/>">Retour à la page d’accueil</a>
+        </div>
       </header>
-      <form action="<c:out value='${appearanceUrl}'/>" method="post"
-            data-csrf="<c:out value='${homepageCsrf}'/>"
-            data-revision="<c:out value='${homepageCssRevision}'/>"
-            data-css-limit="${homepageCssLimit}">
-        <div class="homepage-appearance-toolbar">
-          <c:if test="${not empty appearances}">
+      <div class="homepage-appearance-workspace">
+        <form action="<c:out value='${appearanceUrl}'/>" method="post"
+              data-csrf="<c:out value='${homepageCsrf}'/>"
+              data-revision="<c:out value='${homepageCssRevision}'/>"
+              data-css-limit="${homepageCssLimit}">
+          <div class="homepage-appearance-toolbar">
             <c:url value="/AuroraHomepageContent" var="libraryCssUrl">
               <c:param name="action" value="appearanceLibrary"/>
               <c:param name="format" value="css"/>
@@ -72,35 +77,40 @@
               </select>
               <button class="simple-button" type="button" data-load-appearance disabled>Charger dans l’aperçu</button>
             </div>
-          </c:if>
-          <button class="homepage-appearance-apply" type="submit" disabled>Appliquer à la page</button>
-        </div>
-        <p role="status" data-css-status></p>
-        <label id="homepage-css-label" for="homepage-css">Feuille de style CSS</label>
-        <p id="homepage-css-help">Utilisez <code>.spaceHome</code> pour la page, <code>.homepage-layout-zone</code>
-          pour les zones et <code>.secteur-container</code> pour les blocs. Pour les ressources, utilisez des URL absolues.</p>
-        <div>
-          <textarea id="homepage-css" aria-describedby="homepage-css-help" name="css"
-                    maxlength="${homepageCssLimit}" rows="12" spellcheck="false">
+            <button class="homepage-appearance-apply" type="submit" disabled>Appliquer à la page</button>
+          </div>
+          <div class="homepage-appearance-actions">
+            <label for="homepage-appearance-name">Nom de la nouvelle apparence</label>
+            <input id="homepage-appearance-name" type="text" maxlength="100">
+            <button class="simple-button" type="submit" data-save-library disabled>Créer dans la bibliothèque</button>
+          </div>
+          <div data-library-edit hidden>
+            <div class="homepage-appearance-actions">
+              <span data-library-edit-name></span>
+              <button class="simple-button" type="submit" data-update-library disabled>Enregistrer les modifications</button>
+            </div>
+          </div>
+          <p role="status" data-css-status></p>
+          <label id="homepage-css-label" for="homepage-css">Feuille de style CSS</label>
+          <p id="homepage-css-help">Utilisez <code>${homepageKind == 'spaces' ? '.spaceHome' : 'body.main-home-page'}</code> pour la page, <code>.homepage-layout-zone</code>
+            pour les zones et <code>.secteur-container</code> pour les blocs. Pour les ressources, utilisez des URL absolues.</p>
+          <div class="homepage-appearance-source">
+            <textarea id="homepage-css" aria-describedby="homepage-css-help" name="css"
+                      maxlength="${homepageCssLimit}" rows="12" spellcheck="false">
 <c:out value="${homepageCss}"/></textarea>
-        </div>
-        <div class="homepage-appearance-actions">
-          <button class="simple-button" type="button" data-reset-css disabled>Rétablir l’apparence par défaut</button>
-        </div>
-      </form>
-      <section aria-labelledby="homepage-appearance-preview">
-        <div class="homepage-appearance-preview-header">
-          <h2 id="homepage-appearance-preview">Aperçu</h2>
-          <label>Largeur
-            <select data-preview-width>
-              <option value="full">Disponible</option>
-              <option value="390">Mobile (390 px)</option>
-            </select>
-          </label>
-        </div>
-        <iframe class="homepage-appearance-preview" src="<c:out value='${previewUrl}'/>"
-                title="Aperçu de la page d’accueil"></iframe>
-      </section>
+          </div>
+          <div class="homepage-appearance-actions">
+            <button class="simple-button" type="button" data-reset-css disabled>Rétablir l’apparence par défaut</button>
+          </div>
+        </form>
+        <section aria-labelledby="homepage-appearance-preview">
+          <div class="homepage-appearance-preview-header">
+            <h2 id="homepage-appearance-preview">Aperçu</h2>
+          </div>
+          <iframe class="homepage-appearance-preview" src="<c:out value='${previewUrl}'/>"
+                  title="Aperçu de la page d’accueil"></iframe>
+        </section>
+      </div>
     </main>
   </view:sp-body-part>
 </view:sp-page>

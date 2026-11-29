@@ -26,7 +26,7 @@
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <c:choose>
   <c:when test="${param.kind == 'spaces'}">
-    <c:url value="/look/jsp/spaceHomePage.jsp" var="homeUrl"><c:param name="SpaceId" value="${param.owner}"/></c:url>
+    <c:url value="/look/jsp/spaceHomePage.jsp" var="homeUrl"><c:param name="SpaceId" value="${homepageBaseOwner}"/></c:url>
   </c:when>
   <c:otherwise><c:url value="/look/jsp/Main.jsp" var="homeUrl"/></c:otherwise>
 </c:choose>
@@ -164,8 +164,8 @@
 </c:url>
 <view:sp-page>
   <view:sp-head-part>
-    <view:script src="/look/jsp/js/homepage-management.js?version=15592-layout-library-v1"/>
-    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-layout-v6"/>
+    <view:script src="/look/jsp/js/homepage-management.js?version=15592-spacing-v1"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-spacing-v2"/>
     <title>Modifier la page d’accueil</title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v7"/>
   </view:sp-head-part>
@@ -178,6 +178,48 @@
       <view:frame>
         <main class="homepage-content-editor homepage-content-management" data-kind="${param.kind}" data-owner="<c:out value='${param.owner}'/>" data-language="${homepageLanguage}" data-csrf="<c:out value='${homepageCsrf}'/>" data-layout-revision="${homepageLayoutRevision}" data-endpoint="<c:url value='/AuroraHomepageContent'/>">
           <p role="status" class="homepage-delete-status"></p>
+          <section aria-labelledby="homepage-group-variants">
+            <h2 id="homepage-group-variants">Pages d’accueil par groupe</h2>
+            <ul>
+              <c:url value="/AuroraHomepageContent" var="defaultHomepageEditor">
+                <c:param name="action" value="manage"/>
+                <c:param name="kind" value="${homepageKind}"/>
+                <c:param name="owner" value="${homepageBaseOwner}"/>
+                <c:param name="language" value="${homepageLanguage}"/>
+              </c:url>
+              <li><a href="${defaultHomepageEditor}" ${empty homepageSelectedGroup ? 'aria-current="page"' : ''}>Accueil par défaut</a></li>
+              <c:forEach items="${homepageGroups}" var="homepageGroup">
+                <c:url value="/AuroraHomepageContent" var="groupHomepageEditor">
+                  <c:param name="action" value="manage"/>
+                  <c:param name="kind" value="${homepageKind}"/>
+                  <c:param name="owner" value="${homepageBaseOwner}~${homepageGroup.key}"/>
+                  <c:param name="language" value="${homepageLanguage}"/>
+                </c:url>
+                <li><a href="${groupHomepageEditor}" ${homepageSelectedGroup == homepageGroup.key ? 'aria-current="page"' : ''}><c:out value="${homepageGroup.value}"/></a></li>
+              </c:forEach>
+            </ul>
+            <c:set var="homepagePreviewPath" value="${homepageKind == 'spaces' ? '/look/jsp/spaceHomePage.jsp' : '/look/jsp/Main.jsp'}"/>
+            <c:url value="${homepagePreviewPath}" var="homepageVariantPreview">
+              <c:if test="${homepageKind == 'spaces'}">
+                <c:param name="SpaceId" value="${homepageBaseOwner}"/>
+              </c:if>
+              <c:param name="auroraHomepagePreview" value="${homepageOwner}"/>
+            </c:url>
+            <p><a href="${homepageVariantPreview}">Prévisualiser la page en cours</a></p>
+            <form action="<c:url value='/AuroraHomepageContent'/>" method="post">
+              <input type="hidden" name="action" value="saveGroupVariants">
+              <input type="hidden" name="kind" value="${homepageKind}">
+              <input type="hidden" name="owner" value="<c:out value='${homepageBaseOwner}'/>">
+              <input type="hidden" name="language" value="${homepageLanguage}">
+              <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
+              <label for="homepage-group-ids">Identifiants des groupes Silverpeas</label>
+              <input id="homepage-group-ids" name="groups" maxlength="4096"
+                     aria-describedby="homepage-group-help" value="<c:out value='${homepageGroupIds}'/>">
+              <p id="homepage-group-help">Séparez les identifiants par des virgules, dans l’ordre de priorité.
+                L’accueil par défaut s’affiche pour les utilisateurs qui ne correspondent à aucun groupe.</p>
+              <button type="submit">Enregistrer les associations</button>
+            </form>
+          </section>
           <dialog class="homepage-delete-dialog" aria-labelledby="homepage-delete-title">
             <h2 id="homepage-delete-title">Supprimer ce widget ?</h2>
             <p>Le widget sera retiré de la page d’accueil dans toutes les langues.</p>
@@ -197,21 +239,67 @@
             <p role="status">Le gabarit a été enregistré.</p>
           </c:if>
           <c:if test="${param.templateResult == 'applyPageTemplate'}">
-            <p role="status">Le gabarit a été appliqué. Vérifiez les liens, les sources et les images pour cet espace.</p>
+            <p role="status">Le gabarit a été appliqué. Vérifiez les liens, les sources et les images de cette page.</p>
           </c:if>
-          <c:if test="${canEditAppearance}">
-            <c:url value="/AuroraHomepageContent" var="appearanceUrl">
-              <c:param name="action" value="appearance"/>
-              <c:param name="kind" value="${homepageKind}"/>
-              <c:param name="owner" value="${homepageOwner}"/>
-            </c:url>
-            <section class="homepage-layout-panel" aria-labelledby="homepage-appearance-title">
-              <div class="homepage-catalog-header">
-                <h2 id="homepage-appearance-title">Apparence</h2>
-                <a class="homepage-management-action" href="<c:out value='${appearanceUrl}'/>">CSS avancé</a>
+          <section class="homepage-layout-panel" aria-labelledby="homepage-appearance-title">
+            <h2 id="homepage-appearance-title">Apparence</h2>
+            <c:if test="${param.appearanceResult == 'applied'}">
+              <p role="status">L’apparence a été appliquée.</p>
+            </c:if>
+            <c:if test="${param.appearanceResult == 'widthSaved'}">
+              <p role="status">La largeur du contenu a été enregistrée.</p>
+            </c:if>
+            <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
+              <input type="hidden" name="action" value="applyAppearance">
+              <input type="hidden" name="kind" value="${homepageKind}">
+              <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
+              <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
+              <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
+              <input type="hidden" name="revision" value="<c:out value='${homepageCssRevision}'/>">
+              <div class="homepage-layout-field">
+                <label for="homepage-appearance-choice">Modèle d’apparence</label>
+                <div class="homepage-layout-select">
+                  <select id="homepage-appearance-choice" name="appearance" required>
+                    <c:if test="${empty currentAppearance}">
+                      <option value="" selected disabled>Apparence personnalisée</option>
+                    </c:if>
+                    <option value="default" ${currentAppearance == 'default' ? 'selected' : ''}>Par défaut</option>
+                    <c:forEach items="${appearances}" var="appearance">
+                      <option value="<c:out value='${appearance.id}'/>" ${currentAppearance == appearance.id ? 'selected' : ''}><c:out value="${appearance.name}"/></option>
+                    </c:forEach>
+                  </select>
+                </div>
               </div>
-            </section>
-          </c:if>
+              <button class="homepage-management-action" type="submit">Appliquer l’apparence</button>
+            </form>
+            <c:if test="${homepageKind == 'spaces'}">
+              <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
+                <input type="hidden" name="action" value="saveContentWidth">
+                <input type="hidden" name="kind" value="${homepageKind}">
+                <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
+                <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
+                <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
+                <div class="homepage-layout-field">
+                  <label for="homepage-content-width">Largeur du contenu</label>
+                  <div class="homepage-layout-select">
+                    <select id="homepage-content-width" name="contentWidth">
+                      <option value="appearance" ${homepageContentWidth == 'appearance' ? 'selected' : ''}>Selon l’apparence</option>
+                      <option value="centered" ${homepageContentWidth == 'centered' ? 'selected' : ''}>Centrée</option>
+                      <option value="full" ${homepageContentWidth == 'full' ? 'selected' : ''}>Pleine largeur</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="homepage-layout-field" id="homepage-content-max-width-field"
+                     ${homepageContentWidth == 'centered' ? '' : 'hidden'}>
+                  <label for="homepage-content-max-width">Largeur maximale (px)</label>
+                  <input id="homepage-content-max-width" type="number" name="contentMaxWidth"
+                         min="1" max="2147483647" step="1" value="${homepageContentMaxWidth}" required
+                         ${homepageContentWidth == 'centered' ? '' : 'disabled'}>
+                </div>
+                <button class="homepage-management-action" type="submit">Appliquer la largeur</button>
+              </form>
+            </c:if>
+          </section>
           <section class="homepage-layout-panel" aria-labelledby="homepage-layout-title">
             <div class="homepage-catalog-header">
               <h2 id="homepage-layout-title">Disposition de la page</h2>
@@ -235,7 +323,8 @@
             </form>
             <div class="homepage-layout homepage-layout-preview" role="region" aria-label="Aperçu de la disposition"></div>
             <c:forEach items="${homepageLayoutPresets}" var="preset">
-              <template data-layout-preset="${preset.id}" data-layout-definition="${preset.definition}">
+              <template data-layout-preset="${preset.id}" data-layout-definition="${preset.definition}"
+                  data-row-gap="${preset.layout.rowGap}" data-column-gap="${preset.layout.columnGap}">
                 <c:forEach items="${preset.layout.rows}" var="row">
                   <div class="homepage-layout-row" style="--homepage-layout-tracks: ${row.tracks}">
                     <c:forEach items="${row.zones}" var="zone">
@@ -246,24 +335,16 @@
               </template>
             </c:forEach>
           </section>
-          <c:if test="${canSavePageTemplate or not empty pageTemplates}">
+          <c:if test="${not empty pageTemplates}">
             <section class="homepage-layout-panel" aria-labelledby="homepage-template-title">
               <h2 id="homepage-template-title">Gabarit de page d’accueil</h2>
-              <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
-                <input type="hidden" name="kind" value="spaces">
-                <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
-                <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
-                <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
-                <c:choose>
-                  <c:when test="${canSavePageTemplate}">
-                    <input type="hidden" name="action" value="savePageTemplate">
-                    <div class="homepage-layout-field">
-                      <label for="homepage-template-name">Nom du gabarit</label>
-                      <input id="homepage-template-name" name="name" required maxlength="100">
-                    </div>
-                    <button class="homepage-management-action" type="submit">Enregistrer comme gabarit</button>
-                  </c:when>
-                  <c:otherwise>
+              <c:choose>
+                <c:when test="${canApplyPageTemplate}">
+                  <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
+                    <input type="hidden" name="kind" value="${homepageKind}">
+                    <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
+                    <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
+                    <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
                     <input type="hidden" name="action" value="applyPageTemplate">
                     <div class="homepage-layout-field">
                       <label for="homepage-template-choice">Gabarit</label>
@@ -277,12 +358,12 @@
                       </div>
                     </div>
                     <button class="homepage-management-action" type="submit">Appliquer le gabarit</button>
-                  </c:otherwise>
-                </c:choose>
-              </form>
-              <c:if test="${canSavePageTemplate}">
-                <p>La dernière version enregistrée sera réutilisable dans d’autres espaces. Vérifiez les contenus, les liens et les sources avant de la partager.</p>
-              </c:if>
+                  </form>
+                </c:when>
+                <c:otherwise>
+                  <p>Les gabarits peuvent être appliqués à une page d’accueil sans configuration enregistrée.</p>
+                </c:otherwise>
+              </c:choose>
             </section>
           </c:if>
           <template class="homepage-widget-source">
@@ -393,12 +474,12 @@
                 <span class="homepage-catalog-description">Affichez les rendez-vous à venir.</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
               </a>
-              <c:if test="${param.kind == 'spaces'}"><a class="homepage-catalog-tile" data-category="community" data-widget-type="users" href="<c:out value='${addUsersUrl}'/>">
+              <a class="homepage-catalog-tile" data-category="community" data-widget-type="users" href="<c:out value='${addUsersUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-2a6 6 0 0 1 12 0v2 M19 8v6 M16 11h6"/></svg>
-                <span class="homepage-catalog-name">Nouveaux utilisateurs de l’espace</span>
-                <span class="homepage-catalog-description">Présentez les nouveaux utilisateurs ayant accès à cet espace.</span>
+                <span class="homepage-catalog-name">${param.kind == 'spaces' ? 'Nouveaux utilisateurs de l’espace' : 'Bienvenue à'}</span>
+                <span class="homepage-catalog-description">${param.kind == 'spaces' ? 'Présentez les nouveaux utilisateurs ayant accès à cet espace.' : 'Présentez les nouveaux utilisateurs de la plateforme.'}</span>
                 <span class="homepage-catalog-add" aria-hidden="true">+</span>
-              </a></c:if>
+              </a>
               <a class="homepage-catalog-tile" data-category="community" data-widget-type="selectedUsers" href="<c:out value='${addSelectedUsersUrl}'/>">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-2a6 6 0 0 1 12 0v2 M19 8v6 M16 11h6"/></svg>
                 <span class="homepage-catalog-name">Utilisateurs sélectionnés</span>

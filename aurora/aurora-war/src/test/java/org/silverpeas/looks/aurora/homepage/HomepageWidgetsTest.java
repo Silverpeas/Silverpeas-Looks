@@ -119,6 +119,19 @@ class HomepageWidgetsTest {
   }
 
   @Test
+  void generalNewUsersUseThePlatformSource() throws Exception {
+    var store = new HomepageContentStore(root);
+    var helper = mock(LookAuroraHelper.class);
+    var widget = HomepageWidgets.communityWidget(store, page, "users-one", "fr", helper, "users");
+    assertEquals("Bienvenue à", widget.getTitle());
+    store.saveCommunityWidget(page, widget.id(), "fr", widget.getTitle(),
+        widget.content().layout(), "users", null, widget.usersConfiguration(), "");
+    HomepageWidgets.users(page, store.widgets(page, "fr"), helper);
+    verify(helper).getConfiguredNewUsers(widget.usersConfiguration());
+    verify(helper, never()).getConfiguredSpaceNewUsers(any(), any());
+  }
+
+  @Test
   void spaceNewUsersPersistAndUseOnlyTheCurrentSpace() throws Exception {
     var store = new HomepageContentStore(root);
     var space = new HomepagePage("spaces", "WA1");

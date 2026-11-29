@@ -145,3 +145,53 @@ test('category filters hide unrelated tiles and Tous restores the catalogue', ()
   ui.filters[0].click();
   assert.ok(ui.tiles.every(tile => !tile.hidden));
 });
+
+test('initializes the zoning without changing the appearance selection', () => {
+  const preset = {value: '', addEventListener() {}};
+  const appearance = {value: 'aurora-dark'};
+  const save = {addEventListener() {}};
+  const reset = {addEventListener() {}};
+  const layoutForm = {
+    dataset: {activePreset: 'two-columns'},
+    querySelector: selector => ({
+      select: preset, 'button[type="submit"]': save, '[data-layout-reset]': reset
+    })[selector],
+    addEventListener() {}
+  };
+  const layout = {};
+  const preview = {
+    dataset: {},
+    replaceChildren(value) { this.layout = value; },
+    querySelectorAll: () => [],
+    addEventListener() {}
+  };
+  const template = {
+    dataset: {layoutPreset: 'two-columns', rowGap: 'WIDE', columnGap: 'TIGHT'},
+    content: {cloneNode: () => layout}
+  };
+  const management = {
+    dataset: {layoutRevision: 'revision'},
+    addEventListener() {},
+    querySelectorAll: selector => selector === 'template[data-layout-preset]' ? [template] : [],
+    querySelector: selector => ({
+      'form.homepage-layout-form': {dataset: {}, querySelector: () => appearance},
+      'form[data-active-preset]': layoutForm,
+      '.homepage-widget-source': {content: {cloneNode: () => ({querySelectorAll: () => []})}},
+      '.homepage-layout-preview': preview,
+      '.homepage-delete-dialog': {addEventListener() {}},
+      '.homepage-delete-status': {}
+    })[selector]
+  };
+
+  vm.runInNewContext(source, {
+    whenSilverpeasReady: callback => callback(),
+    document: {querySelector: () => management},
+    window: {addEventListener() {}}
+  });
+
+  assert.equal(preview.layout, layout);
+  assert.deepEqual(preview.dataset, {rowGap: 'WIDE', columnGap: 'TIGHT'});
+  assert.equal(preset.value, 'two-columns');
+  assert.equal(appearance.value, 'aurora-dark');
+  assert.equal(save.disabled, true);
+});

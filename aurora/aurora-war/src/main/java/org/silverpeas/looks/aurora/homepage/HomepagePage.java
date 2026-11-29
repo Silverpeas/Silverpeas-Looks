@@ -24,7 +24,20 @@
 package org.silverpeas.looks.aurora.homepage;
 
 /** The stable owner of a homepage, independent of widget titles and positions. */
-public record HomepagePage(String kind, String owner) {
+public record HomepagePage(String kind, String owner, String groupId) {
+  public HomepagePage(String kind, String reference) {
+    this(kind, ownerOf(reference), groupOf(reference));
+  }
+
+  private static String ownerOf(String reference) {
+    return reference == null ? null : reference.split("~", 2)[0];
+  }
+
+  private static String groupOf(String reference) {
+    return reference != null && reference.contains("~")
+        ? reference.substring(reference.indexOf('~') + 1) : null;
+  }
+
   public HomepagePage {
     if (!"skins".equals(kind) && !"spaces".equals(kind)) {
       throw new IllegalArgumentException("Unknown homepage kind");
@@ -36,6 +49,23 @@ public record HomepagePage(String kind, String owner) {
       owner = owner.startsWith("WA") ? owner : "WA" + owner;
     }
     validateIdentifier(owner);
+    if (groupId != null) {
+      validateGroupId(groupId);
+    }
+  }
+
+  static void validateGroupId(String groupId) {
+    if (groupId == null || !groupId.matches("[0-9]{1,20}")) {
+      throw new IllegalArgumentException("Invalid homepage group identifier");
+    }
+  }
+
+  public String reference() {
+    return groupId == null ? owner : owner + "~" + groupId;
+  }
+
+  HomepagePage defaultPage() {
+    return groupId == null ? this : new HomepagePage(kind, owner, null);
   }
 
   public static void validateIdentifier(String value) {

@@ -1,0 +1,149 @@
+<%--
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ --%>
+<%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<h2 class="template-preview-name"><c:out value="${templatePreview.name}"/></h2>
+<div class="template-preview-zoning">
+  <c:set var="zoneNumber" value="0"/>
+  <c:forEach items="${templatePreview.layout.rows}" var="row">
+    <div class="template-preview-row" data-tracks="<c:out value='${row.tracks}'/>">
+      <c:forEach items="${row.zones}" var="zone">
+        <c:set var="zoneNumber" value="${zoneNumber + 1}"/>
+        <c:set var="widgets" value="${templatePreview.zones[zone.id]}"/>
+        <section class="template-preview-zone">
+          <h3>Zone ${zoneNumber}</h3>
+          <c:choose>
+            <c:when test="${empty widgets}"><p>Zone vide</p></c:when>
+            <c:otherwise>
+              <ul>
+                <c:forEach items="${widgets}" var="widget">
+                  <li class="template-preview-widget ${widget.enabled ? '' : 'is-muted'}">
+                  <c:choose>
+                    <c:when test="${widget.type == 'spaceAdmins'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 14 0v3 M17 3a4 4 0 0 1 0 8 M19 14a6 6 0 0 1 3 5v2"/></svg>
+                      <span class="template-preview-type">Responsables de l’espace</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'navigation'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg>
+                      <span class="template-preview-type">Navigation</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'html'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h4"/></svg>
+                      <span class="template-preview-type">Zone libre</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'news'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z M8 8h3v4H8z M14 8h3 M14 12h3 M8 16h9"/></svg>
+                      <span class="template-preview-type">Actualités</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'medias'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 8h1"/></svg>
+                      <span class="template-preview-type">Derniers médias des galeries</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'publications'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/></svg>
+                      <span class="template-preview-type">Dernières publications</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'rss'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a14 14 0 0 1 14 14 M5 11a8 8 0 0 1 8 8 M5 18h1v1H5z"/></svg>
+                      <span class="template-preview-type">Flux RSS</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'subscriptions'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V9a6 6 0 0 1 12 0v7l2 2H4z M10 21h4"/></svg>
+                      <span class="template-preview-type">Actualités des abonnements</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'events'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h3 M8 17h6"/></svg>
+                      <span class="template-preview-type">Prochains événements</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'users'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-2a6 6 0 0 1 12 0v2 M19 8v6 M16 11h6"/></svg>
+                      <span class="template-preview-type">Nouveaux utilisateurs de l’espace</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'selectedUsers'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-2a6 6 0 0 1 12 0v2 M19 8v6 M16 11h6"/></svg>
+                      <span class="template-preview-type">Utilisateurs sélectionnés</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'faq'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v14H9l-6 4z M9 9a3 3 0 1 1 5 2l-2 1v1 M12 15v1"/></svg>
+                      <span class="template-preview-type">FAQ</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'image'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg>
+                      <span class="template-preview-type">Image</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'shortcuts'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15l6-6 M8 17l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0 M16 7l1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/></svg>
+                      <span class="template-preview-type">Raccourcis</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'search'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6"/></svg>
+                      <span class="template-preview-type">Recherche</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'bookmarks'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+                      <span class="template-preview-type">Favoris personnels</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'ephemeris'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/></svg>
+                      <span class="template-preview-type">Éphémérides</span>
+                    </c:when>
+                    <c:when test="${widget.type == 'weather'}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16a5 5 0 1 1 9-4h1a4 4 0 0 1 0 8H7a4 4 0 1 1 1-8 M5 3v2 M1 7l2 1 M10 3l-1 2"/></svg>
+                      <span class="template-preview-type">Météo</span>
+                    </c:when>
+                    <c:otherwise>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+                      <span class="template-preview-type">Widget</span>
+                    </c:otherwise>
+                  </c:choose>
+                    <span><c:out value="${widget.title}"/></span>
+                    <c:if test="${not widget.enabled}"><small>Masqué</small></c:if>
+                  </li>
+                </c:forEach>
+              </ul>
+            </c:otherwise>
+          </c:choose>
+        </section>
+      </c:forEach>
+    </div>
+  </c:forEach>
+</div>

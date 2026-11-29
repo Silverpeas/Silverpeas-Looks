@@ -80,11 +80,13 @@
           <!-- Display each RSS items -->
           <c:forEach var="rssItem" items="${rssItems}">
             <li class="item-channel channel_${rssItem.channelId} deploy-item">
-              <h3 class="title-item-rssNews">
-                <span class="channelName-rssNews"><span>${rssItem.channelTitle}</span></span>
-                <a href="${rssItem.itemLink}" target="_blank">${rssItem.itemTitle}</a>
-              </h3>
-              <div class="lastUpdate-item-rssNews"><view:formatDateTime value="${rssItem.itemDate}"/></div>
+              <div class="rss-item-heading">
+                <h3 class="title-item-rssNews">
+                  <span class="channelName-rssNews"><span>${rssItem.channelTitle}</span></span>
+                  <a href="${rssItem.itemLink}" target="_blank">${rssItem.itemTitle}</a>
+                </h3>
+                <div class="lastUpdate-item-rssNews"><view:formatDateTime value="${rssItem.itemDate}"/></div>
+              </div>
               <div class="itemDeploy" hidden>
                 <div class="description-item-rssNews">${rssItem.itemDescription}</div>
                 <br class="clear"/>

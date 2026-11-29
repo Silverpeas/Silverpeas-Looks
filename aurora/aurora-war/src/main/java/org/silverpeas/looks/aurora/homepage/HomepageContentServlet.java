@@ -106,6 +106,12 @@ public class HomepageContentServlet extends HttpServlet {
       if ("templateLibrary".equals(action)) {
         if (!canManageTemplates(controller)) {
           response.sendError(HttpServletResponse.SC_FORBIDDEN);
+        } else if (!write && request.getParameter("preview") != null) {
+          request.setAttribute("templatePreview",
+              store.pageTemplatePreview(request.getParameter("preview")));
+          String view = "fragment".equals(request.getParameter("view"))
+              ? "templatePreviewFragment.jsp" : "templatePreview.jsp";
+          request.getRequestDispatcher("/WEB-INF/homepage/" + view).forward(request, response);
         } else if (!write) {
           request.setAttribute("pageTemplates", store.pageTemplates());
           request.setAttribute("homepageCsrf", csrfToken(session));
@@ -137,15 +143,18 @@ public class HomepageContentServlet extends HttpServlet {
         }
         return;
       }
+      String kind = request.getParameter("kind");
+      String owner = request.getParameter("owner");
+      HomepagePage page = owner == null ? null : new HomepagePage(kind, owner);
       String activeSkin = "";
-      if ("skins".equals(request.getParameter("kind"))) {
+      if ("skins".equals(kind)) {
         var factory = (GraphicElementFactory) session.getAttribute(GraphicElementFactory.GE_FACTORY_SESSION_ATT);
         if (factory == null) {
           response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
           return;
         }
         activeSkin = skinId(factory);
-        if (("mediasEditor".equals(action) || "editor".equals(action) || "manage".equals(action) || "newsEditor".equals(action) || "publicationsEditor".equals(action) || "ephemerisEditor".equals(action) || "eventsEditor".equals(action) || "rssEditor".equals(action) || "faqEditor".equals(action) || "usersEditor".equals(action) || "selectedUsersEditor".equals(action) || "subscriptionsEditor".equals(action) || "weatherEditor".equals(action) || "bookmarksEditor".equals(action) || "searchEditor".equals(action) || "shortcutsEditor".equals(action) || "imageEditor".equals(action)) && !activeSkin.equals(request.getParameter("owner"))) {
+        if (("mediasEditor".equals(action) || "editor".equals(action) || "manage".equals(action) || "newsEditor".equals(action) || "publicationsEditor".equals(action) || "ephemerisEditor".equals(action) || "eventsEditor".equals(action) || "rssEditor".equals(action) || "faqEditor".equals(action) || "usersEditor".equals(action) || "selectedUsersEditor".equals(action) || "subscriptionsEditor".equals(action) || "weatherEditor".equals(action) || "bookmarksEditor".equals(action) || "searchEditor".equals(action) || "shortcutsEditor".equals(action) || "imageEditor".equals(action)) && (page == null || !activeSkin.equals(page.owner()))) {
           if (!controller.getCurrentUserDetail().isAccessAdmin()) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
@@ -157,8 +166,11 @@ public class HomepageContentServlet extends HttpServlet {
           return;
         }
       }
-      HomepagePage page = new HomepagePage(request.getParameter("kind"), request.getParameter("owner"));
-      if (!"spaces".equals(page.kind()) && java.util.List.of("usersEditor", "loadUsers", "saveUsers", "spaceAdminsEditor", "loadSpaceAdmins", "saveSpaceAdmins", "navigationEditor", "loadNavigation", "saveNavigation").contains(action == null ? "" : action)) {
+      if (page == null) {
+        response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+        return;
+      }
+      if (!"spaces".equals(page.kind()) && java.util.List.of("spaceAdminsEditor", "loadSpaceAdmins", "saveSpaceAdmins", "navigationEditor", "loadNavigation", "saveNavigation").contains(action == null ? "" : action)) {
         response.sendError(HttpServletResponse.SC_BAD_REQUEST);
         return;
       }
@@ -172,29 +184,104 @@ public class HomepageContentServlet extends HttpServlet {
         return;
       }
       request.setAttribute("homepageKind", page.kind());
-      request.setAttribute("homepageOwner", page.owner());
+      request.setAttribute("homepageOwner", page.reference());
+      request.setAttribute("homepageBaseOwner", page.owner());
+      if (page.groupId() != null && !store.groupVariants(page).contains(page.groupId())) {
+        response.sendError(HttpServletResponse.SC_NOT_FOUND);
+        return;
+      }
+      if (page.groupId() != null && !edit && !isAllowed(controller, page, true, activeSkin)
+          && !page.equals(store.pageForUser(page, controller.getCurrentUserDetail().isAnonymous()
+              ? null : controller.getUserId()))) {
+        response.sendError(HttpServletResponse.SC_FORBIDDEN);
+        return;
+      }
       String csrf = csrfToken(session);
+      if ("saveGroupVariants".equals(action)) {
+        if (!write) {
+          response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+          return;
+        }
+        if (!validToken(csrf, request.getParameter("csrf"))) {
+          response.sendError(HttpServletResponse.SC_FORBIDDEN);
+          return;
+        }
+        String value = request.getParameter("groups");
+        if (value == null || value.length() > 4096) {
+          throw new IllegalArgumentException("Invalid homepage groups");
+        }
+        var groups = value.isBlank() ? java.util.List.<String>of()
+            : Arrays.stream(value.split(",", -1)).map(String::strip).toList();
+        for (String group : groups) {
+          HomepagePage.validateGroupId(group);
+          if (OrganizationController.get().getGroup(group) == null
+              && !store.groupVariants(page).contains(group)) {
+            throw new IllegalArgumentException("Unknown homepage group");
+          }
+        }
+        store.saveGroupVariants(page, groups);
+        response.sendRedirect(request.getContextPath() + "/AuroraHomepageContent?action=manage&kind="
+            + page.kind() + "&owner=" + encode(page.owner())
+            + "&language=" + encode(request.getParameter("language")));
+        return;
+      }
       if ("appearance".equals(action) || "appearanceCss".equals(action)) {
         appearance(request, response, controller, page, action, write, csrf);
         return;
       }
-      if ("savePageTemplate".equals(action) || "applyPageTemplate".equals(action)) {
-        if (!write) {
+      boolean changeWidth = "saveContentWidth".equals(action);
+      if (changeWidth || "applyAppearance".equals(action)) {
+        if (changeWidth && !"spaces".equals(page.kind())) {
+          response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+        } else if (!write) {
           response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
-        } else if (!validToken(csrf, request.getParameter("csrf")) ||
-            ("savePageTemplate".equals(action) && !canManageTemplates(controller))) {
+        } else if (!validToken(csrf, request.getParameter("csrf"))) {
           response.sendError(HttpServletResponse.SC_FORBIDDEN);
-        } else if (!"spaces".equals(page.kind()) ||
+        } else if ("spaces".equals(page.kind()) &&
             OrganizationController.get().getSpaceInstLightById(page.owner()) == null) {
           response.sendError(HttpServletResponse.SC_NOT_FOUND);
         } else {
-          if ("savePageTemplate".equals(action)) {
+          if (changeWidth) {
+            store.saveContentWidth(page, request.getParameter("contentWidth"),
+                request.getParameter("contentMaxWidth"));
+          } else {
+            String choice = request.getParameter("appearance");
+            String css = "default".equals(choice) ? "" : store.readAppearanceChoice(choice).css();
+            store.saveAppearance(page, css, request.getParameter("revision"));
+          }
+          response.sendRedirect(request.getContextPath() +
+              "/AuroraHomepageContent?action=manage&kind=" + page.kind() + "&owner=" + encode(page.reference()) +
+              "&language=" + encode(request.getParameter("language")) +
+              "&appearanceResult=" + (changeWidth ? "widthSaved" : "applied"));
+        }
+        return;
+      }
+      if ("savePageTemplate".equals(action) || "applyPageTemplate".equals(action)) {
+        boolean save = "savePageTemplate".equals(action);
+        if (save && !canManageTemplates(controller)) {
+          response.sendError(HttpServletResponse.SC_FORBIDDEN);
+        } else if (!write && !save) {
+          response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        } else if (write && !validToken(csrf, request.getParameter("csrf"))) {
+          response.sendError(HttpServletResponse.SC_FORBIDDEN);
+        } else if ("spaces".equals(page.kind()) &&
+            OrganizationController.get().getSpaceInstLightById(page.owner()) == null) {
+          response.sendError(HttpServletResponse.SC_NOT_FOUND);
+        } else {
+          if (!write) {
+            request.setAttribute("homepageCsrf", csrf);
+            request.setAttribute("canSavePageTemplate", !store.canApplyPageTemplate(page));
+            request.getRequestDispatcher("/WEB-INF/homepage/savePageTemplate.jsp")
+                .forward(request, response);
+            return;
+          }
+          if (save) {
             store.savePageTemplate(page, request.getParameter("name"));
           } else {
             store.applyPageTemplate(page, request.getParameter("template"));
           }
           response.sendRedirect(request.getContextPath() +
-              "/AuroraHomepageContent?action=manage&kind=spaces&owner=" + encode(page.owner()) +
+              "/AuroraHomepageContent?action=manage&kind=" + page.kind() + "&owner=" + encode(page.reference()) +
               "&language=" + encode(request.getParameter("language")) + "&templateResult=" + action);
         }
         return;
@@ -218,6 +305,11 @@ public class HomepageContentServlet extends HttpServlet {
       } else {
         read(request, response, page, widget, language, action, csrf);
       }
+    } catch (HomepageContentStore.DuplicateAppearanceNameException e) {
+      response.setContentType("text/plain;charset=UTF-8");
+      response.setStatus(HttpServletResponse.SC_CONFLICT);
+      response.setHeader("X-Aurora-Appearance-Error", "duplicate-name");
+      response.getWriter().write(e.getMessage());
     } catch (IllegalArgumentException e) {
       response.sendError(HttpServletResponse.SC_BAD_REQUEST);
     } catch (ConcurrentModificationException e) {
@@ -239,7 +331,9 @@ public class HomepageContentServlet extends HttpServlet {
     String id = request.getParameter("item");
     if (!write && "css".equals(request.getParameter("format"))) {
       response.setContentType("text/plain;charset=UTF-8");
-      response.getWriter().write(store.readAppearanceChoice(id).css());
+      var appearance = store.readAppearanceChoice(id);
+      response.setHeader("X-Aurora-Appearance-Revision", appearance.revision());
+      response.getWriter().write(appearance.css());
       return;
     }
     if (!write) {
@@ -259,7 +353,7 @@ public class HomepageContentServlet extends HttpServlet {
     String operation = request.getParameter("operation");
     String result = switch (operation) {
       case "save" -> "saved&item=" + encode(store.saveAppearanceChoice(id,
-          request.getParameter("name"), request.getParameter("css"), request.getParameter("revision")));
+          request.getParameter("name"), request.getParameter("css"), request.getParameter("revision")).id());
       case "delete" -> {
         store.deleteAppearanceChoice(id, request.getParameter("revision"));
         yield "deleted";
@@ -273,10 +367,6 @@ public class HomepageContentServlet extends HttpServlet {
   private void appearance(HttpServletRequest request, HttpServletResponse response,
       MainSessionController controller, HomepagePage page, String action, boolean write, String csrf)
       throws IOException, ServletException {
-    if (!"spaces".equals(page.kind())) {
-      response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-      return;
-    }
     if ("appearanceCss".equals(action)) {
       if (write) {
         response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
@@ -290,7 +380,8 @@ public class HomepageContentServlet extends HttpServlet {
       response.sendError(HttpServletResponse.SC_FORBIDDEN);
       return;
     }
-    if (OrganizationController.get().getSpaceInstLightById(page.owner()) == null) {
+    if ("spaces".equals(page.kind()) &&
+        OrganizationController.get().getSpaceInstLightById(page.owner()) == null) {
       response.sendError(HttpServletResponse.SC_NOT_FOUND);
       return;
     }
@@ -303,10 +394,21 @@ public class HomepageContentServlet extends HttpServlet {
       request.setAttribute("homepageCsrf", csrf);
       request.getRequestDispatcher("/WEB-INF/homepage/appearance.jsp").forward(request, response);
     } else if (validToken(csrf, request.getHeader("X-Aurora-CSRF"))) {
-      var saved = store.saveAppearance(page, request.getParameter("css"),
-          request.getParameter("revision"));
+      String css = request.getParameter("css");
+      String libraryName = request.getParameter("libraryName");
+      String id = request.getParameter("libraryItem");
+      String result;
+      if (id != null || libraryName != null) {
+        var appearance = store.saveAppearanceChoice(id,
+            id == null ? libraryName : store.readAppearanceChoice(id).name(),
+            css, request.getParameter("libraryRevision"));
+        response.setHeader("X-Aurora-Appearance-Revision", appearance.revision());
+        result = appearance.id();
+      } else {
+        result = store.saveAppearance(page, css, request.getParameter("revision")).revision();
+      }
       response.setContentType("text/plain;charset=UTF-8");
-      response.getWriter().write(saved.revision());
+      response.getWriter().write(result);
     } else {
       response.sendError(HttpServletResponse.SC_FORBIDDEN);
     }
@@ -346,14 +448,14 @@ public class HomepageContentServlet extends HttpServlet {
   }
 
   static boolean spaceAction(String action) {
-    return java.util.Set.of("appearance", "appearanceCss", "savePageTemplate", "applyPageTemplate", "mediasEditor", "loadMedias", "saveMedias", "sources", "selectedUsersEditor", "loadSelectedUsers", "saveSelectedUsers", "selectableUsers", "usersEditor", "loadUsers", "saveUsers", "manage", "editor", "load", "save", "upload", "asset", "view",
+    return java.util.Set.of("saveGroupVariants", "appearance", "appearanceCss", "applyAppearance", "saveContentWidth", "savePageTemplate", "applyPageTemplate", "mediasEditor", "loadMedias", "saveMedias", "sources", "selectedUsersEditor", "loadSelectedUsers", "saveSelectedUsers", "selectableUsers", "usersEditor", "loadUsers", "saveUsers", "manage", "editor", "load", "save", "upload", "asset", "view",
         "applyLayout", "moveWidget", "updateLayouts", "deleteWidget", "newsEditor", "loadNews", "saveNews", "publicationsEditor",
         "loadPublications", "savePublications", "eventsEditor", "loadEvents", "saveEvents",
         "shortcutsEditor", "loadShortcuts", "saveShortcuts", "searchEditor", "loadSearch",
         "saveSpaceAdmins", "loadSpaceAdmins", "spaceAdminsEditor", "saveSearch", "imageEditor", "loadImage", "saveImage", "navigationEditor", "loadNavigation", "saveNavigation", "renderFeed", "renderSearch").contains(action == null ? "" : action);
   }
 
-  static boolean canManageTemplates(MainSessionController controller) {
+  public static boolean canManageTemplates(MainSessionController controller) {
     var user = controller.getCurrentUserDetail();
     return user != null && user.isActivatedState() && user.isAccessAdmin();
   }
@@ -587,7 +689,7 @@ public class HomepageContentServlet extends HttpServlet {
       String name = UUID.randomUUID() + ".png";
       store.saveAsset(page, widget, name, image(request));
       String url = request.getContextPath() + "/AuroraHomepageContent?kind=" + page.kind()
-          + "&owner=" + page.owner() + "&widget=" + widget + "&action=asset&name=" + name;
+          + "&owner=" + page.reference() + "&widget=" + widget + "&action=asset&name=" + name;
       json(response, JSONCodec.encodeObject(o -> o.put("url", url)));
     } else if ("save".equals(action)) {
       String html = request.getParameter("html");
@@ -797,17 +899,28 @@ public class HomepageContentServlet extends HttpServlet {
       contentResponse(response, page, store.read(page, widget, language), csrf);
     } else if ("manage".equals(action)) {
       request.setAttribute("homepageCsrf", csrf);
+      var groups = store.groupVariants(page);
+      request.setAttribute("homepageGroupIds", String.join(", ", groups));
+      request.setAttribute("homepageSelectedGroup", page.groupId());
+      var labels = new java.util.LinkedHashMap<String, String>();
+      for (String id : groups) {
+        var group = OrganizationController.get().getGroup(id);
+        labels.put(id, group == null ? id : group.getName() + " (" + id + ")");
+      }
+      request.setAttribute("homepageGroups", labels);
       synchronized (store) {
-        if ("spaces".equals(page.kind())) {
-          boolean empty = store.canApplyPageTemplate(page);
-          boolean superAdmin = canManageTemplates(
-              MainSessionController.getInstance(request.getSession(false)));
-          request.setAttribute("canEditAppearance", superAdmin);
-          request.setAttribute("canSavePageTemplate", !empty && superAdmin);
-          if (empty) {
-            request.setAttribute("pageTemplates", store.pageTemplates());
-          }
-        }
+        var appearance = store.readAppearance(page);
+        var appearanceChoices = store.appearanceChoices();
+        request.setAttribute("appearances", appearanceChoices);
+        request.setAttribute("homepageContentWidth", store.readContentWidth(page));
+        request.setAttribute("homepageContentMaxWidth", store.readContentMaxWidth(page));
+        request.setAttribute("homepageCssRevision", appearance.revision());
+        request.setAttribute("currentAppearance", appearance.css().isBlank() ? "default" :
+            appearanceChoices.stream().filter(choice -> choice.css().equals(appearance.css()))
+                .map(HomepageContentStore.AppearanceChoice::id).findFirst().orElse(""));
+        request.setAttribute("canApplyPageTemplate", store.canApplyPageTemplate(page));
+        request.setAttribute("pageTemplates", store.pageTemplates().stream()
+            .filter(template -> page.kind().equals(template.kind())).toList());
         request.setAttribute("homepageLayoutRevision", store.layoutRevision(page));
         var layout = store.readLayout(page);
         request.setAttribute("homepageLayout", layout);

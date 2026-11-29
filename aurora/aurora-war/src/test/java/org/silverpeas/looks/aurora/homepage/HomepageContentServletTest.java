@@ -184,6 +184,45 @@ class HomepageContentServletTest {
   }
 
   @Test
+  void spaceManagerCanApplyLibraryCssButCannotSubmitArbitraryCss() throws Exception {
+    var page = new HomepagePage("spaces", "WA12");
+    var organization = mock(OrganizationController.class);
+    when(organization.getUserManageableSpaceIds("42")).thenReturn(new String[]{"WA12"});
+    when(organization.getSpaceInstLightById("WA12")).thenReturn(
+        mock(org.silverpeas.core.admin.space.SpaceInstLight.class));
+    var choice = store.appearanceChoices().getFirst();
+    when(request.getParameter("kind")).thenReturn("spaces");
+    when(request.getParameter("owner")).thenReturn("WA12");
+    when(request.getParameter("action")).thenReturn("applyAppearance");
+    when(request.getParameter("appearance")).thenReturn(choice.id());
+    when(request.getParameter("css")).thenReturn(".spaceHome { color: red; }");
+    when(request.getParameter("revision")).thenReturn(store.readAppearance(page).revision());
+
+    try (var organizations = mockStatic(OrganizationController.class)) {
+      organizations.when(OrganizationController::get).thenReturn(organization);
+      servlet.doGet(request, response);
+      verify(response).sendError(405);
+      servlet.doPost(request, response);
+      verify(response).sendError(403);
+
+      when(request.getParameter("csrf")).thenReturn("test-token");
+      servlet.doPost(request, response);
+      assertEquals(choice.css(), store.readAppearance(page).css());
+
+      when(request.getParameter("appearance")).thenReturn("default");
+      servlet.doPost(request, response);
+      verify(response).sendError(409);
+      when(request.getParameter("revision")).thenReturn(store.readAppearance(page).revision());
+      servlet.doPost(request, response);
+      assertEquals("", store.readAppearance(page).css());
+
+      when(organization.getUserManageableSpaceIds("42")).thenReturn(new String[0]);
+      servlet.doPost(request, response);
+      verify(response, times(2)).sendError(403);
+    }
+  }
+
+  @Test
   void onlyPlatformAdministratorsCanCreateTemplatesButSpaceManagersCanApplyThem() throws Exception {
     var source = new HomepagePage("spaces", "WA12");
     var target = new HomepagePage("spaces", "WA13");
@@ -201,17 +240,23 @@ class HomepageContentServletTest {
     when(request.getParameter("name")).thenReturn("RH");
     try (var organizations = mockStatic(OrganizationController.class)) {
       organizations.when(OrganizationController::get).thenReturn(organization);
+      servlet.doGet(request, response);
       servlet.doPost(request, response);
-      verify(response).sendError(403);
+      verify(response, times(2)).sendError(403);
       assertTrue(store.pageTemplates().isEmpty());
 
       when(user.isAccessAdmin()).thenReturn(true);
       when(request.getParameter("csrf")).thenReturn("invalid-token");
       servlet.doPost(request, response);
-      verify(response, times(2)).sendError(403);
+      verify(response, times(3)).sendError(403);
       assertTrue(store.pageTemplates().isEmpty());
 
       when(request.getParameter("csrf")).thenReturn("test-token");
+      var dispatcher = mock(jakarta.servlet.RequestDispatcher.class);
+      when(request.getRequestDispatcher("/WEB-INF/homepage/savePageTemplate.jsp"))
+          .thenReturn(dispatcher);
+      servlet.doGet(request, response);
+      verify(dispatcher).forward(request, response);
       servlet.doPost(request, response);
       assertEquals(1, store.pageTemplates().size());
 
@@ -220,7 +265,7 @@ class HomepageContentServletTest {
       when(request.getParameter("operation")).thenReturn("delete");
       when(request.getParameter("template")).thenReturn(store.pageTemplates().getFirst().id());
       servlet.doPost(request, response);
-      verify(response, times(3)).sendError(403);
+      verify(response, times(4)).sendError(403);
       assertEquals(1, store.pageTemplates().size());
 
       when(request.getParameter("action")).thenReturn("applyPageTemplate");
@@ -1065,14 +1110,25 @@ class HomepageContentServletTest {
   }
 
   @Test
-  void usersEndpointsRejectGeneralHomepage() throws Exception {
-    when(user.isAccessAdmin()).thenReturn(true);
-    for (String action : java.util.List.of("usersEditor", "loadUsers", "saveUsers")) {
-      when(request.getParameter("action")).thenReturn(action);
-      if (action.startsWith("save")) { servlet.doPost(request, response); }
-      else { servlet.doGet(request, response); }
-    }
-    verify(response, times(3)).sendError(400);
+  void generalHomepageUsersWidgetCanBeEditedAndSaved() throws Exception {
+    prepareNewsSave();
+    when(request.getParameter("widget")).thenReturn("users-test");
+    when(request.getParameter("title")).thenReturn("Bienvenue à");
+    when(request.getParameter("group")).thenReturn("");
+    when(request.getParameter("fields")).thenReturn("");
+    var dispatcher = mock(jakarta.servlet.RequestDispatcher.class);
+    when(request.getRequestDispatcher("/WEB-INF/homepage/usersEditor.jsp")).thenReturn(dispatcher);
+    when(request.getParameter("action")).thenReturn("usersEditor");
+    servlet.doGet(request, response);
+    verify(dispatcher).forward(request, response);
+    when(request.getParameter("action")).thenReturn("loadUsers");
+    servlet.doGet(request, response);
+    when(request.getParameter("action")).thenReturn("saveUsers");
+    servlet.doPost(request, response);
+    verify(response, never()).sendError(anyInt());
+    var widget = store.readWidget(new HomepagePage("skins", "waves"), "users-test", "fr");
+    assertEquals("users", widget.type());
+    assertEquals("Bienvenue à", widget.getTitle());
   }
 
   @Test

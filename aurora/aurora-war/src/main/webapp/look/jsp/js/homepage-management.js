@@ -24,6 +24,15 @@
 whenSilverpeasReady(function() {
   const management = document.querySelector('.homepage-content-management');
   if (!management) { return; }
+  const contentWidth = management.querySelector('#homepage-content-width');
+  const maxWidthField = management.querySelector('#homepage-content-max-width-field');
+  const maxWidthInput = management.querySelector('#homepage-content-max-width');
+  contentWidth?.addEventListener('change', () => {
+    const centered = contentWidth.value === 'centered';
+    maxWidthField.hidden = !centered;
+    maxWidthInput.disabled = !centered;
+  });
+
   const filters = management.querySelectorAll('[data-catalog-filter]');
   const tiles = management.querySelectorAll('[data-category]');
   const search = management.querySelector('[data-catalog-search]');
@@ -98,7 +107,7 @@ whenSilverpeasReady(function() {
     }
   }
 
-  const layoutForm = management.querySelector('form.homepage-layout-form');
+  const layoutForm = management.querySelector('form[data-active-preset]');
   const source = management.querySelector('.homepage-widget-source');
   if (layoutForm && source && management.dataset.layoutRevision) {
     const preset = layoutForm.querySelector('select');
@@ -163,6 +172,8 @@ whenSilverpeasReady(function() {
     function render(items, initial) {
       const template = templates.find(item => item.dataset.layoutPreset === preset.value);
       if (!template) { return; }
+      preview.dataset.rowGap = template.dataset.rowGap || 'DEFAULT';
+      preview.dataset.columnGap = template.dataset.columnGap || 'DEFAULT';
       preview.replaceChildren(template.content.cloneNode(true));
       const available = zones();
       available.forEach(function(zone, index) {

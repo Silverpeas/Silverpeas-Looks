@@ -49,11 +49,13 @@
           <p><a class="sp-permalink" href="${questionURL}">${question.title}</a></p>
         </c:forEach>
       </div>
+    </div>
+    <div class="homepage-faq-actions">
+      <a class="homepage-faq-action homepage-faq-action-primary" href="${questions.appURL}">${labelQuestionsMore}</a>
       <c:if test="${questions.canAskAQuestion}">
         <c:url var="newQuestionURL" value="${questions.requestURL}"/>
-        <a title="${labelQuestionsPost}" href="${newQuestionURL}" class="link-add sp-link"><span>${labelQuestionsPost}</span> </a>
+        <a class="homepage-faq-action" href="${newQuestionURL}"><span>${labelQuestionsPost}</span></a>
       </c:if>
     </div>
-    <a title="${labelQuestionsMore}" href="${questions.appURL}" class="link-more sp-link"><span>${labelQuestionsMore}</span> </a>
   </div>
 </c:if>

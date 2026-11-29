@@ -27,39 +27,60 @@ html, body {
 }
 
 .main-home-page .homepage-administration {
-  display: flex;
-  justify-content: flex-end;
-  box-sizing: border-box;
-  padding: 0.75rem 0;
+  position: relative;
+  width: max-content;
+  margin-inline-start: auto;
+  padding: .5rem 1rem;
+  color: #23352e;
 }
-.main-home-page a.homepage-edit-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1rem;
-  border-radius: 1.5rem;
-  font-weight: bold;
-  line-height: 1.3;
-  text-decoration: none;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
-  transition: box-shadow 0.15s ease;
+
+.homepage-administration summary {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-inline-start: auto;
+  border: 1px solid #bccac3;
+  border-radius: .4rem;
+  background: #fff;
+  cursor: pointer;
+  list-style: none;
 }
-.main-home-page a.homepage-edit-button:hover {
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+
+.homepage-administration summary::-webkit-details-marker {
+  display: none;
 }
-.main-home-page a.homepage-edit-button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
+
+.homepage-administration ul {
+  position: absolute;
+  z-index: 10;
+  inset-inline-end: 1rem;
+  top: 100%;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: .25rem;
+  border: 1px solid #bccac3;
+  border-radius: .4rem;
+  background: #fff;
+  box-shadow: 0 .2rem .6rem #0002;
+  list-style: none;
 }
-.homepage-edit-icon {
-  font-size: 1.4em;
-  line-height: 1;
+
+.homepage-administration a {
+  display: block;
+  padding: .55rem .75rem;
+  color: inherit;
 }
-@media (max-width: 480px) {
-  .main-home-page a.homepage-edit-button {
-    padding: 0.6rem 0.8rem;
-    font-size: 0.9em;
-  }
+
+.homepage-administration :is(a, summary):is(:hover, :focus-visible) {
+  background: #edf4ef;
+}
+
+.main-home-page .homepage-layout-zone
+> :is(.secteur-container, .homepage-feed-part:has(> .secteur-container))
+~ :is(.secteur-container, .homepage-feed-part:has(> .secteur-container)) {
+  margin-block-start: 2rem;
 }
 
 .main-home-page .homepage-publications .sp-path {
@@ -161,12 +182,20 @@ html, body {
   margin-bottom: 2em;
 }
 .main-home-page .homepage-shortcuts-list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75em;
   list-style: none;
   padding: 0;
   margin: 0;
+}
+.main-home-page .homepage-shortcuts:not(.homepage-shortcuts-tiles) {
+  container: homepage-shortcuts / inline-size;
+}
+@container homepage-shortcuts (min-width: 26rem) {
+  .main-home-page .homepage-shortcuts-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .main-home-page .homepage-shortcuts-list li {
   min-width: 0;

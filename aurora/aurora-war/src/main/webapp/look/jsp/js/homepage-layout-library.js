@@ -25,18 +25,19 @@
 function initializeHomepageLayoutLibrary() {
   const form = document.querySelector('.layout-library form');
   const rowsContainer = form.querySelector('[data-rows]');
-  const preview = form.querySelector('[data-preview]');
-  const mobile = form.querySelector('[data-mobile]');
   const status = form.querySelector('[role="status"]');
   const save = form.querySelector('[data-save]');
   const copy = form.querySelector('[data-copy]');
   const remove = form.querySelector('[data-delete]');
-  const add = form.querySelector('[data-add]');
+  const addButtons = Array.from(form.querySelectorAll('[data-add]'));
   const entries = Array.from(document.querySelectorAll('.layout-library-entry'));
   const name = form.elements.namedItem('name');
   const description = form.elements.namedItem('description');
+  const rowGap = form.elements.namedItem('rowGap');
+  const columnGap = form.elements.namedItem('columnGap');
   let entry;
   let rows;
+  let activeRow = 0;
   let dirty = false;
   let pending = false;
 
@@ -58,18 +59,31 @@ function initializeHomepageLayoutLibrary() {
     return !entry || entry.dataset.custom === 'true';
   }
 
-  function renderPreview() {
-    let zone = 0;
-    const display = rows.map(row => {
-      const line = element('div');
-      line.className = 'layout-library-preview-row';
-      line.style.gridTemplateColumns = row.map(column =>
-        'minmax(0,' + (column.width || 1) + 'fr)').join(' ');
-      row.forEach(() => line.append(element('span', 'Zone ' + (++zone))));
-      return line;
+  function parseDefinition(definition) {
+    return definition.split('|')[0].split(';').map(row => row.split(',').map(zone => {
+      const [id, width] = zone.split(':');
+      return {id, width: Number(width)};
+    }));
+  }
+
+  function drawRow(row, firstZone) {
+    const diagram = element('span');
+    diagram.className = 'layout-library-diagram';
+    diagram.setAttribute('aria-hidden', 'true');
+    updateDiagram(diagram, row);
+    row.forEach((column, index) => {
+      const zone = element('span');
+      if (firstZone !== undefined) {
+        zone.textContent = 'Zone ' + (firstZone + index) + ' · ' + column.width + ' %';
+      }
+      diagram.append(zone);
     });
-    preview.replaceChildren(...display);
-    preview.classList.toggle('is-mobile', mobile.checked);
+    return diagram;
+  }
+
+  function updateDiagram(diagram, row) {
+    diagram.style.gridTemplateColumns = row.map(column =>
+      'minmax(0,' + (column.width || 1) + 'fr)').join(' ');
   }
 
   function equalize(row) {
@@ -87,23 +101,55 @@ function initializeHomepageLayoutLibrary() {
     return {id: 'zone-' + index, width: 100};
   }
 
+  function updateSpacing() {
+    rowsContainer.dataset.rowGap = rowGap.value;
+    rowsContainer.dataset.columnGap = columnGap.value;
+  }
+
   function render() {
     const canEdit = editable();
     name.readOnly = description.readOnly = !canEdit;
+    rowGap.disabled = columnGap.disabled = !canEdit;
+    updateSpacing();
     save.hidden = !canEdit;
     copy.hidden = !entry;
     remove.hidden = !entry || !canEdit;
-    add.hidden = !canEdit;
-    add.disabled = rows.length >= 12;
+    addButtons.forEach(button => {
+      button.hidden = !canEdit;
+      button.disabled = rows.length >= 12;
+    });
+    let firstZone = 1;
     rowsContainer.replaceChildren(...rows.map((row, index) => {
-      const fieldset = element('fieldset');
-      fieldset.append(element('legend', 'Ligne ' + (index + 1)));
-      const columns = element('div');
-      columns.className = 'layout-library-controls';
-      const countLabel = element('label', 'Colonnes ');
+      const card = element('div');
+      card.className = 'layout-library-row';
+      const diagram = drawRow(row, firstZone);
+      const zoneOffset = firstZone;
+      firstZone += row.length;
+      const heading = element('span', 'Ligne ' + (index + 1));
+      heading.className = 'layout-library-row-title';
+      if (!canEdit) {
+        card.append(heading, diagram);
+        return card;
+      }
+      const selected = index === activeRow;
+      card.classList.toggle('is-selected', selected);
+      const selectRow = action('', () => {
+        activeRow = index;
+        render();
+        focusRow(index);
+      });
+      selectRow.className = 'layout-library-row-select';
+      selectRow.setAttribute('aria-expanded', String(selected));
+      selectRow.append(heading, diagram);
+      selectRow.setAttribute('aria-label', heading.textContent + ', ' + row.length + ' colonne(s)');
+      card.append(selectRow);
+      if (!selected) { return card; }
+
+      const controls = element('div');
+      controls.className = 'layout-library-controls layout-library-row-settings';
+      const countLabel = element('label', 'Colonnes');
       const count = element('select');
       [1, 2, 3, 4].forEach(size => count.add(new Option(size, size, false, size === row.length)));
-      count.disabled = !canEdit;
       count.addEventListener('change', () => {
         const size = Number(count.value);
         row.splice(size);
@@ -114,49 +160,88 @@ function initializeHomepageLayoutLibrary() {
         rowsContainer.children[index].querySelector('select').focus();
       });
       countLabel.append(count);
-      columns.append(countLabel);
-      row.forEach((column, columnIndex) => {
-        const label = element('label', 'Largeur ' + (columnIndex + 1) + ' (%) ');
-        const input = element('input');
-        input.type = 'number';
-        input.min = 1;
-        input.max = 100;
-        input.required = true;
-        input.readOnly = !canEdit;
-        input.value = column.width;
-        input.addEventListener('input', () => {
-          column.width = Number(input.value);
-          dirty = true;
-          renderPreview();
+      controls.append(countLabel);
+      const ratios = [];
+      let slider;
+      function updateWidths() {
+        dirty = true;
+        updateDiagram(diagram, row);
+        row.forEach((column, columnIndex) => {
+          diagram.children[columnIndex].textContent =
+            'Zone ' + (zoneOffset + columnIndex) + ' · ' + column.width + ' %';
         });
-        label.append(input);
-        columns.append(label);
-      });
-      fieldset.append(columns);
-      if (canEdit) {
-        const controls = element('div');
-        controls.className = 'layout-library-controls';
-        function move(target, buttonIndex) {
+        ratios.forEach(button => button.setAttribute('aria-pressed',
+          String(Number(button.dataset.ratio) === row[0].width)));
+        if (slider) {
+          slider.value = row[0].width;
+          slider.setAttribute('aria-valuetext', row[0].width + ' %');
+        }
+      }
+      function setRatio(width) {
+        row[0].width = width;
+        row[1].width = 100 - width;
+        updateWidths();
+      }
+      if (row.length === 2) {
+        [30, 50, 70, 80].forEach(width => {
+          const button = action(width + '/' + (100 - width), () => setRatio(width));
+          button.dataset.ratio = width;
+          button.setAttribute('aria-pressed', String(row[0].width === width));
+          ratios.push(button);
+        });
+        const label = element('label', 'Largeur de gauche');
+        slider = element('input');
+        slider.type = 'range';
+        slider.min = 1;
+        slider.max = 99;
+        slider.value = row[0].width;
+        slider.setAttribute('aria-valuetext', row[0].width + ' %');
+        slider.addEventListener('input', () => setRatio(Number(slider.value)));
+        label.append(slider);
+        controls.append(...ratios, label);
+      } else if (row.length > 2) {
+        row.forEach((column, columnIndex) => {
+          const label = element('label', 'Largeur ' + (columnIndex + 1) + ' (%)');
+          const input = element('input');
+          input.type = 'number';
+          input.min = 1;
+          input.max = 100;
+          input.required = true;
+          input.value = column.width;
+          input.addEventListener('input', () => {
+            column.width = Number(input.value);
+            updateWidths();
+          });
+          label.append(input);
+          controls.append(label);
+        });
+      }
+      const rowActions = element('div');
+      rowActions.className = 'layout-library-controls layout-library-row-actions';
+      function move(target) {
+        rows.splice(index, 1);
+        rows.splice(target, 0, row);
+        activeRow = target;
+        dirty = true;
+        render();
+        focusRow(target);
+      }
+      rowActions.append(action('Monter', () => move(index - 1), index === 0),
+        action('Descendre', () => move(index + 1), index === rows.length - 1),
+        action('Retirer la ligne', () => {
           rows.splice(index, 1);
-          rows.splice(target, 0, row);
+          activeRow = Math.min(index, rows.length - 1);
           dirty = true;
           render();
-          const buttons = rowsContainer.children[target].querySelectorAll('button');
-          (buttons[buttonIndex].disabled ? buttons[1 - buttonIndex] : buttons[buttonIndex]).focus();
-        }
-        controls.append(action('Monter', () => move(index - 1, 0), index === 0),
-          action('Descendre', () => move(index + 1, 1), index === rows.length - 1),
-          action('Retirer la ligne', () => {
-            rows.splice(index, 1);
-            dirty = true;
-            render();
-            rowsContainer.children[Math.min(index, rows.length - 1)].querySelector('select').focus();
-          }, rows.length === 1));
-        fieldset.append(controls);
-      }
-      return fieldset;
+          focusRow(activeRow);
+        }, rows.length === 1));
+      card.append(controls, rowActions);
+      return card;
     }));
-    renderPreview();
+  }
+
+  function focusRow(index) {
+    rowsContainer.children[index].querySelector('.layout-library-row-select').focus();
   }
 
   function select(button, duplicate = false) {
@@ -165,11 +250,13 @@ function initializeHomepageLayoutLibrary() {
     }
     entry = duplicate ? undefined : button;
     const definition = button?.dataset.definition || 'main:100';
-    rows = definition.split(';').map(row => row.split(',').map(zone => {
-      const [id, width] = zone.split(':');
-      return {id, width: Number(width)};
-    }));
-    name.value = button ? button.textContent.trim() + (duplicate ? ' (copie)' : '') : '';
+    rows = parseDefinition(definition);
+    const [, savedRowGap = 'DEFAULT', savedColumnGap = 'DEFAULT'] = definition.split('|');
+    rowGap.value = savedRowGap;
+    columnGap.value = savedColumnGap;
+    activeRow = 0;
+    name.value = button ? button.querySelector('[data-entry-name]').textContent.trim() +
+      (duplicate ? ' (copie)' : '') : '';
     if (duplicate) { name.value = name.value.slice(0, 120); }
     description.value = button?.dataset.description || '';
     entries.forEach(item => item.setAttribute('aria-pressed', String(item === entry)));
@@ -187,9 +274,12 @@ function initializeHomepageLayoutLibrary() {
         name.focus();
         return;
       }
-      const invalid = rows.findIndex(row => row.reduce((sum, column) => sum + column.width, 0) !== 100);
+      const invalid = rows.findIndex(row => row.some(column => !Number.isInteger(column.width) || column.width < 1) ||
+        row.reduce((sum, column) => sum + column.width, 0) !== 100);
       if (invalid >= 0) {
-        status.textContent = 'Les largeurs de la ligne ' + (invalid + 1) + ' doivent totaliser 100 %.';
+        status.textContent = 'Les largeurs de la ligne ' + (invalid + 1) + ' doivent être positives et totaliser 100 %.';
+        activeRow = invalid;
+        render();
         rowsContainer.children[invalid].querySelector('input').focus();
         return;
       }
@@ -197,7 +287,8 @@ function initializeHomepageLayoutLibrary() {
     pending = true;
     save.disabled = remove.disabled = true;
     status.textContent = 'Enregistrement…';
-    const definition = rows.map(row => row.map(column => column.id + ':' + column.width).join(',')).join(';');
+    const tracks = rows.map(row => row.map(column => column.id + ':' + column.width).join(',')).join(';');
+    const definition = [tracks, rowGap.value, columnGap.value].join('|');
     const body = new URLSearchParams({operation, definition, name: name.value,
       description: description.value, id: entry?.dataset.id || '', revision: entry?.dataset.revision || ''});
     try {
@@ -228,16 +319,29 @@ function initializeHomepageLayoutLibrary() {
     save.disabled = remove.disabled = false;
   }
 
-  entries.forEach(button => button.addEventListener('click', () => select(button)));
+  entries.forEach(button => {
+    const thumbnail = element('span');
+    thumbnail.className = 'layout-library-thumbnail';
+    parseDefinition(button.dataset.definition).forEach(row => thumbnail.append(drawRow(row)));
+    button.prepend(thumbnail);
+    button.addEventListener('click', () => select(button));
+  });
   document.querySelector('[data-new]').addEventListener('click', () => select());
-  mobile.addEventListener('change', renderPreview);
   [name, description].forEach(input => input.addEventListener('input', () => { dirty = true; }));
-  add.addEventListener('click', () => {
-    rows.push([newZone()]);
+  [rowGap, columnGap].forEach(select => select.addEventListener('change', () => {
+    dirty = true;
+    updateSpacing();
+  }));
+  addButtons.forEach(button => button.addEventListener('click', () => {
+    const row = [];
+    rows.push(row);
+    while (row.length < Number(button.dataset.add)) { row.push(newZone()); }
+    equalize(row);
+    activeRow = rows.length - 1;
     dirty = true;
     render();
-    rowsContainer.lastElementChild.querySelector('select').focus();
-  });
+    focusRow(activeRow);
+  }));
   copy.addEventListener('click', () => select(entry, true));
   remove.addEventListener('click', () => {
     if (window.confirm('Supprimer cette disposition de la bibliothèque ?')) { submit('delete'); }

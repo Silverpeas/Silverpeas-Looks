@@ -25,7 +25,8 @@
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib tagdir="/WEB-INF/tags/silverpeas/look" prefix="viewTags" %>
 <c:set var="layoutZones" value="${requestScope.homepageLayout.zoneIds}"/>
-<div class="homepage-layout">
+<div class="homepage-layout" data-row-gap="${requestScope.homepageLayout.rowGap}"
+     data-column-gap="${requestScope.homepageLayout.columnGap}">
   <c:forEach items="${requestScope.homepageLayout.rows}" var="row" varStatus="rowStatus">
     <div class="homepage-layout-row" style="--homepage-layout-tracks: ${row.tracks}">
       <c:forEach items="${row.zones}" var="zone" varStatus="zoneStatus">

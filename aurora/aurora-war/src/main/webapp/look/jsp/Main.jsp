@@ -45,10 +45,18 @@
 <%
   MainSessionController homepageController = MainSessionController.getInstance(session);
   GraphicElementFactory homepageFactory = (GraphicElementFactory) session.getAttribute(GraphicElementFactory.GE_FACTORY_SESSION_ATT);
-  request.setAttribute("homepageOwner", HomepageContentServlet.skinId(homepageFactory));
-  request.setAttribute("homepageAdmin", homepageController.getCurrentUserDetail().isAccessAdmin());
+  request.setAttribute("homepageKind", "skins");
+  request.setAttribute("homepageAdmin", HomepageContentServlet.canManageTemplates(homepageController));
   request.setAttribute("homepageLanguage", homepageController.getFavoriteLanguage());
-  HomepagePage homepagePage = new HomepagePage("skins", HomepageContentServlet.skinId(homepageFactory));
+  HomepageContentStore homepageStore = HomepageContentStore.forInstallation();
+  HomepagePage basePage = new HomepagePage("skins", HomepageContentServlet.skinId(homepageFactory));
+  String previewReference = request.getParameter("auroraHomepagePreview");
+  HomepagePage homepagePage = previewReference != null && HomepageContentServlet.canManageTemplates(homepageController)
+      ? homepageStore.pageForPreview(basePage, previewReference)
+      : homepageStore.pageForUser(basePage,
+          homepageController.getCurrentUserDetail().isAnonymous() ? null : homepageController.getUserId());
+  response.setHeader("Cache-Control", "private, no-store");
+  request.setAttribute("homepageOwner", homepagePage.reference());
   LookAuroraHelper homepageHelper = (LookAuroraHelper) session.getAttribute("Silverpeas_LookHelper");
   java.util.List<HomepageContentStore.Widget> homepageWidgets = HomepageWidgets.all(
       HomepageContentStore.forInstallation(), homepagePage,
@@ -83,6 +91,11 @@
 
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<c:url value="/AuroraHomepageContent" var="appearanceCssUrl">
+  <c:param name="action" value="appearanceCss"/>
+  <c:param name="kind" value="skins"/>
+  <c:param name="owner" value="${homepageOwner}"/>
+</c:url>
 <view:sp-page>
 <view:sp-head-part>
 
@@ -91,7 +104,7 @@
     <view:link href="/look/jsp/css/responsiveslides.css"/>
     <view:link href="/look/jsp/css/themes.css"/>
     </c:if>
-    <view:link href="/look/jsp/css/aurora.css?version=15592-weather-v2"/>
+    <view:link href="/look/jsp/css/aurora.css?version=15592-faq-actions-v2"/>
   </jsp:attribute>
   <jsp:body>
     <view:script src="/look/jsp/js/silverpeas-weather.js"/>
@@ -101,14 +114,14 @@
     <view:script src="/look/jsp/js/homepage-weather.js?version=15592-weather-v2"/>
     <view:link href="/look/jsp/css/homepage-weather.css?version=15592-weather-v2"/>
 
-    <view:link href="/look/jsp/css/aurora.css?version=15592-weather-v2"/>
+    <view:link href="/look/jsp/css/aurora.css?version=15592-faq-actions-v2"/>
     <view:includePlugin name="pdc" />
     <view:includePlugin name="popup"/>
     <view:script src="/look/jsp/js/homepage-medias-carousel.js?version=15592-v2"/>
     <view:link href="/look/jsp/css/homepage-medias.css?version=15592-carousel-v3"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v1"/>
-    <view:link href="/look/jsp/css/homepage-main.css?version=15592-shortcut-tiles-v1"/>
-    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-news-caption-v1"/>
+    <view:link href="/look/jsp/css/homepage-main.css?version=15592-main-admin-v3"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-layout-fit-v4"/>
     <script type="text/javascript" src="js/responsiveslides.min.js"></script>
     <view:script src="/look/jsp/js/homepage-feeds.js?version=15592-weather-v2"/>
     <script type="text/javascript" src="js/jquery.cookie.js"></script>
@@ -118,24 +131,36 @@
     </c:if>
     <view:script src="/look/jsp/js/homepage-search.js?version=15592-weather-v2"/>
     <view:script src="/look/jsp/js/homepage-main.js?version=15592-weather-v2"/>
+    <link rel="stylesheet" data-homepage-appearance href="<c:out value='${appearanceCssUrl}'/>">
   </jsp:body>
 </view:sp-head-part>
 <view:sp-body-part cssClass="main-home-page">
 <div class="main-container">
   <c:if test="${homepageAdmin}">
-    <c:url value="/AuroraHomepageContent" var="manageHomepageUrl">
-      <c:param name="action" value="manage"/>
-      <c:param name="kind" value="skins"/>
-      <c:param name="language" value="${homepageLanguage}"/>
-    </c:url>
-    <div class="homepage-administration wrapper">
-      <a class="sp_button homepage-edit-button" href="<c:out value='${manageHomepageUrl}'/>">
-        <span class="homepage-edit-icon" aria-hidden="true">✎</span>
-        <span>Modifier la page d’accueil</span>
-      </a>
-    </div>
+    <details class="homepage-administration">
+      <summary aria-label="Configurer l’accueil général" title="Configurer l’accueil général">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11z"/>
+        </svg>
+      </summary>
+      <ul>
+        <c:forTokens items="manage,appearance,savePageTemplate" delims="," var="homepageAction">
+          <c:url value="/AuroraHomepageContent" var="homepageActionUrl">
+            <c:param name="action" value="${homepageAction}"/>
+            <c:param name="kind" value="skins"/>
+            <c:param name="owner" value="${homepageOwner}"/>
+            <c:param name="language" value="${homepageLanguage}"/>
+          </c:url>
+          <li><a href="<c:out value='${homepageActionUrl}'/>">
+            ${homepageAction == 'manage' ? 'Modifier la page d’accueil' :
+              homepageAction == 'appearance' ? 'Modifier l’apparence' : 'Enregistrer comme gabarit'}
+          </a></li>
+        </c:forTokens>
+      </ul>
+    </details>
   </c:if>
-  <div class="main wrapper clearfix">
+  <div class="main wrapper homepage-space-columns">
     <viewTags:displayHomepageLayout/>
   </div>
 </div>
