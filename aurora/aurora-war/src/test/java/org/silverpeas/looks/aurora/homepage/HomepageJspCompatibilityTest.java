@@ -242,6 +242,18 @@ class HomepageJspCompatibilityTest {
   }
 
   @Test
+  void managementPlacesTheReturnLinkAboveTheAudiencePanel() throws Exception {
+    String view = Files.readString(Path.of("src/main/webapp/WEB-INF/homepage/manage.jsp"));
+    int returnLink = view.indexOf("class=\"homepage-management-action homepage-return\"");
+    int audiencePanel = view.indexOf("class=\"homepage-layout-panel homepage-audience-panel\"");
+    assertTrue(returnLink >= 0 && returnLink < audiencePanel);
+    String panel = view.substring(audiencePanel, view.indexOf("</section>", audiencePanel));
+    assertTrue(panel.contains("aria-current=\"page\""));
+    assertTrue(panel.contains("${homepageVariantPreview}"));
+    assertTrue(panel.contains("value=\"saveGroupVariants\""));
+  }
+
+  @Test
   void homepageUsesOneWidgetModelForTheGridAndNewsResources() throws Exception {
     String jsp = Files.readString(Path.of("src/main/webapp/look/jsp/Main.jsp"));
     assertTrue(jsp.contains("request.setAttribute(\"homepageWidgets\", homepageWidgets)"));
