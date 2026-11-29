@@ -24,6 +24,24 @@
 whenSilverpeasReady(function() {
   const management = document.querySelector('.homepage-content-management');
   if (!management) { return; }
+  const audiencePanel = management.querySelector('.homepage-audience-panel');
+  if (audiencePanel) {
+    const {endpoint, kind, baseOwner} = management.dataset;
+    const key = `aurora:homepage-audience:${endpoint}:${kind}:${baseOwner}`;
+    try {
+      audiencePanel.open = window.sessionStorage.getItem(key) === 'open';
+    } catch {
+      // The panel still works when the browser blocks storage.
+    }
+    audiencePanel.addEventListener('toggle', () => {
+      try {
+        window.sessionStorage.setItem(key, audiencePanel.open ? 'open' : 'closed');
+      } catch {
+        // Keep the panel usable without saving its state.
+      }
+    });
+  }
+
   const contentWidth = management.querySelector('#homepage-content-width');
   const maxWidthField = management.querySelector('#homepage-content-max-width-field');
   const maxWidthInput = management.querySelector('#homepage-content-max-width');
