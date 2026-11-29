@@ -242,12 +242,13 @@ class HomepageJspCompatibilityTest {
   }
 
   @Test
-  void managementPlacesTheReturnLinkAboveTheAudiencePanel() throws Exception {
+  void managementPlacesTheReturnLinkAboveTheCollapsedAudiencePanel() throws Exception {
     String view = Files.readString(Path.of("src/main/webapp/WEB-INF/homepage/manage.jsp"));
     int returnLink = view.indexOf("class=\"homepage-management-action homepage-return\"");
-    int audiencePanel = view.indexOf("class=\"homepage-layout-panel homepage-audience-panel\"");
+    int audiencePanel = view.indexOf("<details class=\"homepage-layout-panel homepage-audience-panel\">");
     assertTrue(returnLink >= 0 && returnLink < audiencePanel);
-    String panel = view.substring(audiencePanel, view.indexOf("</section>", audiencePanel));
+    String panel = view.substring(audiencePanel, view.indexOf("</details>", audiencePanel));
+    assertTrue(panel.contains("<summary>Pages d’accueil par public</summary>"));
     assertTrue(panel.contains("aria-current=\"page\""));
     assertTrue(panel.contains("${homepageVariantPreview}"));
     assertTrue(panel.contains("value=\"saveGroupVariants\""));

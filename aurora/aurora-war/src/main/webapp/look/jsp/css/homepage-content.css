@@ -317,6 +317,38 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
+.homepage-layout-panel.homepage-audience-panel {
+  padding-block: 12px;
+}
+.homepage-audience-panel > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 1.15em;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.homepage-audience-panel > summary::-webkit-details-marker {
+  display: none;
+}
+.homepage-audience-panel > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 3px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.homepage-audience-panel[open] > summary {
+  margin-bottom: 16px;
+}
+.homepage-audience-panel[open] > summary::after {
+  transform: rotate(225deg);
+}
 .homepage-audience-panel .homepage-audience-help {
   margin: 0;
 }

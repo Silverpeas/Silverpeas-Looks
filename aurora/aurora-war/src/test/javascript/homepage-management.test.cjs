@@ -195,3 +195,44 @@ test('initializes the zoning without changing the appearance selection', () => {
   assert.equal(appearance.value, 'aurora-dark');
   assert.equal(save.disabled, true);
 });
+
+test('restores the audience panel state across variants independently for each space', () => {
+  const values = new Map();
+  const sessionStorage = {
+    getItem: key => values.get(key),
+    setItem: (key, value) => values.set(key, value)
+  };
+
+  function load(baseOwner, owner) {
+    const panel = {
+      open: false,
+      addEventListener(name, callback) { this[name] = callback; }
+    };
+    const management = {
+      dataset: {endpoint: '/sp/AuroraHomepageContent', kind: 'spaces', baseOwner, owner},
+      querySelector: selector => ({
+        '.homepage-audience-panel': panel,
+        '.homepage-delete-dialog': {addEventListener() {}}
+      })[selector],
+      querySelectorAll: () => [],
+      addEventListener() {}
+    };
+    vm.runInNewContext(source, {
+      whenSilverpeasReady: callback => callback(),
+      document: {querySelector: () => management},
+      window: {sessionStorage}
+    });
+    return panel;
+  }
+
+  const panel = load('WA1', 'WA1');
+  assert.equal(panel.open, false);
+  panel.open = true;
+  panel.toggle();
+  const variant = load('WA1', 'WA1~3');
+  assert.equal(variant.open, true);
+  assert.equal(load('WA2', 'WA2').open, false);
+  variant.open = false;
+  variant.toggle();
+  assert.equal(load('WA1', 'WA1').open, false);
+});
