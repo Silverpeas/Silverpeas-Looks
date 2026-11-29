@@ -22,6 +22,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 whenSilverpeasReady(function() {
+  const centeredContent = document.querySelector(
+      '.homepage-space-columns[data-homepage-content-width="centered"]');
+  if (centeredContent) {
+    centeredContent.style.setProperty('--homepage-content-max-width',
+        centeredContent.dataset.homepageContentMaxWidth + 'px');
+  }
+
   document.addEventListener('click', event => {
     const link = event.target.closest('[data-navigation-id]');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) { return; }

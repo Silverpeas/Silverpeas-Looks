@@ -27,8 +27,9 @@
 <view:sp-page>
 <view:sp-head-part>
   <title>Dispositions des pages d’accueil</title>
-  <view:link href="/look/jsp/css/homepage-layout-library.css?v=2"/>
-  <view:script src="/look/jsp/js/homepage-layout-library.js?v=3"/>
+  <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout.css?version=15592-spacing-v2'/>">
+  <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout-library.css?v=6'/>">
+  <view:script src="/look/jsp/js/homepage-layout-library.js?v=5"/>
 </view:sp-head-part>
 <view:sp-body-part>
 <main class="layout-library">
@@ -44,7 +45,7 @@
                 data-definition="${entry.definition}" data-custom="${entry.custom}"
                 data-revision="${layoutLibraryRevisions[entry.id]}"
                 data-description="<c:out value='${entry.description}'/>">
-              <c:out value="${entry.label}"/>
+              <span data-entry-name><c:out value="${entry.label}"/></span>
             </button>
           </li>
         </c:forEach>
@@ -56,17 +57,37 @@
             method="post" data-csrf="${homepageCsrf}">
         <label>Nom <input name="name" required maxlength="120"></label>
         <label>Description <textarea name="description" maxlength="1000" rows="2"></textarea></label>
-        <div data-rows></div>
-        <button type="button" data-add>Ajouter une ligne</button>
         <fieldset class="layout-library-preview">
-          <legend>Aperçu</legend>
-          <label><input type="checkbox" data-mobile> Affichage mobile</label>
-          <div data-preview aria-label="Aperçu des zones"></div>
+          <legend>Structure de la page</legend>
+          <div class="layout-library-controls" role="group" aria-label="Espacements de la disposition">
+            <label>Entre les lignes
+              <select name="rowGap">
+                <option value="DEFAULT">Par défaut</option>
+                <option value="TIGHT">Serré</option>
+                <option value="COMFORTABLE">Confortable</option>
+                <option value="WIDE">Large</option>
+              </select>
+            </label>
+            <label>Entre les colonnes
+              <select name="columnGap">
+                <option value="DEFAULT">Par défaut</option>
+                <option value="TIGHT">Serré</option>
+                <option value="COMFORTABLE">Confortable</option>
+                <option value="WIDE">Large</option>
+              </select>
+            </label>
+          </div>
+          <div data-rows></div>
+          <div class="layout-library-controls" role="group" aria-label="Ajouter une ligne">
+            <button type="button" data-add="1">+ 1 colonne</button>
+            <button type="button" data-add="2">+ 2 colonnes</button>
+            <button type="button" data-add="3">+ 3 colonnes</button>
+          </div>
         </fieldset>
         <div class="layout-library-controls">
           <button type="submit" data-save>Enregistrer</button>
+          <button type="button" data-delete hidden>Supprimer</button>
           <button type="button" data-copy>Dupliquer</button>
-          <button type="button" data-delete>Supprimer</button>
         </div>
         <p role="status" aria-live="polite"></p>
       </form>

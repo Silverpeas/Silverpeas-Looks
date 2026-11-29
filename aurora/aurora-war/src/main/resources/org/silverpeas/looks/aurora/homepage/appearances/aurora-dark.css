@@ -1,9 +1,14 @@
 /* Sombre — surfaces anthracite et olive, accent vert Waves éclairci. */
-body.spaceHome {
+body:is(.spaceHome, .main-home-page) {
   background: #252525;
   color: #f5f5f5;
 }
-.spaceHome .homepage-space-columns {
+.spaceHome .cellOperation #whatNextMenu #menutoggle {
+  color: #252525;
+  background-color: #fff;
+  border-radius: inherit;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns {
   --bgColor-de-fond-clair-bloc-home: #444a3e;
   --color-flashy-principale: #9acc61;
   --color-text-clair: #cdd2c8;
@@ -11,23 +16,54 @@ body.spaceHome {
   max-width: 82rem;
   margin-inline: auto;
 }
-.spaceHome .homepage-space-columns .secteur-container {
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container {
   box-sizing: border-box;
   padding: clamp(.75rem, 2vw, 1.4rem);
   border: 1px solid #565d50;
   border-radius: .8rem;
   background: #393e34;
 }
-.spaceHome .homepage-space-columns .secteur-container :is(h1, h2, h3, h4, h5, p) {
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container :is(h1, h2, h3, h4, h5, p) {
   color: inherit;
 }
-.spaceHome .homepage-space-columns .secteur-container a {
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container a {
   color: #b5de88;
 }
-.spaceHome .homepage-space-columns .homepage-news .list-news > li,
-.spaceHome .homepage-space-columns .homepage-users div.user-card {
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container
+a:is(.sp-permalink, .sp-link):not(.link-more):is(:hover, :focus-visible) {
+  background-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container a.link-more {
+  background-color: #465640;
+  color: #eff8e9;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container a.link-more:is(:hover, :focus-visible) {
+  background-color: #526748;
+  color: #eff8e9;
+  text-decoration: none;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container a.link-more:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .homepage-news .list-news > li,
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .homepage-users div.user-card {
   background: #444a3e;
 }
-.spaceHome .homepage-space-columns .homepage-news .caption :is(.news-date, .homepage-news-summary) {
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .homepage-news .caption :is(.news-date, .homepage-news-summary) {
   color: #cdd2c8;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .homepage-users div.user-card {
+  border-color: #747e6c;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .homepage-users div.user-card .field {
+  color: #e1e6dc;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .homepage-users div.user-card .userToZoom {
+  color: #f5f5f5;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .homepage-events .eventShortDate .number {
+  color: #f5f5f5;
 }

@@ -51,13 +51,25 @@
     response.sendError(404);
     return;
   }
-  // Canonical Silverpeas identifier (WA...) also identifies the properties file.
-  HomepagePage homepagePage = new HomepagePage("spaces", space.getId());
   HomepageContentStore store = HomepageContentStore.forInstallation();
+  HomepagePage basePage = new HomepagePage("spaces", space.getId());
+  boolean homepageAdmin = controller.getCurrentUserDetail().isAccessAdmin() ||
+      java.util.Arrays.stream(organization.getUserManageableSpaceIds(controller.getUserId()))
+          .anyMatch(id -> new HomepagePage("spaces", id).owner().equals(basePage.owner()));
+  String previewReference = request.getParameter("auroraHomepagePreview");
+  HomepagePage homepagePage = previewReference != null && homepageAdmin &&
+      controller.getCurrentUserDetail().isActivatedState()
+      ? store.pageForPreview(basePage, previewReference)
+      : store.pageForUser(basePage,
+          controller.getCurrentUserDetail().isAnonymous() ? null : controller.getUserId());
   java.util.List<HomepageContentStore.Widget> widgets = HomepageWidgets.all(store, homepagePage, controller.getFavoriteLanguage(), helper);
   request.setAttribute("homepageKind", homepagePage.kind());
-  request.setAttribute("homepageOwner", homepagePage.owner());
+  response.setHeader("Cache-Control", "private, no-store");
+  request.setAttribute("homepageOwner", homepagePage.reference());
+  request.setAttribute("homepageBaseOwner", homepagePage.owner());
   request.setAttribute("homepageLanguage", controller.getFavoriteLanguage());
+  request.setAttribute("homepageContentWidth", store.readContentWidth(homepagePage));
+  request.setAttribute("homepageContentMaxWidth", store.readContentMaxWidth(homepagePage));
   request.setAttribute("homepageLayout", store.readLayout(homepagePage));
   request.setAttribute("homepageWidgets", widgets);
   request.setAttribute("homepageNews", HomepageWidgets.news(store, homepagePage, widgets, helper));
@@ -67,9 +79,9 @@
   request.setAttribute("homepageMedias", HomepageWidgets.medias(widgets, helper));
   request.setAttribute("homepageEvents", HomepageWidgets.eventsByWidget(homepagePage, widgets, helper));
   request.setAttribute("homepagePublications", HomepageWidgets.publications(homepagePage, widgets, helper));
-  request.setAttribute("homepageAdmin", controller.getCurrentUserDetail().isAccessAdmin() ||
-      java.util.Arrays.stream(organization.getUserManageableSpaceIds(controller.getUserId()))
-          .anyMatch(id -> new HomepagePage("spaces", id).owner().equals(homepagePage.owner())));
+  request.setAttribute("homepageSuperAdmin", controller.getCurrentUserDetail().isActivatedState() &&
+      controller.getCurrentUserDetail().isAccessAdmin());
+  request.setAttribute("homepageAdmin", homepageAdmin);
   GraphicElementFactory factory = (GraphicElementFactory) session.getAttribute(GraphicElementFactory.GE_FACTORY_SESSION_ATT);
   factory.setSpaceIdForCurrentRequest(homepagePage.owner());
 %>
@@ -81,6 +93,19 @@
   <c:param name="owner" value="${homepageOwner}"/>
   <c:param name="language" value="${homepageLanguage}"/>
 </c:url>
+<c:if test="${homepageSuperAdmin}">
+  <c:url value="/AuroraHomepageContent" var="advancedAppearanceUrl">
+    <c:param name="action" value="appearance"/>
+    <c:param name="kind" value="spaces"/>
+    <c:param name="owner" value="${homepageOwner}"/>
+  </c:url>
+  <c:url value="/AuroraHomepageContent" var="saveTemplateUrl">
+    <c:param name="action" value="savePageTemplate"/>
+    <c:param name="kind" value="spaces"/>
+    <c:param name="owner" value="${homepageOwner}"/>
+    <c:param name="language" value="${homepageLanguage}"/>
+  </c:url>
+</c:if>
 <c:url value="/AuroraHomepageContent" var="appearanceCssUrl">
   <c:param name="action" value="appearanceCss"/>
   <c:param name="kind" value="spaces"/>
@@ -88,12 +113,12 @@
 </c:url>
 <view:sp-page>
   <view:sp-head-part>
-    <view:link href="/look/jsp/css/aurora.css"/>
+    <view:link href="/look/jsp/css/aurora.css?version=15592-faq-actions-v2"/>
     <view:link href="/look/jsp/css/responsiveslides.css"/>
     <view:link href="/look/jsp/css/themes.css"/>
     <view:link href="/look/jsp/css/homepage-main.css?version=15592-shortcut-tiles-v1"/>
-    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-news-caption-v1"/>
-    <view:link href="/look/jsp/css/homepage-space.css?version=15592-layout-full-width-v1"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-layout-fit-v4"/>
+    <view:link href="/look/jsp/css/homepage-space.css?version=15592-layout-fit-v4"/>
     <view:script src="/look/jsp/js/homepage-medias-carousel.js?version=15592-v2"/>
     <view:link href="/look/jsp/css/homepage-medias.css?version=15592-carousel-v3"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v1"/>
@@ -102,18 +127,26 @@
     <view:script src="/look/jsp/js/responsiveslides.min.js"/>
     <view:script src="/look/jsp/js/homepage-feeds.js"/>
     <view:script src="/look/jsp/js/homepage-search.js"/>
-    <view:script src="/look/jsp/js/homepage-space.js?version=15592-navigation-groups-v3"/>
+    <view:script src="/look/jsp/js/homepage-space.js?version=15592-layout-fit-v4"/>
     <link rel="stylesheet" data-homepage-appearance href="<c:out value='${appearanceCssUrl}'/>">
   </view:sp-head-part>
   <view:sp-body-part cssClass="spaceHome">
-    <view:browseBar spaceId="${homepageOwner}"/>
+    <view:browseBar spaceId="${homepageBaseOwner}"/>
     <view:operationPane type="<%=OperationPaneType.space%>">
       <c:if test="${homepageAdmin}">
         <view:operation action="${manageHomepageUrl}" altText="Modifier la page d’accueil"/>
       </c:if>
+      <c:if test="${not empty advancedAppearanceUrl}">
+        <view:operationSeparator/>
+        <view:operation action="${advancedAppearanceUrl}" altText="Modifier l’apparence"/>
+        <view:operation action="${saveTemplateUrl}" altText="Enregistrer comme gabarit"/>
+        <view:operationSeparator/>
+      </c:if>
     </view:operationPane>
     <view:window>
-      <div class="main-home-page homepage-space-columns">
+      <div class="main-home-page homepage-space-columns"
+           data-homepage-content-width="<c:out value='${homepageContentWidth}'/>"
+           data-homepage-content-max-width="<c:out value='${homepageContentMaxWidth}'/>">
         <viewTags:displayHomepageLayout/>
       </div>
     </view:window>

@@ -30,12 +30,83 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ConcurrentModificationException;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class HomepageContentStoreTest {
   @TempDir
   Path root;
+
+  @Test
+  void selectsTheFirstMatchingGroupIndependentlyForEachHomepage() throws Exception {
+    var store = new HomepageContentStore(root);
+    var general = new HomepagePage("skins", "Aurora");
+    var space = new HomepagePage("spaces", "1");
+    store.saveGroupVariants(general, List.of("12", "34"));
+    store.saveGroupVariants(space, List.of("34", "12"));
+
+    var memberships = Set.of("12", "34");
+    var reopened = new HomepageContentStore(root);
+    assertEquals("Aurora~12", reopened.selectPage(general, memberships).reference());
+    assertEquals("WA1~34", reopened.selectPage(space, memberships).reference());
+    assertEquals("WA1~12", reopened.pageForPreview(space, "WA1~12").reference());
+    assertThrows(IllegalArgumentException.class, () -> reopened.pageForPreview(space, "WA1~56"));
+    assertThrows(IllegalArgumentException.class, () -> reopened.pageForPreview(space, "WA2~12"));
+    assertEquals(general, reopened.selectPage(general, Set.of("56")));
+    assertEquals(space, reopened.selectPage(space, Set.of()));
+    assertEquals(new HomepagePage("spaces", "2"),
+        reopened.selectPage(new HomepagePage("spaces", "2"), memberships));
+
+    reopened.saveGroupVariants(general, List.of());
+    assertEquals(general, reopened.selectPage(general, memberships));
+  }
+
+  @Test
+  void storesGroupVariantSettingsAndAppearanceSeparatelyFromDefaultPage() throws Exception {
+    var store = new HomepageContentStore(root);
+    var fallback = new HomepagePage("spaces", "WA1");
+    var variant = new HomepagePage("spaces", "1~34");
+    assertEquals(fallback.owner(), variant.owner());
+    store.saveContentWidth(fallback, "full");
+    store.saveContentWidth(variant, "centered");
+    store.saveAppearance(variant, "body { color: red; }", store.readAppearance(variant).revision());
+
+    assertEquals("full", store.readContentWidth(fallback));
+    assertEquals("centered", store.readContentWidth(variant));
+    assertEquals("", store.readAppearance(fallback).css());
+    assertEquals("body { color: red; }", store.readAppearance(variant).css());
+    assertThrows(IllegalArgumentException.class, () -> new HomepagePage("spaces", "1~../34"));
+    assertThrows(IllegalArgumentException.class,
+        () -> store.saveGroupVariants(fallback, List.of("34", "34")));
+  }
+
+  @Test
+  void persistsContentWidthPerSpaceAndCanRestoreAppearanceDefault() throws Exception {
+    var store = new HomepageContentStore(root);
+    var page = new HomepagePage("spaces", "WA1");
+    var other = new HomepagePage("spaces", "WA2");
+    assertEquals("appearance", store.readContentWidth(page));
+
+    assertEquals(1312, store.readContentMaxWidth(page));
+    store.saveContentWidth(page, "centered");
+    assertEquals(1312, store.readContentMaxWidth(page));
+    store.saveContentWidth(page, "centered", "1600");
+    assertThrows(IllegalArgumentException.class, () -> store.saveContentWidth(page, "centered", "0"));
+    assertThrows(IllegalArgumentException.class, () -> store.saveContentWidth(page, "centered", "2.5"));
+    assertEquals(1600, new HomepageContentStore(root).readContentMaxWidth(page));
+    assertEquals("centered", new HomepageContentStore(root).readContentWidth(page));
+    assertTrue(store.canApplyPageTemplate(page));
+    assertEquals("appearance", store.readContentWidth(other));
+    assertEquals(1312, store.readContentMaxWidth(other));
+
+    store.saveContentWidth(page, "full");
+    assertThrows(IllegalArgumentException.class, () -> store.saveContentWidth(page, "invalid"));
+    assertEquals("full", store.readContentWidth(page));
+
+    store.saveContentWidth(page, "appearance");
+    assertEquals("appearance", new HomepageContentStore(root).readContentWidth(page));
+  }
 
   @Test
   void managesLibraryCopiesWithoutChangingSpaceCssOrBuiltInAppearances() throws Exception {
@@ -48,7 +119,7 @@ class HomepageContentStoreTest {
     assertThrows(java.nio.file.NoSuchFileException.class,
         () -> store.deleteAppearanceChoice(preset.id(), preset.revision()));
 
-    String id = store.saveAppearanceChoice("", "Sombre RH", preset.css(), "");
+    String id = store.saveAppearanceChoice("", "Sombre RH", preset.css(), "").id();
     var copy = new HomepageContentStore(root).readAppearanceChoice(id);
     assertFalse(copy.isBuiltIn());
     var page = new HomepagePage("spaces", "WA12");
@@ -60,6 +131,24 @@ class HomepageContentStoreTest {
     assertEquals(preset.css(), store.readAppearance(page).css());
     assertEquals(preset, store.readAppearanceChoice(preset.id()));
     assertEquals(2, store.appearanceChoices().size());
+  }
+
+  @Test
+  void preventsDuplicateAppearanceNamesAndUpdatesTheExistingEntry() throws Exception {
+    var store = new HomepageContentStore(root);
+    var css = "body { color: red; }";
+    var original = store.saveAppearanceChoice(null, "RH", css, null);
+    assertThrows(HomepageContentStore.DuplicateAppearanceNameException.class,
+        () -> store.saveAppearanceChoice(null, "  rh  ", css, null));
+    assertThrows(HomepageContentStore.DuplicateAppearanceNameException.class,
+        () -> store.saveAppearanceChoice(null, "Claire", css, null));
+    var updated = store.saveAppearanceChoice(original.id(), original.name(),
+        "body { color: blue; }", original.revision());
+    assertEquals(original.id(), updated.id());
+    assertEquals(updated, store.readAppearanceChoice(original.id()));
+    assertEquals(3, store.appearanceChoices().size());
+    assertThrows(ConcurrentModificationException.class,
+        () -> store.saveAppearanceChoice(original.id(), original.name(), css, original.revision()));
   }
 
   @Test
@@ -117,6 +206,62 @@ class HomepageContentStoreTest {
   }
 
   @Test
+  void generalHomepageTemplatesOnlyApplyToGeneralHomepages() throws Exception {
+    var store = new HomepageContentStore(root);
+    var source = new HomepagePage("skins", "waves");
+    var target = new HomepagePage("skins", "prima");
+    var space = new HomepagePage("spaces", "1");
+    store.saveConfigured(source, "intro", "fr", "Introduction", "", "",
+        new HomepageContentStore.Layout("main", 20, true));
+    store.savePageTemplate(source, "Accueil partagé");
+
+    var template = store.pageTemplates().getFirst();
+    assertEquals("skins", template.kind());
+    assertThrows(IllegalArgumentException.class, () -> store.applyPageTemplate(space, template.id()));
+    store.applyPageTemplate(target, template.id());
+    assertEquals("Introduction", store.readWidget(target, "intro", "fr").getTitle());
+  }
+
+  @Test
+  void generalHomepageAppearanceIsStoredSeparatelyFromSpaceAppearance() throws Exception {
+    var store = new HomepageContentStore(root);
+    var general = new HomepagePage("skins", "waves");
+    var space = new HomepagePage("spaces", "1");
+    String css = "body.main-home-page { color: green; }";
+    store.saveAppearance(general, css, store.readAppearance(general).revision());
+    assertEquals(css, Files.readString(root.resolve("apparences/skins/waves.css")));
+    assertEquals("", store.readAppearance(space).css());
+  }
+
+  @Test
+  void previewsTheSavedLayoutAndWidgetOrderWithoutApplyingTheTemplate() throws Exception {
+    var store = new HomepageContentStore(root);
+    var source = new HomepagePage("spaces", "1");
+    var target = new HomepagePage("spaces", "2");
+    store.saveConfigured(source, "intro", "fr", "Introduction", "", "",
+        new HomepageContentStore.Layout("main", 20, true));
+    store.saveShortcutsWidget(source, "links", "fr", "Démarches",
+        new HomepageContentStore.Layout("main", 10, false),
+        new HomepageContentStore.ShortcutsConfiguration(List.of(), true), "");
+    store.applyLayout(source, HomepageLayout.Preset.WIDE_LEFT, null, null,
+        store.layoutRevision(source));
+    store.savePageTemplate(source, "RH");
+
+    var template = store.pageTemplates().getFirst();
+    var preview = store.pageTemplatePreview(template.id());
+    assertEquals("RH", preview.name());
+    assertEquals(store.readLayout(source), preview.layout());
+    assertEquals("minmax(0,70fr) minmax(0,30fr)", preview.layout().getRows().getFirst().getTracks());
+    assertTrue(preview.zones().getOrDefault("right", List.of()).isEmpty());
+    var widgets = preview.zones().get("main");
+    assertEquals(List.of("Démarches", "Introduction"),
+        widgets.stream().map(HomepageContentStore.TemplateWidget::getTitle).toList());
+    assertEquals("shortcuts", widgets.getFirst().type());
+    assertFalse(widgets.getFirst().isEnabled());
+    assertTrue(store.canApplyPageTemplate(target));
+  }
+
+  @Test
   void appliesAnIndependentTemplateOnlyToAnUnconfiguredSpace() throws Exception {
     var store = new HomepageContentStore(root);
     var source = new HomepagePage("spaces", "1");
@@ -133,15 +278,21 @@ class HomepageContentStoreTest {
     var targetCss = ".spaceHome { color: purple; }";
     store.saveAppearance(source, sourceCss, store.readAppearance(source).revision());
     store.saveAppearance(target, targetCss, store.readAppearance(target).revision());
+    store.saveContentWidth(source, "centered", "1600");
+    store.saveContentWidth(target, "centered", "1400");
     store.savePageTemplate(source, "  RH  ");
     var template = new HomepageContentStore(root).pageTemplates().getFirst();
     assertEquals("RH", template.name());
     store.applyPageTemplate(target, template.id());
     assertEquals(store.readLayout(source).definition(), store.readLayout(target).definition());
     assertEquals(targetCss, store.readAppearance(target).css());
+    assertEquals("centered", store.readContentWidth(target));
+    assertEquals(1400, store.readContentMaxWidth(target));
     var other = new HomepagePage("spaces", "3");
     store.applyPageTemplate(other, template.id());
     assertEquals("", store.readAppearance(other).css());
+    assertEquals("appearance", store.readContentWidth(other));
+    assertEquals(1312, store.readContentMaxWidth(other));
     assertEquals("<p>Bienvenue</p>", store.read(target, "intro", "fr").html());
     assertEquals("<p>Welcome</p>", store.read(target, "intro", "en").html());
     assertTrue(store.readWidget(target, "links", "fr").shortcutsConfiguration().tiles());
@@ -384,9 +535,15 @@ class HomepageContentStoreTest {
     var page = new HomepagePage("skins", "waves");
     store.saveConfigured(page, "first", "fr", "Premier", "Bonjour", "",
         new HomepageContentStore.Layout("main", 1, true));
-    store.saveLayoutChoice("", "Dispositif", "Description", "main:55,extra:45", "");
+    assertEquals("main:100", HomepageLayout.Preset.SINGLE.getLayout().definition());
+    assertEquals("DEFAULT", HomepageLayout.Preset.SINGLE.getLayout().getRowGap());
+    var definition = "main:55,extra:45|WIDE|TIGHT";
+    store.saveLayoutChoice("", "Dispositif", "Description", definition, "");
     var choice = new HomepageContentStore(root).layoutChoices().stream()
         .filter(HomepageContentStore.LayoutChoice::isCustom).findFirst().orElseThrow();
+    assertEquals(definition, choice.getDefinition());
+    assertEquals("WIDE", choice.layout().getRowGap());
+    assertEquals("TIGHT", choice.layout().getColumnGap());
     var widget = store.read(page, "first", "fr");
     var updates = java.util.List.of(new HomepageContentStore.LayoutUpdate(
         "first", widget.revision(), 1, true, "extra"));
@@ -413,6 +570,8 @@ class HomepageContentStoreTest {
     assertFalse(store.read(page, "first", "fr").layout().enabled());
     assertThrows(IllegalArgumentException.class,
         () -> store.saveLayoutChoice("", "Invalide", "", "main:45,extra:45", ""));
+    assertThrows(IllegalArgumentException.class,
+        () -> store.saveLayoutChoice("", "Invalide", "", "main:100|unknown|TIGHT", ""));
     assertThrows(IllegalArgumentException.class,
         () -> store.deleteLayoutChoice("SINGLE", ""));
   }

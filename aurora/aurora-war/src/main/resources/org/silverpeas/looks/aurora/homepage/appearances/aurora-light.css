@@ -1,16 +1,16 @@
 /* Claire — gris clair, cartes blanches et accent vert Waves. */
-body.spaceHome {
+body:is(.spaceHome, .main-home-page) {
   background: #f5f5f5;
   color: #1d1d1b;
 }
-.spaceHome .homepage-space-columns {
+:is(.spaceHome, body.main-home-page) .homepage-space-columns {
   --bgColor-de-fond-clair-bloc-home: #f5f5f5;
   --color-flashy-principale: #5f9d15;
   --color-text-clair: #555;
   max-width: 82rem;
   margin-inline: auto;
 }
-.spaceHome .homepage-space-columns .secteur-container {
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container {
   box-sizing: border-box;
   padding: clamp(.75rem, 2vw, 1.4rem);
   border: 1px solid #d6d6d6;
@@ -18,6 +18,25 @@ body.spaceHome {
   background: #fff;
   box-shadow: 0 2px 8px #1d1d1b10;
 }
-.spaceHome .homepage-space-columns .secteur-container a {
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container a {
   color: #416c0e;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container
+a:is(.sp-permalink, .sp-link):not(.link-more):is(:hover, :focus-visible) {
+  background-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container a.link-more {
+  background-color: #eef4e8;
+  color: #35580c;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container a.link-more:is(:hover, :focus-visible) {
+  background-color: #e0ecd6;
+  color: #35580c;
+  text-decoration: none;
+}
+:is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container a.link-more:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
