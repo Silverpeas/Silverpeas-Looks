@@ -245,24 +245,36 @@
   vertical-align: top;
 }
 
+.rss-item-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1rem;
+  row-gap: .25rem;
+  padding-inline-start: 13px;
+}
+
+.rss-item-heading > .title-item-rssNews {
+  flex: 1 1 15rem;
+  min-width: 0;
+  padding-inline-start: 0;
+  overflow-wrap: anywhere;
+}
+
 .channelName-rssNews {
-  position: absolute;
-  right: 9px;
-  top: 3px;
-  text-align: right;
+  display: block;
   font-size: 13px;
   color: #333;
-  max-width: 20%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .lastUpdate-item-rssNews {
-  position: absolute;
-  right: 9px;
-  top: 19px;
-  text-align: right;
+  max-width: 100%;
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+  text-align: end;
   font-size: 11px;
   color: #333;
 }
@@ -481,4 +493,67 @@
 .subscription-news .listing-news li a {
     display: inline-block;
     height: 100%;
+}
+
+/* FAQ homepage widget */
+:is(#faq-home, .homepage-faq) .homepage-faq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  align-items: stretch;
+  margin-block-start: .75rem;
+  padding-inline: 1rem;
+}
+
+:is(#faq-home, .homepage-faq) a.homepage-faq-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: .55rem .85rem;
+  border: 1px solid currentColor;
+  border-radius: .4rem;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+:is(#faq-home, .homepage-faq) a.homepage-faq-action strong {
+  font-weight: inherit;
+}
+
+:is(#faq-home, .homepage-faq) a.homepage-faq-action:is(:hover, :focus-visible) {
+  background: var(--bgColor-de-fond-clair-bloc-home, #ecefec);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+:is(#faq-home, .homepage-faq) a.homepage-faq-action-primary {
+  border-color: #456530;
+  background: #456530;
+  color: #fff;
+}
+
+:is(#faq-home, .homepage-faq) a.homepage-faq-action-primary:is(:hover, :focus-visible) {
+  border-color: #344e24;
+  background: #344e24;
+  color: #fff;
+}
+
+:is(#faq-home, .homepage-faq) a.homepage-faq-action:focus-visible {
+  outline: 2px solid;
+  outline-color: var(--color-flashy-principale, #456530);
+  outline-offset: 2px;
+}
+
+:is(#faq-home, .homepage-faq) .FAQ-entry::after {
+  max-width: 100%;
+  pointer-events: none;
 }

@@ -33,14 +33,14 @@
 </c:url>
 <view:sp-page>
   <view:sp-head-part>
-    <title>Configurer les nouveaux utilisateurs${param.kind == 'spaces' ? ' de l’espace' : ''}</title>
+    <title>${param.kind == 'spaces' ? 'Configurer les nouveaux utilisateurs de l’espace' : 'Configurer « Bienvenue à »'}</title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
     <view:script src="/look/jsp/js/homepage-news.js?version=15592-layout-v6"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <view:window><view:frame>
       <main class="homepage-content-editor">
-        <h1>Configurer les nouveaux utilisateurs${param.kind == 'spaces' ? ' de l’espace' : ''}</h1>
+        <h1>${param.kind == 'spaces' ? 'Configurer les nouveaux utilisateurs de l’espace' : 'Configurer « Bienvenue à »'}</h1>
         <p id="news-context" class="homepage-introduction"></p>
         <form id="news-form" data-widget-type="users">
           <view:board>

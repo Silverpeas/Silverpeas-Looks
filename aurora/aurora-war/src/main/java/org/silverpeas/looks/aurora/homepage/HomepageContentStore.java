@@ -72,7 +72,7 @@ public class HomepageContentStore {
   record Appearance(String css, String revision) { }
 
   synchronized Appearance readAppearance(HomepagePage page) throws IOException {
-    Path file = spaceAppearancePath(page);
+    Path file = pageAppearancePath(page);
     var settings = properties(page);
     var legacyCss = settings.getProperty(APPEARANCE_CSS);
     if (legacyCss != null) {
@@ -85,8 +85,8 @@ public class HomepageContentStore {
     return appearance(Files.notExists(file) ? "" : Files.readString(file));
   }
 
-  private Path spaceAppearancePath(HomepagePage page) throws IOException {
-    return path("apparences", "espaces", page.owner() + ".css");
+  private Path pageAppearancePath(HomepagePage page) throws IOException {
+    return path("apparences", "spaces".equals(page.kind()) ? "espaces" : "skins", page.reference() + ".css");
   }
 
   private Appearance appearance(String css) {
@@ -99,7 +99,7 @@ public class HomepageContentStore {
     if (!readAppearance(page).revision().equals(expectedRevision)) {
       throw new ConcurrentModificationException("Homepage appearance has changed");
     }
-    Path file = spaceAppearancePath(page);
+    Path file = pageAppearancePath(page);
     if (css.isBlank()) {
       Files.deleteIfExists(file);
       return appearance("");
@@ -166,7 +166,7 @@ public class HomepageContentStore {
     return requireAppearanceChoice(appearanceLibraryEntries(), id);
   }
 
-  synchronized String saveAppearanceChoice(String id, String name, String css,
+  synchronized AppearanceChoice saveAppearanceChoice(String id, String name, String css,
       String expectedRevision) throws IOException {
     validateCss(css);
     if (name == null || name.isBlank() || name.strip().length() > 100 || css.isBlank()) {
@@ -180,12 +180,30 @@ public class HomepageContentStore {
       previous = requireAppearanceChoice(entries, id);
       checkAppearanceRevision(previous, expectedRevision);
     }
+    String normalizedName = name.strip();
+    if (previous == null || !previous.name().equalsIgnoreCase(normalizedName)) {
+      for (String key : entries.stringPropertyNames()) {
+        if (key.endsWith(".name") && !key.equals(id + ".name") &&
+            entries.getProperty(key).equalsIgnoreCase(normalizedName)) {
+          throw new DuplicateAppearanceNameException();
+        }
+      }
+      if (BUILT_IN_APPEARANCES.values().stream().anyMatch(normalizedName::equalsIgnoreCase)) {
+        throw new DuplicateAppearanceNameException();
+      }
+    }
     Path file = libraryAppearancePath(id);
     writeCss(file, css);
-    if (!name.strip().equals(entries.setProperty(id + ".name", name.strip()))) {
+    if (!normalizedName.equals(entries.setProperty(id + ".name", normalizedName))) {
       saveAppearanceName(entries, file, previous);
     }
-    return id;
+    return new AppearanceChoice(id, normalizedName, css, revision(normalizedName, css));
+  }
+
+  static final class DuplicateAppearanceNameException extends IllegalArgumentException {
+    DuplicateAppearanceNameException() {
+      super("Une apparence porte déjà ce nom.");
+    }
   }
 
   private void saveAppearanceName(Properties entries, Path file, AppearanceChoice previous)
@@ -274,7 +292,8 @@ public class HomepageContentStore {
     return HomepageLayout.parse(definition);
   }
 
-  public record PageTemplate(String id, String name) {
+  public record PageTemplate(String id, String name, String kind) {
+    public String getKind() { return kind; }
     public String getId() { return id; }
     public String getName() { return name; }
   }
@@ -289,7 +308,9 @@ public class HomepageContentStore {
       for (String file : files.map(entry -> entry.getFileName().toString())
           .filter(name -> name.matches("[a-f0-9-]{36}\\.properties")).toList()) {
         String id = file.substring(0, 36);
-        templates.add(new PageTemplate(id, readProperties(templatePath(id)).getProperty("name")));
+        var snapshot = readProperties(templatePath(id));
+        templates.add(new PageTemplate(id, snapshot.getProperty("name"),
+            snapshot.getProperty("page.kind", "spaces")));
       }
       templates.sort(java.util.Comparator.comparing(PageTemplate::name, String.CASE_INSENSITIVE_ORDER)
           .thenComparing(PageTemplate::id));
@@ -297,20 +318,104 @@ public class HomepageContentStore {
     }
   }
 
+  public record TemplateWidget(String id, String title, String type, Layout placement) {
+    public String getTitle() { return title.isBlank() ? id : title; }
+    public String getType() { return type; }
+    public boolean isEnabled() { return placement.enabled(); }
+  }
+
+  public record TemplatePreview(String name, HomepageLayout layout,
+                                java.util.Map<String, java.util.List<TemplateWidget>> zones) {
+    public String getName() { return name; }
+    public HomepageLayout getLayout() { return layout; }
+    public java.util.Map<String, java.util.List<TemplateWidget>> getZones() { return zones; }
+  }
+
+  public synchronized TemplatePreview pageTemplatePreview(String id) throws IOException {
+    Path file = templatePath(id);
+    if (!Files.isRegularFile(file)) {
+      throw new NoSuchFileException("Gabarit introuvable");
+    }
+    var snapshot = readProperties(file);
+    String definition = snapshot.getProperty("layout.rows");
+    var layout = definition == null ? HomepageLayout.DEFAULT : HomepageLayout.parse(definition);
+    var zoneIds = layout.getOrderedZoneIds();
+    var widgets = Arrays.stream(snapshot.getProperty("widgets", "").split(","))
+        .filter(widget -> !widget.isBlank()).distinct()
+        .filter(widget -> !Boolean.parseBoolean(snapshot.getProperty("widget." + widget + ".deleted")))
+        .map(widget -> {
+          String prefix = "widget." + widget;
+          return new TemplateWidget(widget, snapshot.getProperty(prefix + ".title", ""),
+              snapshot.getProperty(prefix + ".type", "html"), widgetLayout(snapshot, prefix));
+        })
+        .sorted(java.util.Comparator.comparingInt((TemplateWidget widget) -> widget.placement().order())
+            .thenComparing(TemplateWidget::id))
+        .collect(Collectors.groupingBy(widget -> zoneIds.contains(widget.placement().zone())
+            ? widget.placement().zone() : zoneIds.getFirst(), Collectors.toUnmodifiableList()));
+    return new TemplatePreview(snapshot.getProperty("name"), layout, java.util.Map.copyOf(widgets));
+  }
+
+  private static final String CONTENT_WIDTH = "appearance.contentWidth";
+
+  private static final String CONTENT_MAX_WIDTH = "appearance.contentMaxWidth";
+  private static final int DEFAULT_CONTENT_MAX_WIDTH = 1312;
+
+  public synchronized int readContentMaxWidth(HomepagePage page) throws IOException {
+    try {
+      return parseContentMaxWidth(properties(page).getProperty(CONTENT_MAX_WIDTH));
+    } catch (IllegalArgumentException e) {
+      return DEFAULT_CONTENT_MAX_WIDTH;
+    }
+  }
+
+  private static int parseContentMaxWidth(String value) {
+    int width = Integer.parseInt(value);
+    if (width <= 0) {
+      throw new IllegalArgumentException("Invalid homepage maximum width");
+    }
+    return width;
+  }
+
+  public synchronized String readContentWidth(HomepagePage page) throws IOException {
+    String width = properties(page).getProperty(CONTENT_WIDTH);
+    return switch (width) {
+      case "centered", "full" -> width;
+      case null, default -> "appearance";
+    };
+  }
+
+  synchronized void saveContentWidth(HomepagePage page, String width) throws IOException {
+    saveContentWidth(page, width, null);
+  }
+
+  synchronized void saveContentWidth(HomepagePage page, String width, String maxWidth)
+      throws IOException {
+    var settings = properties(page);
+    if ("centered".equals(width) && maxWidth != null) {
+      settings.setProperty(CONTENT_MAX_WIDTH, Integer.toString(parseContentMaxWidth(maxWidth)));
+    }
+    switch (width) {
+      case "centered", "full" -> settings.setProperty(CONTENT_WIDTH, width);
+      case "appearance" -> settings.remove(CONTENT_WIDTH);
+      case null, default -> throw new IllegalArgumentException("Invalid homepage content width");
+    }
+    saveProperties(page, settings);
+  }
+
   public synchronized boolean canApplyPageTemplate(HomepagePage page) throws IOException {
-    return "spaces".equals(page.kind()) && properties(page).keySet().stream().allMatch(APPEARANCE_CSS::equals);
+    return properties(page).keySet().stream().allMatch(key -> APPEARANCE_CSS.equals(key) || CONTENT_WIDTH.equals(key) || CONTENT_MAX_WIDTH.equals(key));
   }
 
   public synchronized void savePageTemplate(HomepagePage source, String name) throws IOException {
-    if (!"spaces".equals(source.kind())) {
-      throw new IllegalArgumentException("Invalid homepage template");
-    }
     var snapshot = properties(source);
     snapshot.remove(APPEARANCE_CSS);
+    snapshot.remove(CONTENT_WIDTH);
+    snapshot.remove(CONTENT_MAX_WIDTH);
     if (snapshot.isEmpty()) {
       throw new IllegalArgumentException("Empty source homepage");
     }
     snapshot.setProperty("name", validatedTemplateName(name));
+    snapshot.setProperty("page.kind", source.kind());
     snapshot.setProperty("layout.rows", readLayout(source).definition());
     var widgets = Arrays.stream(snapshot.getProperty("widgets", "").split(","))
         .filter(id -> !id.isBlank()).distinct()
@@ -329,7 +434,7 @@ public class HomepageContentStore {
           for (String file : files.map(entry -> entry.getFileName().toString())
               .filter(value -> value.matches("content-[a-z]{2,3}(-[A-Za-z]{2,8})?\\.html")).toList()) {
             snapshot.setProperty(templateContentKey(id, file),
-                Files.readString(path(source.kind(), source.owner(), "widgets", id, file)));
+                Files.readString(path(source.kind(), source.reference(), "widgets", id, file)));
           }
         }
       }
@@ -348,9 +453,23 @@ public class HomepageContentStore {
       throw new NoSuchFileException("Gabarit introuvable");
     }
     var snapshot = readProperties(file);
+    if (!target.kind().equals(snapshot.getProperty("page.kind", "spaces"))) {
+      throw new IllegalArgumentException("Template is for another homepage type");
+    }
     snapshot.remove("name");
+    snapshot.remove("page.kind");
     readAppearance(target);
     snapshot.remove(APPEARANCE_CSS);
+    snapshot.remove(CONTENT_WIDTH);
+    snapshot.remove(CONTENT_MAX_WIDTH);
+    var targetMaxWidth = properties(target).getProperty(CONTENT_MAX_WIDTH);
+    if (targetMaxWidth != null) {
+      snapshot.setProperty(CONTENT_MAX_WIDTH, targetMaxWidth);
+    }
+    var width = readContentWidth(target);
+    if (!"appearance".equals(width)) {
+      snapshot.setProperty(CONTENT_WIDTH, width);
+    }
     snapshot.setProperty("page.configuration.version", "1");
     saveProperties(target, snapshot);
   }
@@ -675,6 +794,12 @@ public class HomepageContentStore {
             settings.getProperty(prefix + ".display", "grid")) : null);
   }
 
+  private static Layout widgetLayout(Properties properties, String prefix) {
+    return new Layout(properties.getProperty(prefix + ".zone", "main"),
+        Integer.parseInt(properties.getProperty(prefix + ".order", "10")),
+        Boolean.parseBoolean(properties.getProperty(prefix + ".enabled", "true")));
+  }
+
   public synchronized Content read(HomepagePage page, String widget, String language)
       throws IOException {
     Path file = contentPath(page, widget, language);
@@ -683,9 +808,7 @@ public class HomepageContentStore {
     String html = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8)
         : properties.getProperty(templateContentKey(widget, file.getFileName().toString()), "");
     String prefix = "widget." + widget;
-    var layout = new Layout(properties.getProperty(prefix + ".zone", "main"),
-        Integer.parseInt(properties.getProperty(prefix + ".order", "10")),
-        Boolean.parseBoolean(properties.getProperty(prefix + ".enabled", "true")));
+    var layout = widgetLayout(properties, prefix);
     String configurationVersion = java.util.List.of("source", "size", "importantOnly", "rendering", "legacyIndex")
         .stream().map(key -> properties.getProperty(prefix + "." + key, ""))
         .collect(Collectors.joining("\u0000"));
@@ -1200,7 +1323,7 @@ public class HomepageContentStore {
     String prefix = "widget." + widget;
     if (configuration == null || configuration.fileName().isEmpty() || widget.contains("legacy") ||
         !"image".equals(properties.getProperty(prefix + ".type", "image")) ||
-        !Files.isRegularFile(path(page.kind(), page.owner(), "widgets", widget, "assets", configuration.fileName()))) {
+        !Files.isRegularFile(path(page.kind(), page.reference(), "widgets", widget, "assets", configuration.fileName()))) {
       throw new IllegalArgumentException("Upload an image for this widget first");
     }
     if (!read(page, widget, language).revision().equals(expectedRevision)) {
@@ -1506,14 +1629,14 @@ public class HomepageContentStore {
       throws IOException {
     HomepagePage.validateIdentifier(widget);
     validateAssetName(name);
-    atomicWrite(path(page.kind(), page.owner(), "widgets", widget, "assets", name), bytes);
+    atomicWrite(path(page.kind(), page.reference(), "widgets", widget, "assets", name), bytes);
   }
 
   public synchronized byte[] readAsset(HomepagePage page, String widget, String name)
       throws IOException {
     HomepagePage.validateIdentifier(widget);
     validateAssetName(name);
-    return Files.readAllBytes(path(page.kind(), page.owner(), "widgets", widget, "assets", name));
+    return Files.readAllBytes(path(page.kind(), page.reference(), "widgets", widget, "assets", name));
   }
 
   private void validateAssetName(String name) {
@@ -1522,9 +1645,59 @@ public class HomepageContentStore {
     }
   }
 
+  private Path groupVariantsPath(HomepagePage page) throws IOException {
+    return "spaces".equals(page.kind()) ? path("spaces", page.owner() + "-groups.properties")
+        : path("skins", page.owner(), "groups.properties");
+  }
+
+  synchronized java.util.List<String> groupVariants(HomepagePage page) throws IOException {
+    String configured = readProperties(groupVariantsPath(page)).getProperty("groups", "");
+    return configured.isEmpty() ? java.util.List.of() : java.util.List.of(configured.split(","));
+  }
+
+  synchronized void saveGroupVariants(HomepagePage page, java.util.List<String> groups)
+      throws IOException {
+    groups.forEach(HomepagePage::validateGroupId);
+    if (groups.stream().distinct().count() != groups.size()) {
+      throw new IllegalArgumentException("Duplicate homepage group");
+    }
+    var variants = new Properties();
+    variants.setProperty("groups", String.join(",", groups));
+    saveProperties(groupVariantsPath(page), variants);
+  }
+
+  synchronized HomepagePage selectPage(HomepagePage page, java.util.Set<String> memberGroups)
+      throws IOException {
+    HomepagePage fallback = page.defaultPage();
+    if (memberGroups.isEmpty()) {
+      return fallback;
+    }
+    return groupVariants(fallback).stream().filter(memberGroups::contains).findFirst()
+        .map(group -> new HomepagePage(fallback.kind(), fallback.owner(), group)).orElse(fallback);
+  }
+
+  public HomepagePage pageForPreview(HomepagePage page, String reference) throws IOException {
+    var preview = new HomepagePage(page.kind(), reference);
+    if (!page.owner().equals(preview.owner()) ||
+        preview.groupId() != null && !groupVariants(page).contains(preview.groupId())) {
+      throw new IllegalArgumentException("Unknown homepage preview");
+    }
+    return preview;
+  }
+
+  public HomepagePage pageForUser(HomepagePage page, String userId)
+      throws IOException {
+    if (userId == null || groupVariants(page).isEmpty()) {
+      return page.defaultPage();
+    }
+    var groups = org.silverpeas.core.admin.service.OrganizationController.get()
+        .getAllGroupIdsOfUser(userId);
+    return selectPage(page, new java.util.HashSet<>(java.util.Arrays.asList(groups)));
+  }
+
   private Path propertiesPath(HomepagePage page) throws IOException {
-    return "spaces".equals(page.kind()) ? path("spaces", page.owner() + ".properties")
-        : path(page.kind(), page.owner(), "page.properties");
+    return "spaces".equals(page.kind()) ? path("spaces", page.reference() + ".properties")
+        : path(page.kind(), page.reference(), "page.properties");
   }
 
   private Properties properties(HomepagePage page) throws IOException {
@@ -1546,7 +1719,7 @@ public class HomepageContentStore {
     if (language == null || !language.matches("[a-z]{2,3}(-[A-Za-z]{2,8})?")) {
       throw new IllegalArgumentException("Invalid language");
     }
-    return path(page.kind(), page.owner(), "widgets", widget, "content-" + language + ".html");
+    return path(page.kind(), page.reference(), "widgets", widget, "content-" + language + ".html");
   }
 
   private Path path(String... segments) throws IOException {

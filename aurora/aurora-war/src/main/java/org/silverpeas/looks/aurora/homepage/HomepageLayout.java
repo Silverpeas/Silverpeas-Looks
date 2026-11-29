@@ -29,7 +29,21 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /** The ordered rows and widget zones of an Aurora homepage. */
-public record HomepageLayout(List<Row> rows) {
+public record HomepageLayout(List<Row> rows, Spacing rowGap, Spacing columnGap) {
+
+  public enum Spacing { DEFAULT, TIGHT, COMFORTABLE, WIDE }
+
+  public HomepageLayout(List<Row> rows) {
+    this(rows, Spacing.DEFAULT, Spacing.DEFAULT);
+  }
+
+  public String getRowGap() {
+    return rowGap.name();
+  }
+
+  public String getColumnGap() {
+    return columnGap.name();
+  }
 
   public static final HomepageLayout DEFAULT = new HomepageLayout(
       List.of(new Row(List.of(new Zone("main", 100)))));
@@ -69,13 +83,21 @@ public record HomepageLayout(List<Row> rows) {
   }
 
   String definition() {
-    return rows.stream().map(row -> row.zones().stream()
+    String tracks = rows.stream().map(row -> row.zones().stream()
         .map(zone -> zone.id() + ":" + zone.width()).collect(Collectors.joining(",")))
         .collect(Collectors.joining(";"));
+    if (rowGap == Spacing.DEFAULT && columnGap == Spacing.DEFAULT) {
+      return tracks;
+    }
+    return tracks + "|" + rowGap.name() + "|" + columnGap.name();
   }
 
   static HomepageLayout parse(String definition) {
-    var rows = java.util.Arrays.stream(definition.split(";", -1)).map(row ->
+    String[] parts = definition.split("\\|", -1);
+    if (parts.length != 1 && parts.length != 3) {
+      throw new IllegalArgumentException("Invalid homepage layout spacing");
+    }
+    var rows = java.util.Arrays.stream(parts[0].split(";", -1)).map(row ->
         new Row(java.util.Arrays.stream(row.split(",", -1)).map(column -> {
           String[] zone = column.split(":", -1);
           if (zone.length != 2) {
@@ -83,7 +105,8 @@ public record HomepageLayout(List<Row> rows) {
           }
           return new Zone(zone[0], Integer.parseInt(zone[1]));
         }).toList())).toList();
-    return new HomepageLayout(rows);
+    return parts.length == 1 ? new HomepageLayout(rows)
+        : new HomepageLayout(rows, Spacing.valueOf(parts[1]), Spacing.valueOf(parts[2]));
   }
 
   public List<String> getOrderedZoneIds() {
@@ -91,6 +114,8 @@ public record HomepageLayout(List<Row> rows) {
   }
 
   public HomepageLayout {
+    java.util.Objects.requireNonNull(rowGap);
+    java.util.Objects.requireNonNull(columnGap);
     rows = List.copyOf(rows);
     if (rows.isEmpty()) {
       throw new IllegalArgumentException("A homepage layout must contain at least one row");

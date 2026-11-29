@@ -292,7 +292,7 @@ public final class HomepageWidgets {
     boolean faq = "faq".equals(type);
     var users = faq ? null : new HomepageContentStore.UsersConfiguration("", 5, true, "title phone fonction");
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content(faq ? "FAQ" : "selectedUsers".equals(type) ? "Utilisateurs sélectionnés" : ("spaces".equals(page.kind()) ? "Nouveaux utilisateurs de l’espace" : "Nouveaux utilisateurs"), "", "",
+        new HomepageContentStore.Content(faq ? "FAQ" : "selectedUsers".equals(type) ? "Utilisateurs sélectionnés" : ("spaces".equals(page.kind()) ? "Nouveaux utilisateurs de l’espace" : "Bienvenue à"), "", "",
             new HomepageContentStore.Layout(faq ? "right" : "main", faq ? 20 : 60,
                 faq || users.size() > 0)),
         type, null, 0, null, null, null,
@@ -317,19 +317,19 @@ public final class HomepageWidgets {
 
   public static Map<String, org.silverpeas.looks.aurora.NewUsersList> users(HomepagePage page,
       List<HomepageContentStore.Widget> widgets, LookAuroraHelper helper) {
-    if (!"spaces".equals(page.kind())) {
-      Map<String, org.silverpeas.looks.aurora.NewUsersList> result = new LinkedHashMap<>();
-      widgets.stream().filter(widget -> widget.isEnabled() && "selectedUsers".equals(widget.type()))
-          .forEach(widget -> result.put(widget.id(),
-              helper.getConfiguredSelectedUsers("", widget.usersConfiguration())));
-      return result;
-    }
+    boolean space = "spaces".equals(page.kind());
     Map<String, org.silverpeas.looks.aurora.NewUsersList> result = new LinkedHashMap<>();
-    widgets.stream().filter(widget -> widget.isEnabled() && List.of("users", "selectedUsers").contains(widget.type()))
-        .forEach(widget -> result.put(widget.id(),
-            "selectedUsers".equals(widget.type())
-                ? helper.getConfiguredSelectedUsers(page.owner(), widget.usersConfiguration())
-                : helper.getConfiguredSpaceNewUsers(page.owner(), widget.usersConfiguration())));
+    widgets.stream().filter(HomepageContentStore.Widget::isEnabled).forEach(widget -> {
+      var configuration = widget.usersConfiguration();
+      switch (widget.type()) {
+        case "selectedUsers" -> result.put(widget.id(),
+            helper.getConfiguredSelectedUsers(space ? page.owner() : "", configuration));
+        case "users" -> result.put(widget.id(), space
+            ? helper.getConfiguredSpaceNewUsers(page.owner(), configuration)
+            : helper.getConfiguredNewUsers(configuration));
+        default -> { }
+      }
+    });
     return result;
   }
 

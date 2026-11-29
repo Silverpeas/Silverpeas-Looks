@@ -61,12 +61,12 @@
         <viewTags:displayHomepageMedias display="${widget.mediaConfiguration.display}" medias="${requestScope.homepageMedias[widget.id]}" title="${widget.title}" id="homepage-widget-${widget.id}"/>
       </c:when>
       <c:when test="${widget.type == 'news'}">
-        <viewTags:displayNews listOfNews="${news[widget.id]}" id="homepage-widget-${widget.id}" title="${widget.title}" spaceId="${homepageKind == 'spaces' ? homepageOwner : ''}" showMoreNews="${widget.newsConfiguration.showMoreNews}" showAllNews="${widget.newsConfiguration.showAllNews}"/>
+        <viewTags:displayNews listOfNews="${news[widget.id]}" id="homepage-widget-${widget.id}" title="${widget.title}" spaceId="${homepageKind == 'spaces' ? homepageBaseOwner : ''}" showMoreNews="${widget.newsConfiguration.showMoreNews}" showAllNews="${widget.newsConfiguration.showAllNews}"/>
       </c:when>
       <c:when test="${widget.type == 'publications'}">
         <viewTags:displayPublications lookHelper="${sessionScope['Silverpeas_LookHelper']}"
             publications="${publications[widget.id]}" id="homepage-widget-${widget.id}"
-            title="${widget.title}" spaceId="${homepageKind == 'spaces' ? homepageOwner : ''}" showMore="${widget.publicationsConfiguration.showMore}"/>
+            title="${widget.title}" spaceId="${homepageKind == 'spaces' ? homepageBaseOwner : ''}" showMore="${widget.publicationsConfiguration.showMore}"/>
       </c:when>
       <c:when test="${widget.type == 'image'}">
         <c:if test="${not empty widget.imageConfiguration.fileName}">
@@ -167,12 +167,12 @@
       <c:when test="${widget.type == 'faq'}">
         <viewTags:displayFAQ questions="${questions[widget.id]}" id="homepage-content-${widget.id}" title="${widget.title}"/>
       </c:when>
-      <c:when test="${widget.type == 'selectedUsers' or (widget.type == 'users' and homepageKind == 'spaces')}">
+      <c:when test="${widget.type == 'selectedUsers' or widget.type == 'users'}">
         <c:choose>
           <c:when test="${empty users[widget.id].users}">
             <div class="secteur-container homepage-users" id="homepage-content-${widget.id}">
               <h4><c:out value="${widget.title}"/></h4>
-              <p>${widget.type == 'selectedUsers' ? 'Aucun utilisateur sélectionné à afficher.' : 'Aucun nouvel utilisateur à afficher pour cet espace.'}</p>
+              <p>${widget.type == 'selectedUsers' ? 'Aucun utilisateur sélectionné à afficher.' : (homepageKind == 'spaces' ? 'Aucun nouvel utilisateur à afficher pour cet espace.' : 'Aucun nouvel utilisateur à afficher.')}</p>
             </div>
           </c:when>
           <c:otherwise>
