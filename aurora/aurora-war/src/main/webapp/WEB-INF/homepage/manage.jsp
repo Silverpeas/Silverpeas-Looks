@@ -167,7 +167,7 @@
     <view:script src="/look/jsp/js/homepage-management.js?version=15592-spacing-v1"/>
     <view:link href="/look/jsp/css/homepage-layout.css?version=15592-spacing-v2"/>
     <title>Modifier la page d’accueil</title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v7"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v8"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <view:browseBar>
@@ -177,10 +177,18 @@
     <view:window>
       <view:frame>
         <main class="homepage-content-editor homepage-content-management" data-kind="${param.kind}" data-owner="<c:out value='${param.owner}'/>" data-language="${homepageLanguage}" data-csrf="<c:out value='${homepageCsrf}'/>" data-layout-revision="${homepageLayoutRevision}" data-endpoint="<c:url value='/AuroraHomepageContent'/>">
+          <header class="homepage-management-header">
+            <div>
+              <h1>Modifier la page d’accueil</h1>
+              <p class="homepage-introduction">Glissez les widgets pour les réordonner ou les déplacer vers une autre zone.</p>
+            </div>
+            <a class="homepage-management-action homepage-return" href="<c:out value='${homeUrl}'/>">Retour à la page d’accueil</a>
+          </header>
           <p role="status" class="homepage-delete-status"></p>
-          <section aria-labelledby="homepage-group-variants">
-            <h2 id="homepage-group-variants">Pages d’accueil par groupe</h2>
-            <ul>
+          <section class="homepage-layout-panel homepage-audience-panel" aria-labelledby="homepage-group-variants">
+            <h2 id="homepage-group-variants">Pages d’accueil par public</h2>
+            <p class="homepage-audience-help">Choisissez la page à modifier.</p>
+            <ul class="homepage-audience-list">
               <c:url value="/AuroraHomepageContent" var="defaultHomepageEditor">
                 <c:param name="action" value="manage"/>
                 <c:param name="kind" value="${homepageKind}"/>
@@ -205,19 +213,19 @@
               </c:if>
               <c:param name="auroraHomepagePreview" value="${homepageOwner}"/>
             </c:url>
-            <p><a href="${homepageVariantPreview}">Prévisualiser la page en cours</a></p>
-            <form action="<c:url value='/AuroraHomepageContent'/>" method="post">
+            <a class="homepage-management-action" href="${homepageVariantPreview}">Prévisualiser la page sélectionnée</a>
+            <form class="homepage-audience-form" action="<c:url value='/AuroraHomepageContent'/>" method="post">
               <input type="hidden" name="action" value="saveGroupVariants">
               <input type="hidden" name="kind" value="${homepageKind}">
               <input type="hidden" name="owner" value="<c:out value='${homepageBaseOwner}'/>">
               <input type="hidden" name="language" value="${homepageLanguage}">
               <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
               <label for="homepage-group-ids">Identifiants des groupes Silverpeas</label>
-              <input id="homepage-group-ids" name="groups" maxlength="4096"
+              <input type="text" id="homepage-group-ids" name="groups" maxlength="4096"
                      aria-describedby="homepage-group-help" value="<c:out value='${homepageGroupIds}'/>">
-              <p id="homepage-group-help">Séparez les identifiants par des virgules, dans l’ordre de priorité.
+              <p id="homepage-group-help" class="homepage-audience-help">Séparez les identifiants par des virgules, dans l’ordre de priorité.
                 L’accueil par défaut s’affiche pour les utilisateurs qui ne correspondent à aucun groupe.</p>
-              <button type="submit">Enregistrer les associations</button>
+              <button class="homepage-management-action homepage-management-action-primary" type="submit">Enregistrer les groupes</button>
             </form>
           </section>
           <dialog class="homepage-delete-dialog" aria-labelledby="homepage-delete-title">
@@ -228,13 +236,6 @@
               <button type="button" class="sp_button" data-delete-confirm>Supprimer</button>
             </div>
           </dialog>
-          <header class="homepage-management-header">
-            <div>
-              <h1>Modifier la page d’accueil</h1>
-              <p class="homepage-introduction">Glissez les widgets pour les réordonner ou les déplacer vers une autre zone.</p>
-            </div>
-            <a class="homepage-management-action homepage-return" href="<c:out value='${homeUrl}'/>">Retour à la page d’accueil</a>
-          </header>
           <c:if test="${param.templateResult == 'savePageTemplate'}">
             <p role="status">Le gabarit a été enregistré.</p>
           </c:if>

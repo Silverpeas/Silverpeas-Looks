@@ -317,6 +317,46 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
+.homepage-audience-panel .homepage-audience-help {
+  margin: 0;
+}
+.homepage-audience-panel .homepage-audience-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.homepage-audience-list a {
+  display: block;
+  padding: 7px 12px;
+  border: 1px solid #bfd4d0;
+  border-radius: 8px;
+  background: #fff;
+  color: #245d60;
+  overflow-wrap: anywhere;
+}
+.homepage-audience-list a:hover {
+  background: #e4f1ee;
+}
+.homepage-audience-list a[aria-current="page"] {
+  border-color: #245d60;
+  background: #245d60;
+  color: #fff;
+  font-weight: 600;
+}
+.homepage-audience-panel .homepage-audience-form {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #dde3df;
+}
+.homepage-audience-form input[type="text"] {
+  width: min(100%, 360px);
+}
 html:has(#homepage-widget-catalog[open]),
 body:has(#homepage-widget-catalog[open]) {
   overflow: hidden;
