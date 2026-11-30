@@ -283,6 +283,7 @@ public class HomepageContentServlet extends HttpServlet {
         } else {
           if (!write) {
             request.setAttribute("homepageCsrf", csrf);
+            request.setAttribute("homepageTemplateNameLimit", store.templateNameLimit());
             request.setAttribute("canSavePageTemplate", !store.canApplyPageTemplate(page));
             request.getRequestDispatcher("/WEB-INF/homepage/savePageTemplate.jsp")
                 .forward(request, response);
@@ -354,7 +355,7 @@ public class HomepageContentServlet extends HttpServlet {
       if (id != null && !id.isEmpty()) {
         request.setAttribute("editedAppearance", store.readAppearanceChoice(id));
       }
-      request.setAttribute("homepageCssLimit", HomepageContentStore.MAX_CSS_LENGTH);
+      request.setAttribute("homepageCssLimit", store.cssLimit());
       request.setAttribute("homepageCsrf", csrf);
       request.getRequestDispatcher("/WEB-INF/homepage/appearanceLibrary.jsp").forward(request, response);
       return;
@@ -403,7 +404,7 @@ public class HomepageContentServlet extends HttpServlet {
       request.setAttribute("appearances", store.appearanceChoices());
       request.setAttribute("homepageCss", appearance.css());
       request.setAttribute("homepageCssRevision", appearance.revision());
-      request.setAttribute("homepageCssLimit", HomepageContentStore.MAX_CSS_LENGTH);
+      request.setAttribute("homepageCssLimit", store.cssLimit());
       request.setAttribute("homepageCsrf", csrf);
       request.getRequestDispatcher("/WEB-INF/homepage/appearance.jsp").forward(request, response);
     } else if (validToken(csrf, request.getHeader("X-Aurora-CSRF"))) {

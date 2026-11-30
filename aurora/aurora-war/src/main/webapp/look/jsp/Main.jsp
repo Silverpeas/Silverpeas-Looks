@@ -153,8 +153,11 @@
             <c:param name="language" value="${homepageLanguage}"/>
           </c:url>
           <li><a href="<c:out value='${homepageActionUrl}'/>">
-            ${homepageAction == 'manage' ? 'Modifier la page d’accueil' :
-              homepageAction == 'appearance' ? 'Modifier l’apparence' : 'Enregistrer comme gabarit'}
+            <c:choose>
+              <c:when test="${homepageAction == 'manage'}">Modifier la page d’accueil</c:when>
+              <c:when test="${homepageAction == 'appearance'}">Modifier l’apparence</c:when>
+              <c:otherwise><fmt:message key="look.home.template.save.action"/></c:otherwise>
+            </c:choose>
           </a></li>
         </c:forTokens>
       </ul>

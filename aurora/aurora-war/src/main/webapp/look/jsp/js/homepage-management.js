@@ -106,7 +106,7 @@ whenSilverpeasReady(function() {
         return !option.hidden;
       });
       showSuggestions(matches.length > 0);
-      groupStatus.textContent = matches.length === 0 ? 'Aucun groupe disponible.' : '';
+      groupStatus.textContent = matches.length === 0 ? window.auroraHomepageMessage("management.aucun-groupe-disponible") : '';
     }
 
     function addGroup(option) {
@@ -114,7 +114,7 @@ whenSilverpeasReady(function() {
       const nextLength = submission.value.length + (submission.value ? 1 : 0) + groupId.length;
       if (nextLength > 4096) {
         showSuggestions(false);
-        groupStatus.textContent = 'Le nombre maximal de groupes a été atteint.';
+        groupStatus.textContent = window.auroraHomepageMessage("management.le-nombre-maximal-de-groupes-a-ete");
         return;
       }
       const row = groupForm.querySelector('[data-group-row]').content.firstElementChild.cloneNode(true);
@@ -123,7 +123,7 @@ whenSilverpeasReady(function() {
       priorities.append(row);
       groupSearch.value = '';
       showSuggestions(false);
-      refreshGroups(`Groupe ajouté : ${name}.`);
+      refreshGroups(window.auroraHomepageMessage("management.groupe-ajoute-0", name));
     }
 
     groupSearch.addEventListener('focus', filterGroups);
@@ -166,7 +166,7 @@ whenSilverpeasReady(function() {
       row.querySelector('[data-group-action="move"]').focus();
       if (getOrder() !== previousOrder) {
         const position = getOrder().split(',').indexOf(row.dataset.groupId) + 1;
-        refreshGroups(`${row.querySelector('[data-group-name]').textContent} : priorité ${position}.`);
+        refreshGroups(window.auroraHomepageMessage("management.0-priorite-1", row.querySelector('[data-group-name]').textContent, position));
       }
     }
 
@@ -220,7 +220,7 @@ whenSilverpeasReady(function() {
       row.remove();
       refreshGroups();
       (neighbor?.querySelector('[data-group-action="remove"]') || groupSearch).focus();
-      groupStatus.textContent = `Groupe retiré : ${name}.`;
+      groupStatus.textContent = window.auroraHomepageMessage("management.groupe-retire-0", name);
     });
     refreshGroups();
   }
@@ -236,8 +236,8 @@ whenSilverpeasReady(function() {
     });
     if (catalogMessage) {
       catalogMessage.textContent = dirty || saving
-          ? 'Enregistrez ou annulez vos modifications avant d’ajouter un widget.'
-          : Array.from(tiles).every(tile => tile.hidden) ? 'Aucun widget trouvé.' : '';
+          ? window.auroraHomepageMessage("management.enregistrez-ou-annulez-vos-modifications-avant-dajouter")
+          : Array.from(tiles).every(tile => tile.hidden) ? window.auroraHomepageMessage("management.aucun-widget-trouve") : '';
     }
   }
 
@@ -280,13 +280,13 @@ whenSilverpeasReady(function() {
       const responseStatus = await post(parameters);
       if (responseStatus !== 200) {
         status.textContent = responseStatus === 409
-            ? 'Ce widget a été modifié. Rechargez la page avant de réessayer.'
-            : 'La suppression a échoué. Rechargez la page avant de réessayer.';
+            ? window.auroraHomepageMessage("management.ce-widget-a-ete-modifie-rechargez-la")
+            : window.auroraHomepageMessage("management.la-suppression-a-echoue-rechargez-la-page");
         return;
       }
       window.location.reload();
     } catch (error) {
-      status.textContent = 'La suppression a échoué. Vérifiez votre connexion.';
+      status.textContent = window.auroraHomepageMessage("management.la-suppression-a-echoue-verifiez-votre-connexion");
     } finally {
       saving = false;
       button.disabled = false;
@@ -315,7 +315,7 @@ whenSilverpeasReady(function() {
         if (add) { openCatalog(add.closest('[data-preview-zone]').dataset.previewZone, add.dataset.addToZone); }
       });
       function openCatalog(zoneId, zoneLabel) {
-        title.textContent = zoneLabel ? 'Ajouter un widget à la ' + zoneLabel : 'Catalogue de widgets';
+        title.textContent = zoneLabel ? window.auroraHomepageMessage("management.ajouter-un-widget-a-la-0", zoneLabel) : window.auroraHomepageMessage("management.catalogue-de-widgets");
         for (const [tile, destination] of destinations) {
           if (dirty || saving) {
             tile.removeAttribute('href');
@@ -343,7 +343,7 @@ whenSilverpeasReady(function() {
 
     function updateCard(card) {
       card.querySelector('[data-widget-visibility]').textContent =
-          card.dataset.enabled === 'true' ? 'Masquer' : 'Afficher';
+          card.dataset.enabled === 'true' ? window.auroraHomepageMessage("management.masquer") : window.auroraHomepageMessage("management.afficher");
       const control = card.querySelector('[data-widget-zone]');
       control.replaceChildren();
       for (const zone of zones()) {
@@ -364,10 +364,10 @@ whenSilverpeasReady(function() {
       const available = zones();
       available.forEach(function(zone, index) {
         const label = document.createElement('strong');
-        label.textContent = 'Zone ' + (index + 1);
+        label.textContent = window.auroraHomepageMessage("management.zone-0", index + 1);
         const empty = document.createElement('span');
         empty.className = 'homepage-layout-zone-empty';
-        empty.textContent = 'Aucun widget';
+        empty.textContent = window.auroraHomepageMessage("management.aucun-widget");
         const heading = document.createElement('div');
         heading.className = 'homepage-layout-zone-heading';
         const add = document.createElement('button');
@@ -375,7 +375,7 @@ whenSilverpeasReady(function() {
         add.className = 'homepage-catalog-icon';
         add.dataset.addToZone = label.textContent.toLowerCase();
         add.textContent = '+';
-        add.title = 'Ajouter un widget à la ' + add.dataset.addToZone;
+        add.title = window.auroraHomepageMessage("management.ajouter-un-widget-a-la-0", add.dataset.addToZone);
         add.setAttribute('aria-label', add.title);
         add.setAttribute('aria-haspopup', 'dialog');
         add.setAttribute('aria-controls', 'homepage-widget-catalog');
@@ -430,7 +430,7 @@ whenSilverpeasReady(function() {
       render(cards(), false);
       setDirty(true);
       status.textContent = cards().some(card => card.dataset.relocated)
-          ? 'Les widgets des zones retirées ont été placés à la fin de la dernière zone.' : '';
+          ? window.auroraHomepageMessage("management.les-widgets-des-zones-retirees-ont-ete") : '';
     });
     layoutForm.addEventListener('submit', async function(event) {
       event.preventDefault();
@@ -438,7 +438,7 @@ whenSilverpeasReady(function() {
       saving = true;
       setDirty(true);
       preset.disabled = true;
-      status.textContent = 'Enregistrement…';
+      status.textContent = window.auroraHomepageMessage("management.enregistrement");
       const parameters = new URLSearchParams({action: 'updateLayouts', preset: preset.value,
         kind: management.dataset.kind, owner: management.dataset.owner,
         language: management.dataset.language, layoutRevision: management.dataset.layoutRevision});
@@ -459,10 +459,10 @@ whenSilverpeasReady(function() {
           return;
         }
         status.textContent = result === 409
-            ? 'La page a été modifiée. Rechargez-la avant de réessayer.'
-            : 'Enregistrement impossible.';
+            ? window.auroraHomepageMessage("management.la-page-a-ete-modifiee-rechargez-la")
+            : window.auroraHomepageMessage("management.enregistrement-impossible");
       } catch (error) {
-        status.textContent = 'Enregistrement impossible. Vérifiez votre connexion.';
+        status.textContent = window.auroraHomepageMessage("management.enregistrement-impossible-verifiez-votre-connexion");
       }
       saving = false;
       preset.disabled = false;
@@ -585,7 +585,7 @@ whenSilverpeasReady(function() {
     if (button.matches('.homepage-delete-widget') && !saving) {
       event.preventDefault();
       if (dirty) {
-        status.textContent = 'Enregistrez ou annulez vos modifications avant de supprimer un widget.';
+        status.textContent = window.auroraHomepageMessage("management.enregistrez-ou-annulez-vos-modifications-avant-de");
         return;
       }
       pendingButton = button;

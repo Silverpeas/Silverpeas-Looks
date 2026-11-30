@@ -59,15 +59,15 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
     xhr.onload = () => {
       if (xhr.status !== 200) {
-        reject(new Error(xhr.status === 409 ? 'Ce bloc a été modifié ailleurs. Rechargez la page.'
-          : `Opération impossible (${xhr.status}).`));
+        reject(new Error(xhr.status === 409 ? window.auroraHomepageMessage("news.ce-bloc-a-ete-modifie-ailleurs-rechargez")
+          : window.auroraHomepageMessage("news.operation-impossible-0", xhr.status)));
         return;
       }
       try { resolve(JSON.parse(xhr.responseText)); }
-      catch (error) { reject(new Error('Réponse invalide. Vérifiez votre session.')); }
+      catch (error) { reject(new Error(window.auroraHomepageMessage("news.reponse-invalide-verifiez-votre-session"))); }
     };
-    xhr.onerror = () => reject(new Error('Impossible de joindre le serveur.'));
-    xhr.ontimeout = () => reject(new Error('Le serveur ne répond pas.'));
+    xhr.onerror = () => reject(new Error(window.auroraHomepageMessage("news.impossible-de-joindre-le-serveur")));
+    xhr.ontimeout = () => reject(new Error(window.auroraHomepageMessage("news.le-serveur-ne-repond-pas")));
     xhr.timeout = 60000;
     xhr.send((typeof FormData !== 'undefined' && body instanceof FormData) ? body : body ? body.toString() : null);
   });
@@ -92,11 +92,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (!community && !feed && !ephemeris && !publications) { control('source').addEventListener('change', refreshSource); }
   let revision;
   let csrf;
-  document.getElementById('news-context').textContent = 'Choisissez le contenu et l’emplacement de ce widget.';
+  document.getElementById('news-context').textContent = window.auroraHomepageMessage("news.choisissez-le-contenu-et-lemplacement-de-ce");
   try {
     const data = await request(community ? configurationAction('load') : feed ? (widgetType === 'events' ? 'loadEvents' : 'loadRss') : ephemeris ? 'loadEphemeris' : publications ? 'loadPublications' : 'loadNews');
     if (widgetType === 'shortcuts') { window.AuroraHomeShortcuts.load(data.entries, async file => {
-      if (file.size > 5242880) { throw new Error('L’image ne doit pas dépasser 5 Mo.'); }
+      if (file.size > 5242880) { throw new Error(window.auroraHomepageMessage("news.uploadTooLarge")); }
       save.disabled = true;
       try {
         const body = new FormData();
@@ -120,7 +120,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     refreshSource();
     refreshSearch();
     status.textContent = data.configured ? ''
-      : 'Les modifications seront appliquées après enregistrement.';
+      : window.auroraHomepageMessage("news.les-modifications-seront-appliquees-apres-enregistrement");
     save.disabled = false;
   } catch (error) { status.textContent = error.message; }
   document.getElementById('news-form').addEventListener('submit', async event => {

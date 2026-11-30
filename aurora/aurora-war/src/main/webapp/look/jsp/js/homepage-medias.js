@@ -42,15 +42,15 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
     xhr.onload = () => {
       if (xhr.status !== 200) {
-        reject(new Error(xhr.status === 409 ? 'Ce bloc a été modifié ailleurs. Rechargez la page.'
-          : `Opération impossible (${xhr.status}).`));
+        reject(new Error(xhr.status === 409 ? window.auroraHomepageMessage("medias.ce-bloc-a-ete-modifie-ailleurs-rechargez")
+          : window.auroraHomepageMessage("medias.operation-impossible-0", xhr.status)));
         return;
       }
       try { resolve(JSON.parse(xhr.responseText)); }
-      catch (error) { reject(new Error('Réponse invalide. Vérifiez votre session.')); }
+      catch (error) { reject(new Error(window.auroraHomepageMessage("medias.reponse-invalide-verifiez-votre-session"))); }
     };
-    xhr.onerror = () => reject(new Error('Impossible de joindre le serveur.'));
-    xhr.ontimeout = () => reject(new Error('Le serveur ne répond pas.'));
+    xhr.onerror = () => reject(new Error(window.auroraHomepageMessage("medias.impossible-de-joindre-le-serveur")));
+    xhr.ontimeout = () => reject(new Error(window.auroraHomepageMessage("medias.le-serveur-ne-repond-pas")));
     xhr.timeout = 60000;
     xhr.send(body ? body.toString() : null);
   });
@@ -64,7 +64,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   sourceType.addEventListener('change', refreshSource);
   let revision;
   let csrf;
-  control('news-context').textContent = 'Choisissez le contenu et l’emplacement de ce widget.';
+  control('news-context').textContent = window.auroraHomepageMessage("medias.choisissez-le-contenu-et-lemplacement-de-ce");
   try {
     const data = await request('loadMedias');
     revision = data.revision;
@@ -84,7 +84,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     event.preventDefault();
     if (save.disabled) { return; }
     const source = control('media-' + sourceType.value).value;
-    if (!source) { status.textContent = 'Sélectionnez un espace ou une galerie.'; return; }
+    if (!source) { status.textContent = window.auroraHomepageMessage("medias.selectionnez-un-espace-ou-une-galerie"); return; }
     save.disabled = true;
     const body = new URLSearchParams({revision, sourceType: sourceType.value, source,
       enabled: control('news-enabled').checked});

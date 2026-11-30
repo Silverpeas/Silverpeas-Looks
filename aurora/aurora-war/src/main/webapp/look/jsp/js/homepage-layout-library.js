@@ -74,7 +74,7 @@ function initializeHomepageLayoutLibrary() {
     row.forEach((column, index) => {
       const zone = element('span');
       if (firstZone !== undefined) {
-        zone.textContent = 'Zone ' + (firstZone + index) + ' · ' + column.width + ' %';
+        zone.textContent = window.auroraHomepageMessage("layout-library.zone-0-1", firstZone + index, column.width);
       }
       diagram.append(zone);
     });
@@ -125,7 +125,7 @@ function initializeHomepageLayoutLibrary() {
       const diagram = drawRow(row, firstZone);
       const zoneOffset = firstZone;
       firstZone += row.length;
-      const heading = element('span', 'Ligne ' + (index + 1));
+      const heading = element('span', window.auroraHomepageMessage("layout-library.ligne") + (index + 1));
       heading.className = 'layout-library-row-title';
       if (!canEdit) {
         card.append(heading, diagram);
@@ -141,13 +141,13 @@ function initializeHomepageLayoutLibrary() {
       selectRow.className = 'layout-library-row-select';
       selectRow.setAttribute('aria-expanded', String(selected));
       selectRow.append(heading, diagram);
-      selectRow.setAttribute('aria-label', heading.textContent + ', ' + row.length + ' colonne(s)');
+      selectRow.setAttribute('aria-label', window.auroraHomepageMessage("layout-library.0-1-colonne-s", heading.textContent, row.length));
       card.append(selectRow);
       if (!selected) { return card; }
 
       const controls = element('div');
       controls.className = 'layout-library-controls layout-library-row-settings';
-      const countLabel = element('label', 'Colonnes');
+      const countLabel = element('label', window.auroraHomepageMessage("layout-library.colonnes"));
       const count = element('select');
       [1, 2, 3, 4].forEach(size => count.add(new Option(size, size, false, size === row.length)));
       count.addEventListener('change', () => {
@@ -168,7 +168,7 @@ function initializeHomepageLayoutLibrary() {
         updateDiagram(diagram, row);
         row.forEach((column, columnIndex) => {
           diagram.children[columnIndex].textContent =
-            'Zone ' + (zoneOffset + columnIndex) + ' · ' + column.width + ' %';
+            window.auroraHomepageMessage("layout-library.zone") + (zoneOffset + columnIndex) + ' · ' + column.width + ' %';
         });
         ratios.forEach(button => button.setAttribute('aria-pressed',
           String(Number(button.dataset.ratio) === row[0].width)));
@@ -189,7 +189,7 @@ function initializeHomepageLayoutLibrary() {
           button.setAttribute('aria-pressed', String(row[0].width === width));
           ratios.push(button);
         });
-        const label = element('label', 'Largeur de gauche');
+        const label = element('label', window.auroraHomepageMessage("layout-library.largeur-de-gauche"));
         slider = element('input');
         slider.type = 'range';
         slider.min = 1;
@@ -201,7 +201,7 @@ function initializeHomepageLayoutLibrary() {
         controls.append(...ratios, label);
       } else if (row.length > 2) {
         row.forEach((column, columnIndex) => {
-          const label = element('label', 'Largeur ' + (columnIndex + 1) + ' (%)');
+          const label = element('label', window.auroraHomepageMessage("layout-library.largeur") + (columnIndex + 1) + ' (%)');
           const input = element('input');
           input.type = 'number';
           input.min = 1;
@@ -226,9 +226,9 @@ function initializeHomepageLayoutLibrary() {
         render();
         focusRow(target);
       }
-      rowActions.append(action('Monter', () => move(index - 1), index === 0),
-        action('Descendre', () => move(index + 1), index === rows.length - 1),
-        action('Retirer la ligne', () => {
+      rowActions.append(action(window.auroraHomepageMessage("layout-library.monter"), () => move(index - 1), index === 0),
+        action(window.auroraHomepageMessage("layout-library.descendre"), () => move(index + 1), index === rows.length - 1),
+        action(window.auroraHomepageMessage("layout-library.retirer-la-ligne"), () => {
           rows.splice(index, 1);
           activeRow = Math.min(index, rows.length - 1);
           dirty = true;
@@ -245,7 +245,7 @@ function initializeHomepageLayoutLibrary() {
   }
 
   function select(button, duplicate = false) {
-    if (pending || (dirty && !window.confirm('Abandonner les modifications en cours ?'))) {
+    if (pending || (dirty && !window.confirm(window.auroraHomepageMessage("layout-library.abandonner-les-modifications-en-cours")))) {
       return;
     }
     entry = duplicate ? undefined : button;
@@ -256,7 +256,7 @@ function initializeHomepageLayoutLibrary() {
     columnGap.value = savedColumnGap;
     activeRow = 0;
     name.value = button ? button.querySelector('[data-entry-name]').textContent.trim() +
-      (duplicate ? ' (copie)' : '') : '';
+      (duplicate ? window.auroraHomepageMessage("layout-library.copie") : '') : '';
     if (duplicate) { name.value = name.value.slice(0, 120); }
     description.value = button?.dataset.description || '';
     entries.forEach(item => item.setAttribute('aria-pressed', String(item === entry)));
@@ -270,14 +270,14 @@ function initializeHomepageLayoutLibrary() {
     if (pending || !editable()) { return; }
     if (operation === 'save') {
       if (!name.value.trim()) {
-        status.textContent = 'Saisissez un nom pour la disposition.';
+        status.textContent = window.auroraHomepageMessage("layout-library.saisissez-un-nom-pour-la-disposition");
         name.focus();
         return;
       }
       const invalid = rows.findIndex(row => row.some(column => !Number.isInteger(column.width) || column.width < 1) ||
         row.reduce((sum, column) => sum + column.width, 0) !== 100);
       if (invalid >= 0) {
-        status.textContent = 'Les largeurs de la ligne ' + (invalid + 1) + ' doivent être positives et totaliser 100 %.';
+        status.textContent = window.auroraHomepageMessage("layout-library.les-largeurs-de-la-ligne-0-doivent", invalid + 1);
         activeRow = invalid;
         render();
         rowsContainer.children[invalid].querySelector('input').focus();
@@ -286,7 +286,7 @@ function initializeHomepageLayoutLibrary() {
     }
     pending = true;
     save.disabled = remove.disabled = true;
-    status.textContent = 'Enregistrement…';
+    status.textContent = window.auroraHomepageMessage("layout-library.enregistrement");
     const tracks = rows.map(row => row.map(column => column.id + ':' + column.width).join(',')).join(';');
     const definition = [tracks, rowGap.value, columnGap.value].join('|');
     const body = new URLSearchParams({operation, definition, name: name.value,
@@ -310,10 +310,10 @@ function initializeHomepageLayoutLibrary() {
         return;
       }
       status.textContent = [404, 409].includes(responseStatus)
-        ? 'Cette disposition a changé. Rechargez la bibliothèque avant de réessayer.'
-        : 'Impossible d’enregistrer la modification.';
+        ? window.auroraHomepageMessage("layout-library.cette-disposition-a-change-rechargez-la-bibliotheque")
+        : window.auroraHomepageMessage("layout-library.impossible-denregistrer-la-modification");
     } catch (error) {
-      status.textContent = 'Impossible de joindre le serveur.';
+      status.textContent = window.auroraHomepageMessage("layout-library.impossible-de-joindre-le-serveur");
     }
     pending = false;
     save.disabled = remove.disabled = false;
@@ -344,7 +344,7 @@ function initializeHomepageLayoutLibrary() {
   }));
   copy.addEventListener('click', () => select(entry, true));
   remove.addEventListener('click', () => {
-    if (window.confirm('Supprimer cette disposition de la bibliothèque ?')) { submit('delete'); }
+    if (window.confirm(window.auroraHomepageMessage("layout-library.supprimer-cette-disposition-de-la-bibliotheque"))) { submit('delete'); }
   });
   form.addEventListener('submit', event => {
     event.preventDefault();

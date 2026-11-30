@@ -24,27 +24,32 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
 <c:url value="/AuroraHomepageContent" var="endpoint"/>
 <c:url value="/AuroraHomepageContent" var="libraryUrl">
   <c:param name="action" value="appearanceLibrary"/>
 </c:url>
-<c:url value="/look/jsp/js/homepage-appearance.min.js?v=2" var="editorScript"/>
+<c:url value="/look/jsp/js/homepage-appearance.min.js?v=15592-labels" var="editorScript"/>
 <view:sp-page>
   <view:sp-head-part>
-    <title>Apparences des pages d’accueil</title>
+    <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
+    <title><fmt:message key="look.home.ui.appearanceLibrary.apparences.des.pages.daccueil"/></title>
     <view:link href="/look/jsp/css/homepage-layout-library.css?v=4"/>
     <view:link href="/look/jsp/css/homepage-appearance.css?v=2"/>
     <script defer src="<c:out value='${editorScript}'/>"></script>
   </view:sp-head-part>
   <view:sp-body-part>
+    <c:set var="homepageMessageGroups" value="appearance"/>
+    <%@ include file="clientMessages.jspf" %>
     <main class="layout-library appearance-library">
-      <h1>Apparences des pages d’accueil</h1>
-      <c:if test="${param.result == 'saved'}"><p role="status">L’apparence a été enregistrée.</p></c:if>
-      <c:if test="${param.result == 'deleted'}"><p role="status">L’apparence a été supprimée.</p></c:if>
+      <h1><fmt:message key="look.home.ui.appearanceLibrary.apparences.des.pages.daccueil"/></h1>
+      <c:if test="${param.result == 'saved'}"><p role="status"><fmt:message key="look.home.ui.appearanceLibrary.lapparence.a.ete.enregistree"/></p></c:if>
+      <c:if test="${param.result == 'deleted'}"><p role="status"><fmt:message key="look.home.ui.appearanceLibrary.lapparence.a.ete.supprimee"/></p></c:if>
       <div class="layout-library-columns">
         <nav class="layout-library-panel" aria-labelledby="appearances-list-title">
-          <h2 id="appearances-list-title">Bibliothèque</h2>
-          <a class="appearance-library-new" href="<c:out value='${libraryUrl}'/>">Nouvelle apparence</a>
+          <h2 id="appearances-list-title"><fmt:message key="look.home.ui.common.library"/></h2>
+          <a class="appearance-library-new" href="<c:out value='${libraryUrl}'/>"><fmt:message key="look.home.ui.appearanceLibrary.nouvelle.apparence"/></a>
           <ul class="layout-library-list">
             <c:forEach items="${appearances}" var="appearance">
               <c:url value="/AuroraHomepageContent" var="editUrl">
@@ -63,7 +68,7 @@
         </nav>
         <section class="layout-library-panel" aria-labelledby="appearance-editor-title">
           <h2 id="appearance-editor-title">
-            ${empty editedAppearance ? 'Nouvelle apparence' : (editedAppearance.builtIn ? 'Créer une copie' : 'Modifier l’apparence')}
+            <fmt:message key="${empty editedAppearance ? 'look.home.ui.appearanceLibrary.nouvelle.apparence' : (editedAppearance.builtIn ? 'look.home.ui.appearanceLibrary.copy' : 'look.home.ui.appearanceLibrary.edit')}"/>
           </h2>
           <form method="post" action="<c:out value='${endpoint}'/>" data-appearance-library-editor>
             <input type="hidden" name="action" value="appearanceLibrary">
@@ -71,15 +76,15 @@
             <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
             <input type="hidden" name="item" value="<c:out value='${editedAppearance.builtIn ? "" : editedAppearance.id}'/>">
             <input type="hidden" name="revision" value="<c:out value='${editedAppearance.revision}'/>">
-            <label for="appearance-name">Nom</label>
+            <label for="appearance-name"><fmt:message key="look.home.ui.common.name"/></label>
             <input id="appearance-name" name="name" required maxlength="100"
                    value="<c:out value='${editedAppearance.name}'/><c:if test='${editedAppearance.builtIn}'> (copie)</c:if>">
-            <label id="homepage-css-label" for="homepage-css">Feuille de style CSS</label>
-            <p id="homepage-css-help">Pour essayer cette feuille sur une page, chargez-la depuis l’éditeur CSS de l’espace.</p>
+            <label id="homepage-css-label" for="homepage-css"><fmt:message key="look.home.ui.appearanceLibrary.feuille.de.style.css"/></label>
+            <p id="homepage-css-help"><fmt:message key="look.home.ui.appearanceLibrary.pour.essayer.cette.feuille.sur.une.page.chargez"/></p>
             <textarea id="homepage-css" name="css" aria-describedby="homepage-css-help"
                       maxlength="${homepageCssLimit}" rows="14" spellcheck="false">
 <c:out value="${editedAppearance.css}"/></textarea>
-            <button type="submit" data-save>Enregistrer</button>
+            <button type="submit" data-save><fmt:message key="look.home.ui.common.save"/></button>
             <p role="status" data-css-status></p>
           </form>
           <c:if test="${not empty editedAppearance and not editedAppearance.builtIn}">
@@ -89,16 +94,16 @@
                      stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>
                 </svg>
-                Supprimer l’apparence
+                <fmt:message key="look.home.ui.appearanceLibrary.supprimer.lapparence"/>
               </summary>
-              <p>Les espaces où elle a été appliquée conservent leur feuille CSS.</p>
+              <p><fmt:message key="look.home.ui.appearanceLibrary.les.espaces.ou.elle.a.ete.appliquee.conservent"/></p>
               <form method="post" action="<c:out value='${endpoint}'/>">
                 <input type="hidden" name="action" value="appearanceLibrary">
                 <input type="hidden" name="operation" value="delete">
                 <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
                 <input type="hidden" name="item" value="<c:out value='${editedAppearance.id}'/>">
                 <input type="hidden" name="revision" value="<c:out value='${editedAppearance.revision}'/>">
-                <button type="submit">Confirmer la suppression</button>
+                <button type="submit"><fmt:message key="look.home.ui.appearanceLibrary.confirmer.la.suppression"/></button>
               </form>
             </details>
           </c:if>

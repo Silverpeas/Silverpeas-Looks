@@ -24,22 +24,28 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
 <view:sp-page>
   <view:sp-head-part>
-    <title>Gabarits des pages d’accueil</title>
+    <title><fmt:message key="look.home.template.library.title"/></title>
     <view:link href="/look/jsp/css/homepage-layout-library.css?v=4"/>
     <view:link href="/look/jsp/css/homepage-template-preview.css"/>
-    <view:script src="/look/jsp/js/homepage-template-library.js?v=1"/>
+    <view:script src="/look/jsp/js/homepage-template-library.js?v=2"/>
   </view:sp-head-part>
   <view:sp-body-part>
-    <main class="layout-library" data-template-library>
-      <h1>Gabarits des pages d’accueil</h1>
+    <fmt:message var="previewLoading" key="look.home.template.preview.loading"/>
+    <fmt:message var="previewError" key="look.home.template.preview.error"/>
+    <main class="layout-library" data-template-library
+          data-preview-loading="<c:out value='${previewLoading}'/>"
+          data-preview-error="<c:out value='${previewError}'/>">
+      <h1><fmt:message key="look.home.template.library.title"/></h1>
       <div class="template-library-workspace">
         <section class="layout-library-panel template-library-panel" aria-labelledby="homepage-template-library-title">
-          <h2 id="homepage-template-library-title">Gabarits disponibles</h2>
-          <p>Pour créer un gabarit, utilisez « Enregistrer comme gabarit » depuis une page d’accueil.</p>
-          <c:if test="${param.result == 'delete'}"><p role="status">Le gabarit a été supprimé.</p></c:if>
-          <c:if test="${empty pageTemplates}"><p>Aucun gabarit enregistré.</p></c:if>
+          <h2 id="homepage-template-library-title"><fmt:message key="look.home.template.library.available"/></h2>
+          <p><fmt:message key="look.home.template.library.help"/></p>
+          <c:if test="${param.result == 'delete'}"><p role="status"><fmt:message key="look.home.template.library.deleted"/></p></c:if>
+          <c:if test="${empty pageTemplates}"><p><fmt:message key="look.home.template.library.empty"/></p></c:if>
           <c:if test="${not empty pageTemplates}">
             <ul class="layout-library-list template-library-list">
               <c:forEach items="${pageTemplates}" var="template">
@@ -47,23 +53,29 @@
                   <c:param name="action" value="templateLibrary"/>
                   <c:param name="preview" value="${template.id}"/>
                 </c:url>
+                <fmt:message var="previewLabel" key="look.home.template.preview.named">
+                  <fmt:param value="${template.name}"/>
+                </fmt:message>
+                <fmt:message var="deleteLabel" key="look.home.template.library.deleteNamed">
+                  <fmt:param value="${template.name}"/>
+                </fmt:message>
                 <li class="template-library-entry">
                   <div>
                     <span class="template-library-name"><c:out value="${template.name}"/></span>
-                    <small>${template.kind == 'skins' ? 'Accueil général' : 'Accueil d’espace'}</small>
+                    <small><fmt:message key="${template.kind == 'skins' ? 'look.home.template.kind.skins' : 'look.home.template.kind.spaces'}"/></small>
                   </div>
                   <a class="template-preview-link" href="<c:out value='${previewUrl}'/>"
                      aria-controls="template-preview-drawer"
-                     aria-label="Aperçu du gabarit « <c:out value='${template.name}'/> »">
+                     aria-label="<c:out value='${previewLabel}'/>">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                          stroke-width="1.6" aria-hidden="true" focusable="false">
                       <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/>
                       <circle cx="12" cy="12" r="2.5"/>
                     </svg>
-                    Aperçu
+                    <fmt:message key="look.home.template.preview.action"/>
                   </a>
                   <details class="template-library-item">
-                    <summary aria-label="Supprimer le gabarit « <c:out value='${template.name}'/> »">
+                    <summary aria-label="<c:out value='${deleteLabel}'/>">
                       <svg class="template-library-trash" width="20" height="20" viewBox="0 0 24 24"
                            fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
                            stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -71,13 +83,13 @@
                       </svg>
                     </summary>
                     <div class="template-library-delete">
-                      <p>Le gabarit disparaîtra du catalogue. Les pages déjà créées seront conservées.</p>
+                      <p><fmt:message key="look.home.template.library.deleteHelp"/></p>
                       <form method="post" action="<c:url value='/AuroraHomepageContent'/>">
                         <input type="hidden" name="action" value="templateLibrary">
                         <input type="hidden" name="operation" value="delete">
                         <input type="hidden" name="template" value="<c:out value='${template.id}'/>">
                         <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
-                        <button type="submit">Confirmer la suppression</button>
+                        <button type="submit"><fmt:message key="look.home.template.library.deleteConfirm"/></button>
                       </form>
                     </div>
                   </details>
@@ -88,11 +100,13 @@
         </section>
         <aside id="template-preview-drawer" class="layout-library-panel template-preview-drawer"
                aria-labelledby="template-preview-heading" hidden>
+          <fmt:message var="previewFullLabel" key="look.home.template.preview.fullNewTab"/>
+          <fmt:message var="previewCloseLabel" key="look.home.template.preview.close"/>
           <header class="template-preview-toolbar">
-            <h2 id="template-preview-heading">Aperçu du gabarit</h2>
+            <h2 id="template-preview-heading"><fmt:message key="look.home.template.preview.title"/></h2>
             <a class="template-preview-link" data-preview-full target="_blank" rel="noopener"
-               aria-label="Ouvrir en grand dans un nouvel onglet" hidden>Ouvrir en grand</a>
-            <button type="button" data-preview-close aria-label="Fermer l’aperçu">×</button>
+               aria-label="<c:out value='${previewFullLabel}'/>" hidden><fmt:message key="look.home.template.preview.full"/></a>
+            <button type="button" data-preview-close aria-label="<c:out value='${previewCloseLabel}'/>">×</button>
           </header>
           <p role="status" data-preview-status></p>
           <div data-template-preview></div>

@@ -23,6 +23,11 @@
  --%>
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
+<fmt:message var="auroraLabel1" key="look.home.ui.contentEditor.page.daccueil"/>
+<fmt:message var="auroraLabel2" key="look.home.ui.contentEditor.zones.libres"/>
+<fmt:message var="auroraLabel3" key="look.home.ui.contentEditor.edition"/>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <c:url value="/look/jsp/Main.jsp" var="homeUrl"/>
 <c:url value="/AuroraHomepageContent" var="manageUrl">
@@ -33,56 +38,59 @@
 </c:url>
 <view:sp-page>
   <view:sp-head-part>
-    <title>Modifier une zone libre</title>
+    <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
+    <title><fmt:message key="look.home.ui.contentEditor.modifier.une.zone.libre"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
     <view:includePlugin name="wysiwyg"/>
-    <view:script src="/look/jsp/js/homepage-content.js?version=15592-layout-v6"/>
+    <view:script src="/look/jsp/js/homepage-content.js?v=15592-labels"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
+    <c:set var="homepageMessageGroups" value="content"/>
+    <%@ include file="clientMessages.jspf" %>
     <view:browseBar>
-      <view:browseBarElt label="Page d’accueil" link="${homeUrl}"/>
-      <view:browseBarElt label="Zones libres" link="${manageUrl}"/>
-      <view:browseBarElt label="Édition"/>
+      <view:browseBarElt label="${auroraLabel1}" link="${homeUrl}"/>
+      <view:browseBarElt label="${auroraLabel2}" link="${manageUrl}"/>
+      <view:browseBarElt label="${auroraLabel3}"/>
     </view:browseBar>
     <view:window>
       <view:frame>
         <main class="homepage-content-editor" data-language="<c:out value='${homepageLanguage}'/>">
-          <h1>Modifier une zone libre</h1>
-          <p class="homepage-introduction">Rédigez votre contenu et choisissez son emplacement sur la page d’accueil.</p>
+          <h1><fmt:message key="look.home.ui.contentEditor.modifier.une.zone.libre"/></h1>
+          <p class="homepage-introduction"><fmt:message key="look.home.ui.contentEditor.redigez.votre.contenu.et.choisissez.son.emplacement.sur"/></p>
           <form id="homepage-content-form">
             <view:board>
               <fieldset class="homepage-settings">
-                <legend>Présentation et affichage</legend>
+                <legend><fmt:message key="look.home.ui.contentEditor.presentation.et.affichage"/></legend>
                 <div class="homepage-field homepage-title-field">
-                  <label for="homepage-title">Titre de la zone</label>
+                  <label for="homepage-title"><fmt:message key="look.home.ui.contentEditor.titre.de.la.zone"/></label>
                   <input id="homepage-title" maxlength="200" type="text" aria-describedby="homepage-title-help">
-                  <small id="homepage-title-help">Facultatif. Il s’affiche au-dessus du contenu.</small>
+                  <small id="homepage-title-help"><fmt:message key="look.home.ui.contentEditor.facultatif.il.saffiche.au.dessus.du.contenu"/></small>
                 </div>
                 <div class="homepage-placement-fields">
                   <div class="homepage-field">
-                    <label for="homepage-zone">Colonne</label>
+                    <label for="homepage-zone"><fmt:message key="look.home.ui.common.column"/></label>
                     <select id="homepage-zone"><%@ include file="layout-zone-options.jspf" %></select>
                   </div>
                   <div class="homepage-field">
-                    <label for="homepage-order">Ordre d’affichage</label>
+                    <label for="homepage-order"><fmt:message key="look.home.ui.contentEditor.ordre.daffichage"/></label>
                     <input id="homepage-order" type="number" min="0" max="10000" value="10" required aria-describedby="homepage-order-help">
-                    <small id="homepage-order-help">Les plus petits numéros s’affichent en premier.</small>
+                    <small id="homepage-order-help"><fmt:message key="look.home.ui.contentEditor.les.plus.petits.numeros.saffichent.en.premier"/></small>
                   </div>
                   <div class="homepage-field homepage-enabled-field">
-                    <label for="homepage-enabled"><input id="homepage-enabled" type="checkbox" checked>Afficher cette zone</label>
-                    <small>Décochez pour masquer la zone sans perdre son contenu.</small>
+                    <label for="homepage-enabled"><input id="homepage-enabled" type="checkbox" checked><fmt:message key="look.home.ui.contentEditor.afficher.cette.zone"/></label>
+                    <small><fmt:message key="look.home.ui.contentEditor.decochez.pour.masquer.la.zone.sans.perdre.son"/></small>
                   </div>
                 </div>
               </fieldset>
             </view:board>
             <section class="homepage-writing" aria-labelledby="homepage-content-heading">
-              <h2 id="homepage-content-heading"><label for="homepage-html">Contenu de la zone</label></h2>
+              <h2 id="homepage-content-heading"><label for="homepage-html"><fmt:message key="look.home.ui.contentEditor.contenu.de.la.zone"/></label></h2>
               <textarea id="homepage-html" rows="16"></textarea>
               <input id="homepage-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
             </section>
             <div class="homepage-actions">
-              <button id="homepage-save" class="sp_button" type="submit" disabled>Enregistrer</button>
-              <a id="homepage-manage" class="simple-button" href="<c:out value='${manageUrl}'/>">Retour</a>
+              <button id="homepage-save" class="sp_button" type="submit" disabled><fmt:message key="look.home.ui.common.save"/></button>
+              <a id="homepage-manage" class="simple-button" href="<c:out value='${manageUrl}'/>"><fmt:message key="look.home.ui.common.back"/></a>
             </div>
           </form>
           <p id="homepage-status" class="homepage-feedback" role="status" aria-live="polite"></p>

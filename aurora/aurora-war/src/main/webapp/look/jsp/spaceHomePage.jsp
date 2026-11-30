@@ -86,7 +86,9 @@
   factory.setSpaceIdForCurrentRequest(homepagePage.owner());
 %>
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
+<fmt:message var="saveTemplateLabel" key="look.home.template.save.action"/>
 <c:url value="/AuroraHomepageContent" var="manageHomepageUrl">
   <c:param name="action" value="manage"/>
   <c:param name="kind" value="spaces"/>
@@ -139,7 +141,7 @@
       <c:if test="${not empty advancedAppearanceUrl}">
         <view:operationSeparator/>
         <view:operation action="${advancedAppearanceUrl}" altText="Modifier l’apparence"/>
-        <view:operation action="${saveTemplateUrl}" altText="Enregistrer comme gabarit"/>
+        <view:operation action="${saveTemplateUrl}" altText="${saveTemplateLabel}"/>
         <view:operationSeparator/>
       </c:if>
     </view:operationPane>

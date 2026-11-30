@@ -90,7 +90,16 @@
     <link href='css/${smartmenusSkin}/${smartmenusSkin}.css' rel='stylesheet' type='text/css' />
 
     <c:if test="${lookHelper.userDetail.accessAdmin}">
-      <script defer src="<c:url value='/look/jsp/js/homepage-layout-admin-navigation.js?v=4'/>"></script>
+      <fmt:message var="adminTitle" key="look.home.admin.title"/>
+      <fmt:message var="adminLayouts" key="look.home.admin.layouts"/>
+      <fmt:message var="adminTemplates" key="look.home.admin.templates"/>
+      <fmt:message var="adminAppearances" key="look.home.admin.appearances"/>
+      <span id="aurora-homepage-admin-labels" hidden
+            data-title="<c:out value='${adminTitle}'/>"
+            data-layouts="<c:out value='${adminLayouts}'/>"
+            data-templates="<c:out value='${adminTemplates}'/>"
+            data-appearances="<c:out value='${adminAppearances}'/>"></span>
+      <script defer src="<c:url value='/look/jsp/js/homepage-layout-admin-navigation.js?v=7'/>"></script>
     </c:if>
     <c:if test="${not empty extraJavascript}">
       <script type="text/javascript" src="${extraJavascript}"></script>

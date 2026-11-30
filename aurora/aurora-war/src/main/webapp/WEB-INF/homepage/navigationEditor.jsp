@@ -23,6 +23,8 @@
  --%>
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <c:url value="/look/jsp/Main.jsp" var="homeUrl"/>
 <c:url value="/AuroraHomepageContent" var="manageUrl">
@@ -33,46 +35,49 @@
 </c:url>
 <view:sp-page>
   <view:sp-head-part>
-    <title>Configurer la navigation</title>
+    <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
+    <title><fmt:message key="look.home.ui.navigationEditor.configurer.la.navigation"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-checkbox-options-v1"/>
-    <view:script src="/look/jsp/js/homepage-news.js?version=15592-navigation-headings-v1"/>
+    <view:script src="/look/jsp/js/homepage-news.js?v=15592-labels"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
+    <c:set var="homepageMessageGroups" value="news"/>
+    <%@ include file="clientMessages.jspf" %>
     <view:window><view:frame>
       <main class="homepage-content-editor">
-        <h1>Configurer la navigation</h1>
+        <h1><fmt:message key="look.home.ui.navigationEditor.configurer.la.navigation"/></h1>
         <p id="news-context" class="homepage-introduction"></p>
         <form id="news-form" data-widget-type="navigation">
           <view:board>
             <fieldset class="homepage-settings">
-              <legend>Contenu et affichage</legend>
+              <legend><fmt:message key="look.home.ui.common.contentAndDisplay"/></legend>
               <div class="homepage-field">
-                <label for="news-title">Titre</label>
+                <label for="news-title"><fmt:message key="look.home.ui.common.title"/></label>
                 <input id="news-title" type="text" maxlength="200">
               </div>
               <div class="homepage-placement-fields">
                 <div class="homepage-field">
-                  <label for="news-zone">Colonne</label>
+                  <label for="news-zone"><fmt:message key="look.home.ui.common.column"/></label>
                   <select id="news-zone"><%@ include file="layout-zone-options.jspf" %></select>
                 </div>
                 <div class="homepage-field">
-                  <label for="news-order">Ordre</label>
+                  <label for="news-order"><fmt:message key="look.home.ui.common.order"/></label>
                   <input id="news-order" type="number" min="0" max="10000" required>
                 </div>
               </div>
-              <p>Donnez accès aux applications et aux sous-espaces de cet espace. Chaque lecteur voit uniquement les éléments auxquels il a accès.</p>
+              <p><fmt:message key="look.home.ui.navigationEditor.donnez.acces.aux.applications.et.aux.sous.espaces"/></p>
               <div class="homepage-checkbox-options">
-                <label><input id="news-apps" type="checkbox"> Afficher les applications</label>
-                <label><input id="news-subspaces" type="checkbox"> Afficher les sous-espaces</label>
-                <label><input id="news-apps-heading" type="checkbox"> Afficher le titre « Applications »</label>
-                <label><input id="news-subspaces-heading" type="checkbox"> Afficher le titre « Sous-espaces »</label>
-                <label><input id="news-enabled" type="checkbox"> Afficher ce bloc</label>
+                <label><input id="news-apps" type="checkbox"> <fmt:message key="look.home.ui.navigationEditor.afficher.les.applications"/></label>
+                <label><input id="news-subspaces" type="checkbox"> <fmt:message key="look.home.ui.navigationEditor.afficher.les.sous.espaces"/></label>
+                <label><input id="news-apps-heading" type="checkbox"> <fmt:message key="look.home.ui.navigationEditor.afficher.le.titre.applications"/></label>
+                <label><input id="news-subspaces-heading" type="checkbox"> <fmt:message key="look.home.ui.navigationEditor.afficher.le.titre.sous.espaces"/></label>
+                <label><input id="news-enabled" type="checkbox"> <fmt:message key="look.home.ui.common.showWidget"/></label>
               </div>
             </fieldset>
           </view:board>
           <div class="homepage-actions">
-            <button class="sp_button" id="news-save" type="submit" disabled>Enregistrer</button>
-            <a class="simple-button" href="<c:out value='${manageUrl}'/>">Retour</a>
+            <button class="sp_button" id="news-save" type="submit" disabled><fmt:message key="look.home.ui.common.save"/></button>
+            <a class="simple-button" href="<c:out value='${manageUrl}'/>"><fmt:message key="look.home.ui.common.back"/></a>
           </div>
           <p id="news-status" role="status" aria-live="polite"></p>
         </form>

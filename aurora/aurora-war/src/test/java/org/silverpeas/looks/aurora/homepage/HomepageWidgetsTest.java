@@ -39,6 +39,25 @@ class HomepageWidgetsTest {
   private final HomepagePage page = new HomepagePage("skins", "waves");
 
   @Test
+  void localizesNewWidgetTitlesAndPreservesSavedTitles() throws Exception {
+    var store = new HomepageContentStore(root);
+    var widget = HomepageWidgets.mediaWidget(store, page, "medias-test", "en");
+    assertEquals("Latest gallery media", widget.getTitle());
+    assertEquals("Welcome to",
+        HomepageWidgets.communityWidget(store, page, "users-test", "en", helper(), "users")
+            .getTitle());
+    var space = new HomepagePage("spaces", "WA1");
+    assertEquals("New space users",
+        HomepageWidgets.communityWidget(store, space, "users-test", "en", helper(), "users")
+            .getTitle());
+
+    store.saveMediaWidget(page, widget.id(), "en", "Custom title", widget.content().layout(),
+        widget.mediaConfiguration(), "");
+    assertEquals("Custom title", HomepageWidgets.mediaWidget(store, page, widget.id(), "fr")
+        .getTitle());
+  }
+
+  @Test
   void changingOnlyMediaDisplayInvalidatesPreviousRevision() throws Exception {
     var store = new HomepageContentStore(root);
     var layout = new HomepageContentStore.Layout("main", 0, true);

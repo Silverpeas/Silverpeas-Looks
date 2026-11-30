@@ -135,6 +135,12 @@
         <filtering>true</filtering>
         <includes><include>maven.properties</include></includes>
       </testResource>
+      <testResource>
+        <directory>../aurora-configuration/src/main/config/properties</directory>
+        <includes>
+          <include>org/silverpeas/looks/aurora/multilang/lookBundle*.properties</include>
+        </includes>
+      </testResource>
     </testResources>
     <plugins>
       <plugin>

@@ -44,7 +44,7 @@
   <view:sp-body-part cssClass="homepage-search-document">
     <c:choose>
       <c:when test="${advanced and empty searchForm}">
-        <p>Le formulaire de recherche configuré est indisponible.</p>
+        <p><fmt:message key="look.home.ui.searchWidget.le.formulaire.de.recherche.configure.est.indisponible"/></p>
       </c:when>
       <c:otherwise>
         <form id="homepage-search-form" name="TemplateSearch" method="${advanced ? 'post' : 'get'}"
@@ -52,7 +52,7 @@
             data-mode="${searchWidget.searchConfiguration.mode}"
             data-space-id="<c:out value='${searchSpaceId}'/>"
             data-labels-inside="${searchWidget.searchConfiguration.labelsInside}">
-          <label for="query" class="accessibility">Recherche</label>
+          <label for="query" class="accessibility"><fmt:message key="look.home.ui.searchWidget.recherche"/></label>
           <input type="text" id="query" name="${advanced ? 'TitleNotInXMLForm' : 'query'}"
               autocomplete="off" placeholder="<c:out value='${labelSearchInput}'/>"/>
           <input type="hidden" name="mode" value="clear"/>
