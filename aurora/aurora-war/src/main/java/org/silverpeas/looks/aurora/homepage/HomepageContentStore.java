@@ -23,6 +23,8 @@
  */
 package org.silverpeas.looks.aurora.homepage;
 
+import org.silverpeas.kernel.bundle.ResourceLocator;
+
 import java.io.IOException;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -40,10 +42,16 @@ import java.util.stream.Collectors;
 
 /** File storage outside the deployed application. One instance serializes writes in one JVM. */
 public class HomepageContentStore {
-  static final int MAX_CSS_LENGTH = 24_000;
+  private static final String SETTINGS = "org.silverpeas.looks.aurora.settings.homepage";
+  private static final int DEFAULT_CSS_LIMIT = 24_000;
+  private static final int DEFAULT_TEMPLATE_NAME_LIMIT = 100;
+  private static final int DEFAULT_CONTENT_MAX_WIDTH = 1312;
   private static final String APPEARANCE_CSS = "appearance.css";
   private static HomepageContentStore installationStore;
   private final Path root;
+  private final int contentMaxWidth;
+  private final int cssLimit;
+  private final int templateNameLimit;
 
   public static synchronized HomepageContentStore forInstallation() {
     if (installationStore == null) {
@@ -51,13 +59,36 @@ public class HomepageContentStore {
       if (dataHome == null || dataHome.isBlank()) {
         throw new IllegalStateException("SILVERPEAS_DATA_HOME must be configured");
       }
-      installationStore = new HomepageContentStore(Path.of(dataHome, "homepages"));
+      var settings = ResourceLocator.getSettingBundle(SETTINGS);
+      installationStore = new HomepageContentStore(Path.of(dataHome, "homepages"),
+          settings.getInteger("content.maxWidth.default", DEFAULT_CONTENT_MAX_WIDTH),
+          settings.getInteger("appearance.css.maxLength", DEFAULT_CSS_LIMIT),
+          settings.getInteger("template.name.maxLength", DEFAULT_TEMPLATE_NAME_LIMIT));
     }
     return installationStore;
   }
 
   public HomepageContentStore(Path root) {
+    this(root, DEFAULT_CONTENT_MAX_WIDTH, DEFAULT_CSS_LIMIT, DEFAULT_TEMPLATE_NAME_LIMIT);
+  }
+
+  HomepageContentStore(Path root, int contentMaxWidth, int cssLimit, int templateNameLimit) {
     this.root = root.toAbsolutePath().normalize();
+    this.contentMaxWidth = positiveOrDefault(contentMaxWidth, DEFAULT_CONTENT_MAX_WIDTH);
+    this.cssLimit = positiveOrDefault(cssLimit, DEFAULT_CSS_LIMIT);
+    this.templateNameLimit = positiveOrDefault(templateNameLimit, DEFAULT_TEMPLATE_NAME_LIMIT);
+  }
+
+  private static int positiveOrDefault(int value, int fallback) {
+    return value > 0 ? value : fallback;
+  }
+
+  int cssLimit() {
+    return cssLimit;
+  }
+
+  int templateNameLimit() {
+    return templateNameLimit;
   }
 
   public record Layout(String zone, int order, boolean enabled) {
@@ -113,7 +144,7 @@ public class HomepageContentStore {
   }
 
   private void validateCss(String css) {
-    if (css == null || css.length() > MAX_CSS_LENGTH || css.indexOf(0) >= 0) {
+    if (css == null || css.length() > cssLimit || css.indexOf(0) >= 0) {
       throw new IllegalArgumentException("Invalid homepage CSS");
     }
   }
@@ -358,13 +389,12 @@ public class HomepageContentStore {
   private static final String CONTENT_WIDTH = "appearance.contentWidth";
 
   private static final String CONTENT_MAX_WIDTH = "appearance.contentMaxWidth";
-  private static final int DEFAULT_CONTENT_MAX_WIDTH = 1312;
 
   public synchronized int readContentMaxWidth(HomepagePage page) throws IOException {
     try {
       return parseContentMaxWidth(properties(page).getProperty(CONTENT_MAX_WIDTH));
     } catch (IllegalArgumentException e) {
-      return DEFAULT_CONTENT_MAX_WIDTH;
+      return contentMaxWidth;
     }
   }
 
@@ -475,7 +505,7 @@ public class HomepageContentStore {
   }
 
   private String validatedTemplateName(String name) {
-    if (name == null || name.isBlank() || name.strip().length() > 100) {
+    if (name == null || name.isBlank() || name.strip().length() > templateNameLimit) {
       throw new IllegalArgumentException("Invalid homepage template name");
     }
     return name.strip();

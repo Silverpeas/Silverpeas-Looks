@@ -23,21 +23,28 @@
  --%>
 <%@ page contentType="text/html; charset=UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
+<fmt:message var="auroraLabel1" key="look.home.ui.layoutLibrary.espacements.de.la.disposition"/>
+<fmt:message var="auroraLabel2" key="look.home.ui.layoutLibrary.ajouter.une.ligne"/>
 <view:sp-page>
 <view:sp-head-part>
-  <title>Dispositions des pages d’accueil</title>
+    <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
+  <title><fmt:message key="look.home.ui.layoutLibrary.dispositions.des.pages.daccueil"/></title>
   <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout.css?version=15592-spacing-v2'/>">
   <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout-library.css?v=6'/>">
-  <view:script src="/look/jsp/js/homepage-layout-library.js?v=5"/>
+  <view:script src="/look/jsp/js/homepage-layout-library.js?v=15592-labels"/>
 </view:sp-head-part>
 <view:sp-body-part>
+    <c:set var="homepageMessageGroups" value="layout-library"/>
+    <%@ include file="clientMessages.jspf" %>
 <main class="layout-library">
-  <h1>Dispositions des pages d’accueil</h1>
+  <h1><fmt:message key="look.home.ui.layoutLibrary.dispositions.des.pages.daccueil"/></h1>
   <div class="layout-library-columns">
     <section class="layout-library-panel" aria-labelledby="layout-library-list">
-      <h2 id="layout-library-list">Bibliothèque</h2>
-      <button type="button" data-new>Nouvelle disposition</button>
+      <h2 id="layout-library-list"><fmt:message key="look.home.ui.common.library"/></h2>
+      <button type="button" data-new><fmt:message key="look.home.ui.layoutLibrary.nouvelle.disposition"/></button>
       <ul class="layout-library-list">
         <c:forEach items="${layoutLibrary}" var="entry">
           <li>
@@ -52,42 +59,42 @@
       </ul>
     </section>
     <section class="layout-library-panel" aria-labelledby="layout-library-editor">
-      <h2 id="layout-library-editor">Éditeur de disposition</h2>
+      <h2 id="layout-library-editor"><fmt:message key="look.home.ui.layoutLibrary.editeur.de.disposition"/></h2>
       <form action="<c:url value='/AuroraHomepageContent?action=layoutLibrary'/>"
             method="post" data-csrf="${homepageCsrf}">
-        <label>Nom <input name="name" required maxlength="120"></label>
-        <label>Description <textarea name="description" maxlength="1000" rows="2"></textarea></label>
+        <label><fmt:message key="look.home.ui.common.name"/> <input name="name" required maxlength="120"></label>
+        <label><fmt:message key="look.home.ui.layoutLibrary.description"/> <textarea name="description" maxlength="1000" rows="2"></textarea></label>
         <fieldset class="layout-library-preview">
-          <legend>Structure de la page</legend>
-          <div class="layout-library-controls" role="group" aria-label="Espacements de la disposition">
-            <label>Entre les lignes
+          <legend><fmt:message key="look.home.ui.layoutLibrary.structure.de.la.page"/></legend>
+          <div class="layout-library-controls" role="group" aria-label="<c:out value='${auroraLabel1}'/>">
+            <label><fmt:message key="look.home.ui.layoutLibrary.entre.les.lignes"/>
               <select name="rowGap">
-                <option value="DEFAULT">Par défaut</option>
-                <option value="TIGHT">Serré</option>
-                <option value="COMFORTABLE">Confortable</option>
-                <option value="WIDE">Large</option>
+                <option value="DEFAULT"><fmt:message key="look.home.ui.layoutLibrary.par.defaut"/></option>
+                <option value="TIGHT"><fmt:message key="look.home.ui.layoutLibrary.serre"/></option>
+                <option value="COMFORTABLE"><fmt:message key="look.home.ui.layoutLibrary.confortable"/></option>
+                <option value="WIDE"><fmt:message key="look.home.ui.layoutLibrary.large"/></option>
               </select>
             </label>
-            <label>Entre les colonnes
+            <label><fmt:message key="look.home.ui.layoutLibrary.entre.les.colonnes"/>
               <select name="columnGap">
-                <option value="DEFAULT">Par défaut</option>
-                <option value="TIGHT">Serré</option>
-                <option value="COMFORTABLE">Confortable</option>
-                <option value="WIDE">Large</option>
+                <option value="DEFAULT"><fmt:message key="look.home.ui.layoutLibrary.par.defaut"/></option>
+                <option value="TIGHT"><fmt:message key="look.home.ui.layoutLibrary.serre"/></option>
+                <option value="COMFORTABLE"><fmt:message key="look.home.ui.layoutLibrary.confortable"/></option>
+                <option value="WIDE"><fmt:message key="look.home.ui.layoutLibrary.large"/></option>
               </select>
             </label>
           </div>
           <div data-rows></div>
-          <div class="layout-library-controls" role="group" aria-label="Ajouter une ligne">
-            <button type="button" data-add="1">+ 1 colonne</button>
-            <button type="button" data-add="2">+ 2 colonnes</button>
-            <button type="button" data-add="3">+ 3 colonnes</button>
+          <div class="layout-library-controls" role="group" aria-label="<c:out value='${auroraLabel2}'/>">
+            <button type="button" data-add="1"><fmt:message key="look.home.ui.layoutLibrary.1.colonne"/></button>
+            <button type="button" data-add="2"><fmt:message key="look.home.ui.layoutLibrary.2.colonnes"/></button>
+            <button type="button" data-add="3"><fmt:message key="look.home.ui.layoutLibrary.3.colonnes"/></button>
           </div>
         </fieldset>
         <div class="layout-library-controls">
-          <button type="submit" data-save>Enregistrer</button>
-          <button type="button" data-delete hidden>Supprimer</button>
-          <button type="button" data-copy>Dupliquer</button>
+          <button type="submit" data-save><fmt:message key="look.home.ui.common.save"/></button>
+          <button type="button" data-delete hidden><fmt:message key="look.home.ui.common.delete"/></button>
+          <button type="button" data-copy><fmt:message key="look.home.ui.layoutLibrary.dupliquer"/></button>
         </div>
         <p role="status" aria-live="polite"></p>
       </form>

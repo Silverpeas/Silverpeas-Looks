@@ -47,15 +47,15 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
     xhr.onload = () => {
       if (xhr.status !== 200) {
-        reject(new Error(xhr.status === 409 ? 'Ce bloc a été modifié ailleurs. Rechargez la page.'
-          : `Opération impossible (${xhr.status}).`));
+        reject(new Error(xhr.status === 409 ? window.auroraHomepageMessage("image.ce-bloc-a-ete-modifie-ailleurs-rechargez")
+          : window.auroraHomepageMessage("image.operation-impossible-0", xhr.status)));
         return;
       }
       try { resolve(JSON.parse(xhr.responseText)); }
-      catch (error) { reject(new Error('Réponse invalide. Vérifiez votre session.')); }
+      catch (error) { reject(new Error(window.auroraHomepageMessage("image.reponse-invalide-verifiez-votre-session"))); }
     };
-    xhr.onerror = () => reject(new Error('Impossible de joindre le serveur.'));
-    xhr.ontimeout = () => reject(new Error('Le serveur ne répond pas.'));
+    xhr.onerror = () => reject(new Error(window.auroraHomepageMessage("image.impossible-de-joindre-le-serveur")));
+    xhr.ontimeout = () => reject(new Error(window.auroraHomepageMessage("image.le-serveur-ne-repond-pas")));
     xhr.timeout = 60000;
     xhr.send(body instanceof URLSearchParams ? body.toString() : body || null);
   });
@@ -71,7 +71,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   let csrf;
   let ready = false;
   let busy = false;
-  document.getElementById('news-context').textContent = 'Choisissez une image et son emplacement.';
+  document.getElementById('news-context').textContent = window.auroraHomepageMessage("image.choisissez-une-image-et-son-emplacement");
   try {
     const data = await request('loadImage');
     Object.keys(fields).forEach(key => {
@@ -93,17 +93,17 @@ window.addEventListener('DOMContentLoaded', async () => {
     file.disabled = true;
     try {
       const image = file.files[0];
-      if (image.size > 5242880) { throw new Error('L’image ne doit pas dépasser 5 Mo.'); }
+      if (image.size > 5242880) { throw new Error(window.auroraHomepageMessage("image.uploadTooLarge")); }
       const body = new FormData();
       body.append('image', image);
-      status.textContent = 'Import de l’image…';
+      status.textContent = window.auroraHomepageMessage("image.import-de-limage");
       const data = await request('upload', body, csrf);
       const uploaded = new URL(data.url, window.location.href);
       const name = uploaded.searchParams.get('name');
-      if (!/^[a-f0-9-]{36}\.png$/.test(name || '')) { throw new Error('Réponse invalide.'); }
+      if (!/^[a-f0-9-]{36}\.png$/.test(name || '')) { throw new Error(window.auroraHomepageMessage("image.invalidResponse")); }
       control('image').value = name;
       refreshPreview();
-      status.textContent = 'Image importée. Enregistrez pour l’afficher sur la page.';
+      status.textContent = window.auroraHomepageMessage("image.image-importee-enregistrez-pour-lafficher-sur-la");
     } catch (error) { status.textContent = error.message; }
     finally {
       busy = false;

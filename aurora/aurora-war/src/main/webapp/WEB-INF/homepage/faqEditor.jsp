@@ -23,6 +23,9 @@
  --%>
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
+<fmt:message var="auroraLabel1" key="look.home.ui.faqEditor.questionreply12"/>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <c:url value="/look/jsp/Main.jsp" var="homeUrl"/>
 <c:url value="/AuroraHomepageContent" var="manageUrl">
@@ -33,52 +36,55 @@
 </c:url>
 <view:sp-page>
   <view:sp-head-part>
-    <title>Configurer la FAQ</title>
+    <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
+    <title><fmt:message key="look.home.ui.faqEditor.configurer.la.faq"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
-    <view:script src="/look/jsp/js/homepage-news.js?version=15592-layout-v6"/>
+    <view:script src="/look/jsp/js/homepage-news.js?v=15592-labels"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
+    <c:set var="homepageMessageGroups" value="news"/>
+    <%@ include file="clientMessages.jspf" %>
     <view:window><view:frame>
       <main class="homepage-content-editor">
-        <h1>Configurer la FAQ</h1>
+        <h1><fmt:message key="look.home.ui.faqEditor.configurer.la.faq"/></h1>
         <p id="news-context" class="homepage-introduction"></p>
         <form id="news-form" data-widget-type="faq">
           <view:board>
             <fieldset class="homepage-settings">
-              <legend>Contenu et affichage</legend>
+              <legend><fmt:message key="look.home.ui.common.contentAndDisplay"/></legend>
               <div class="homepage-field">
-                <label for="news-title">Titre</label>
+                <label for="news-title"><fmt:message key="look.home.ui.common.title"/></label>
                 <input id="news-title" type="text" maxlength="200">
               </div>
               <div class="homepage-placement-fields">
                 <div class="homepage-field">
-                  <label for="news-zone">Colonne</label>
+                  <label for="news-zone"><fmt:message key="look.home.ui.common.column"/></label>
                   <select id="news-zone"><%@ include file="layout-zone-options.jspf" %></select>
                 </div>
                 <div class="homepage-field">
-                  <label for="news-order">Ordre</label>
+                  <label for="news-order"><fmt:message key="look.home.ui.common.order"/></label>
                   <input id="news-order" type="number" min="0" max="10000" required>
                 </div>
               </div>
               <div class="homepage-field">
-                <label for="news-source">Application Questions/Réponses source</label>
-                <input id="news-source" type="text" maxlength="200" placeholder="questionReply12" pattern="questionReply[0-9]+">
-                <p>Indiquez l’identifiant de l’application. Vide : aucune question.</p>
+                <label for="news-source"><fmt:message key="look.home.ui.faqEditor.application.questions.reponses.source"/></label>
+                <input id="news-source" type="text" maxlength="200" placeholder="<c:out value='${auroraLabel1}'/>" pattern="questionReply[0-9]+">
+                <p><fmt:message key="look.home.ui.faqEditor.indiquez.lidentifiant.de.lapplication.vide.aucune.question"/></p>
               </div>
               <div class="homepage-field">
-                <label for="news-size">Nombre de questions</label>
+                <label for="news-size"><fmt:message key="look.home.ui.faqEditor.nombre.de.questions"/></label>
                 <input id="news-size" type="number" min="1" max="100" required>
               </div>
               <div class="homepage-field">
-                <label for="news-selection">Sélection des questions</label>
-                <select id="news-selection"><option value="random">Aléatoire</option><option value="first">Premières questions de l’application</option></select>
+                <label for="news-selection"><fmt:message key="look.home.ui.faqEditor.selection.des.questions"/></label>
+                <select id="news-selection"><option value="random"><fmt:message key="look.home.ui.faqEditor.aleatoire"/></option><option value="first"><fmt:message key="look.home.ui.faqEditor.premieres.questions.de.lapplication"/></option></select>
               </div>
-              <label><input id="news-enabled" type="checkbox"> Afficher ce bloc</label>
+              <label><input id="news-enabled" type="checkbox"> <fmt:message key="look.home.ui.common.showWidget"/></label>
             </fieldset>
           </view:board>
           <div class="homepage-actions">
-            <button class="sp_button" id="news-save" type="submit" disabled>Enregistrer</button>
-            <a class="simple-button" href="<c:out value='${manageUrl}'/>">Retour</a>
+            <button class="sp_button" id="news-save" type="submit" disabled><fmt:message key="look.home.ui.common.save"/></button>
+            <a class="simple-button" href="<c:out value='${manageUrl}'/>"><fmt:message key="look.home.ui.common.back"/></a>
           </div>
           <p id="news-status" role="status" aria-live="polite"></p>
         </form>

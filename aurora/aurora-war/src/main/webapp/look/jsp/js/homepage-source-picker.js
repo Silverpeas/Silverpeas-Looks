@@ -45,7 +45,7 @@ window.AuroraHomepageSources = {
           const remove = document.createElement('button');
           remove.type = 'button';
           remove.textContent = '×';
-          remove.setAttribute('aria-label', 'Retirer ' + label.textContent);
+          remove.setAttribute('aria-label', window.auroraHomepageMessage("source-picker.retirer") + label.textContent);
           remove.addEventListener('click', () => {
             selected = selected.filter(candidate => candidate !== id);
             render();
@@ -66,12 +66,12 @@ window.AuroraHomepageSources = {
         sources = (await request('sources', null, null, {sourceType: picker.dataset.sourceType})).sources;
         sources.sort((a, b) => a.label.localeCompare(b.label, 'fr'));
         render();
-        if (!sources.length) { status.textContent = 'Aucune source accessible.'; }
+        if (!sources.length) { status.textContent = window.auroraHomepageMessage("source-picker.aucune-source-accessible"); }
       } catch (error) { status.textContent = error.message; }
       const choose = () => {
         const source = sources.find(item => item.label + ' (' + item.id + ')' === search.value);
         if (!source) {
-          search.setCustomValidity(search.value ? 'Sélectionnez une source dans la liste.' : '');
+          search.setCustomValidity(search.value ? window.auroraHomepageMessage("source-picker.selectionnez-une-source-dans-la-liste") : '');
           return;
         }
         selected = multiple ? [...new Set([...selected, source.id])] : [source.id];

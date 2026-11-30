@@ -23,12 +23,14 @@
  --%>
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
 <view:sp-page>
   <view:sp-head-part>
-    <title>Aperçu du gabarit</title>
+    <title><fmt:message key="look.home.template.preview.title"/></title>
     <view:link href="/look/jsp/css/homepage-layout-library.css?v=4"/>
     <view:link href="/look/jsp/css/homepage-template-preview.css"/>
-    <view:script src="/look/jsp/js/homepage-template-library.js?v=1"/>
+    <view:script src="/look/jsp/js/homepage-template-library.js?v=2"/>
   </view:sp-head-part>
   <view:sp-body-part>
     <main class="layout-library">

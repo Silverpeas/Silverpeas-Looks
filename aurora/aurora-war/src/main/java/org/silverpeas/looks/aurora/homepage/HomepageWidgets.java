@@ -23,6 +23,7 @@
  */
 package org.silverpeas.looks.aurora.homepage;
 
+import org.silverpeas.kernel.bundle.ResourceLocator;
 import org.silverpeas.looks.aurora.LookAuroraHelper;
 import org.silverpeas.core.contribution.publication.model.PublicationDetail;
 import org.silverpeas.looks.aurora.NewsList;
@@ -37,6 +38,12 @@ import java.util.Map;
 public final class HomepageWidgets {
   private HomepageWidgets() { }
 
+  private static String defaultTitle(String type, String language) {
+    return ResourceLocator.getLocalizationBundle(
+        "org.silverpeas.looks.aurora.multilang.lookBundle", language)
+        .getString("look.home.widget.defaultTitle." + type);
+  }
+
   public static HomepageContentStore.Widget mediaWidget(HomepageContentStore store,
       HomepagePage page, String id, String language) throws IOException {
     var saved = store.readWidget(page, id, language);
@@ -45,7 +52,7 @@ public final class HomepageWidgets {
       return saved;
     }
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content("Derniers médias des galeries", "", "",
+        new HomepageContentStore.Content(defaultTitle("medias", language), "", "",
             new HomepageContentStore.Layout("main", 50, true)), "medias", null, 0,
         null, null, null, null, null, null, null, null, null, null, null,
         new HomepageContentStore.MediaConfiguration("spaces", "spaces".equals(page.kind()) ? page.owner() : "", 6));
@@ -69,7 +76,7 @@ public final class HomepageWidgets {
       return saved;
     }
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content("Image", "", "",
+        new HomepageContentStore.Content(defaultTitle("image", language), "", "",
             new HomepageContentStore.Layout("main", 10, true)),
         "image", null, 0, null, null, null, null, null, null, null, null, null, null,
         new HomepageContentStore.ImageConfiguration("", "", "", "_self"));
@@ -88,7 +95,7 @@ public final class HomepageWidgets {
       return saved;
     }
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content("Responsables de l’espace", "", "",
+        new HomepageContentStore.Content(defaultTitle("spaceAdmins", language), "", "",
             new HomepageContentStore.Layout("right", 10, true)), "spaceAdmins", null, 0);
   }
 
@@ -114,7 +121,7 @@ public final class HomepageWidgets {
       return saved;
     }
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content("Navigation", "", "",
+        new HomepageContentStore.Content(defaultTitle("navigation", language), "", "",
             new HomepageContentStore.Layout("main", 10, true)),
         "navigation", null, 0, null, null, null, null, null, null, null, null, null,
         new HomepageContentStore.NavigationConfiguration(true, true));
@@ -169,7 +176,7 @@ public final class HomepageWidgets {
       return saved;
     }
     var news = new HomepageContentStore.NewsConfiguration("*", 10, false, "CAROUSEL", true, "");
-    var content = new HomepageContentStore.Content("Actualités", "", "",
+    var content = new HomepageContentStore.Content(defaultTitle("news", language), "", "",
         new HomepageContentStore.Layout("main", 10, true));
     return new HomepageContentStore.Widget(id, content, "news", news, 0);
   }
@@ -186,7 +193,7 @@ public final class HomepageWidgets {
     var configuration = new HomepageContentStore.PublicationsConfiguration(
         "spaces".equals(page.kind()) ? page.owner() : "", 3, true);
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content("Dernières publications", "", "",
+        new HomepageContentStore.Content(defaultTitle("publications", language), "", "",
             new HomepageContentStore.Layout("main", 40, true)),
         "publications", null, 0, configuration);
   }
@@ -251,7 +258,7 @@ public final class HomepageWidgets {
       return saved;
     }
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content("Éphémérides", "", "",
+        new HomepageContentStore.Content(defaultTitle("ephemeris", language), "", "",
             new HomepageContentStore.Layout("right", 0, true)), "ephemeris", null, 0);
   }
 
@@ -270,7 +277,7 @@ public final class HomepageWidgets {
     }
     boolean events = "events".equals(type);
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content(events ? "Prochains événements" : "Flux RSS", "", "",
+        new HomepageContentStore.Content(defaultTitle(type, language), "", "",
             new HomepageContentStore.Layout(events ? "right" : "main", events ? 10 : 50, true)),
         type, null, 0, null, events ? new HomepageContentStore.EventsConfiguration("", 2, true, false, true, true) : null,
         events ? null : new HomepageContentStore.RssConfiguration("", "aggregate"));
@@ -290,9 +297,10 @@ public final class HomepageWidgets {
       return saved;
     }
     boolean faq = "faq".equals(type);
+    String titleType = "users".equals(type) && "spaces".equals(page.kind()) ? "spaceUsers" : type;
     var users = faq ? null : new HomepageContentStore.UsersConfiguration("", 5, true, "title phone fonction");
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content(faq ? "FAQ" : "selectedUsers".equals(type) ? "Utilisateurs sélectionnés" : ("spaces".equals(page.kind()) ? "Nouveaux utilisateurs de l’espace" : "Bienvenue à"), "", "",
+        new HomepageContentStore.Content(defaultTitle(titleType, language), "", "",
             new HomepageContentStore.Layout(faq ? "right" : "main", faq ? 20 : 60,
                 faq || users.size() > 0)),
         type, null, 0, null, null, null,
@@ -341,7 +349,7 @@ public final class HomepageWidgets {
       return saved;
     }
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content("Météo", "", "",
+        new HomepageContentStore.Content(defaultTitle("weather", language), "", "",
             new HomepageContentStore.Layout("right", 5, true)),
         "weather", null, 0);
   }
@@ -357,7 +365,7 @@ public final class HomepageWidgets {
     }
     var configuration = new HomepageContentStore.BookmarksConfiguration(true, "");
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content("Favoris personnels", "", "",
+        new HomepageContentStore.Content(defaultTitle("bookmarks", language), "", "",
             new HomepageContentStore.Layout("right", 40, true)),
         "bookmarks", null, 0, null, null, null, null, null, null, null, null, configuration);
   }
@@ -373,7 +381,7 @@ public final class HomepageWidgets {
     }
     var configuration = new HomepageContentStore.SearchConfiguration("taxonomy", "", false, false, false);
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content("Recherche", "", "",
+        new HomepageContentStore.Content(defaultTitle("search", language), "", "",
             new HomepageContentStore.Layout("right", 30, true)),
         "search", null, 0, null, null, null, null, null, null, null, configuration);
   }
@@ -389,7 +397,7 @@ public final class HomepageWidgets {
     }
     var entries = List.<HomepageContentStore.HomeShortcut>of();
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content("Raccourcis", "", "",
+        new HomepageContentStore.Content(defaultTitle("shortcuts", language), "", "",
             new HomepageContentStore.Layout("main", 0, true)),
         "shortcuts", null, 0, null, null, null, null, null, null,
         new HomepageContentStore.ShortcutsConfiguration(entries));
@@ -405,7 +413,7 @@ public final class HomepageWidgets {
       return saved;
     }
     return new HomepageContentStore.Widget(id,
-        new HomepageContentStore.Content("Actualités des abonnements", "", "",
+        new HomepageContentStore.Content(defaultTitle("subscriptions", language), "", "",
             new HomepageContentStore.Layout("main", 70, true)),
         "subscriptions", null, 0, null, null, null, null, null,
         new HomepageContentStore.SubscriptionsConfiguration(4, true));

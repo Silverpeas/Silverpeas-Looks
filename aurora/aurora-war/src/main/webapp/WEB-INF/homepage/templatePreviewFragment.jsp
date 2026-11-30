@@ -22,4 +22,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  --%>
 <%@ page contentType="text/html;charset=UTF-8" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
 <%@ include file="templatePreview.jspf" %>

@@ -24,6 +24,9 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
+<fmt:message var="auroraLabel1" key="look.home.ui.appearance.apercu.de.la.page.daccueil"/>
 <c:url value="/AuroraHomepageContent" var="appearanceUrl">
   <c:param name="action" value="appearance"/>
   <c:param name="kind" value="${homepageKind}"/>
@@ -42,19 +45,22 @@
     </c:url>
   </c:otherwise>
 </c:choose>
-<c:url value="/look/jsp/js/homepage-appearance.min.js?v=7" var="editorScript"/>
+<c:url value="/look/jsp/js/homepage-appearance.min.js?v=15592-labels" var="editorScript"/>
 <view:sp-page>
   <view:sp-head-part>
+    <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <view:link href="/look/jsp/css/homepage-appearance.css?v=4"/>
     <script defer src="<c:out value='${editorScript}'/>"></script>
   </view:sp-head-part>
   <view:sp-body-part>
+    <c:set var="homepageMessageGroups" value="appearance"/>
+    <%@ include file="clientMessages.jspf" %>
     <main class="homepage-appearance">
       <header>
-        <h1>Apparence de la page d’accueil</h1>
+        <h1><fmt:message key="look.home.ui.appearance.apparence.de.la.page.daccueil"/></h1>
         <div class="homepage-appearance-preview-tools">
-          <button class="simple-button" type="button" data-open-preview>Ouvrir l’aperçu dans un nouvel onglet</button>
-          <a class="simple-button" href="<c:out value='${previewUrl}'/>">Retour à la page d’accueil</a>
+          <button class="simple-button" type="button" data-open-preview><fmt:message key="look.home.ui.appearance.ouvrir.lapercu.dans.un.nouvel.onglet"/></button>
+          <a class="simple-button" href="<c:out value='${previewUrl}'/>"><fmt:message key="look.home.template.save.return"/></a>
         </div>
       </header>
       <div class="homepage-appearance-workspace">
@@ -68,47 +74,47 @@
               <c:param name="format" value="css"/>
             </c:url>
             <div class="homepage-appearance-actions" data-library-css-url="<c:out value='${libraryCssUrl}'/>">
-              <label for="homepage-appearance-choice">Apparence de la bibliothèque</label>
+              <label for="homepage-appearance-choice"><fmt:message key="look.home.ui.appearance.apparence.de.la.bibliotheque"/></label>
               <select id="homepage-appearance-choice">
-                <option value="">Choisir une apparence</option>
+                <option value=""><fmt:message key="look.home.ui.appearance.choisir.une.apparence"/></option>
                 <c:forEach items="${appearances}" var="appearance">
                   <option value="<c:out value='${appearance.id}'/>"><c:out value="${appearance.name}"/></option>
                 </c:forEach>
               </select>
-              <button class="simple-button" type="button" data-load-appearance disabled>Charger dans l’aperçu</button>
+              <button class="simple-button" type="button" data-load-appearance disabled><fmt:message key="look.home.ui.appearance.charger.dans.lapercu"/></button>
             </div>
-            <button class="homepage-appearance-apply" type="submit" disabled>Appliquer à la page</button>
+            <button class="homepage-appearance-apply" type="submit" disabled><fmt:message key="look.home.ui.appearance.appliquer.a.la.page"/></button>
           </div>
           <div class="homepage-appearance-actions">
-            <label for="homepage-appearance-name">Nom de la nouvelle apparence</label>
+            <label for="homepage-appearance-name"><fmt:message key="look.home.ui.appearance.nom.de.la.nouvelle.apparence"/></label>
             <input id="homepage-appearance-name" type="text" maxlength="100">
-            <button class="simple-button" type="submit" data-save-library disabled>Créer dans la bibliothèque</button>
+            <button class="simple-button" type="submit" data-save-library disabled><fmt:message key="look.home.ui.appearance.creer.dans.la.bibliotheque"/></button>
           </div>
           <div data-library-edit hidden>
             <div class="homepage-appearance-actions">
               <span data-library-edit-name></span>
-              <button class="simple-button" type="submit" data-update-library disabled>Enregistrer les modifications</button>
+              <button class="simple-button" type="submit" data-update-library disabled><fmt:message key="look.home.ui.appearance.enregistrer.les.modifications"/></button>
             </div>
           </div>
           <p role="status" data-css-status></p>
-          <label id="homepage-css-label" for="homepage-css">Feuille de style CSS</label>
-          <p id="homepage-css-help">Utilisez <code>${homepageKind == 'spaces' ? '.spaceHome' : 'body.main-home-page'}</code> pour la page, <code>.homepage-layout-zone</code>
-            pour les zones et <code>.secteur-container</code> pour les blocs. Pour les ressources, utilisez des URL absolues.</p>
+          <label id="homepage-css-label" for="homepage-css"><fmt:message key="look.home.ui.appearance.feuille.de.style.css"/></label>
+          <p id="homepage-css-help"><fmt:message key="look.home.ui.appearance.utilisez"/> <code>${homepageKind == 'spaces' ? '.spaceHome' : 'body.main-home-page'}</code> <fmt:message key="look.home.ui.appearance.pour.la.page"/> <code>.homepage-layout-zone</code>
+            <fmt:message key="look.home.ui.appearance.pour.les.zones.et"/> <code>.secteur-container</code> <fmt:message key="look.home.ui.appearance.pour.les.blocs.pour.les.ressources.utilisez.des"/></p>
           <div class="homepage-appearance-source">
             <textarea id="homepage-css" aria-describedby="homepage-css-help" name="css"
                       maxlength="${homepageCssLimit}" rows="12" spellcheck="false">
 <c:out value="${homepageCss}"/></textarea>
           </div>
           <div class="homepage-appearance-actions">
-            <button class="simple-button" type="button" data-reset-css disabled>Rétablir l’apparence par défaut</button>
+            <button class="simple-button" type="button" data-reset-css disabled><fmt:message key="look.home.ui.appearance.retablir.lapparence.par.defaut"/></button>
           </div>
         </form>
         <section aria-labelledby="homepage-appearance-preview">
           <div class="homepage-appearance-preview-header">
-            <h2 id="homepage-appearance-preview">Aperçu</h2>
+            <h2 id="homepage-appearance-preview"><fmt:message key="look.home.ui.appearance.apercu"/></h2>
           </div>
           <iframe class="homepage-appearance-preview" src="<c:out value='${previewUrl}'/>"
-                  title="Aperçu de la page d’accueil"></iframe>
+                  title="<c:out value='${auroraLabel1}'/>"></iframe>
         </section>
       </div>
     </main>

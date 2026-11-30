@@ -82,6 +82,16 @@ class HomepageContentStoreTest {
   }
 
   @Test
+  void usesConfiguredHomepageLimits() throws Exception {
+    var store = new HomepageContentStore(root, 1440, 10, 5);
+    var page = new HomepagePage("spaces", "WA1");
+    assertEquals(1440, store.readContentMaxWidth(page));
+    assertEquals(10, store.cssLimit());
+    assertEquals(5, store.templateNameLimit());
+    assertThrows(IllegalArgumentException.class, () -> store.savePageTemplate(page, "long name"));
+  }
+
+  @Test
   void persistsContentWidthPerSpaceAndCanRestoreAppearanceDefault() throws Exception {
     var store = new HomepageContentStore(root);
     var page = new HomepagePage("spaces", "WA1");

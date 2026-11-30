@@ -43,7 +43,7 @@ window.AuroraSelectedUsers = {
         remove.type = 'button';
         remove.className = 'simple-button';
         remove.textContent = '×';
-        remove.setAttribute('aria-label', 'Retirer ' + user.label);
+        remove.setAttribute('aria-label', window.auroraHomepageMessage("selected-users.retirer") + user.label);
         remove.addEventListener('click', () => {
           selected = selected.filter(person => person.id !== user.id);
           render();
@@ -71,7 +71,7 @@ window.AuroraSelectedUsers = {
             button.type = 'button';
             button.textContent = user.label;
             button.addEventListener('click', () => {
-              if (selected.length >= 100) { status.textContent = '100 utilisateurs maximum.'; return; }
+              if (selected.length >= 100) { status.textContent = window.auroraHomepageMessage("selected-users.100-utilisateurs-maximum"); return; }
               selected.push(user);
               render();
               input.value = '';
@@ -84,7 +84,7 @@ window.AuroraSelectedUsers = {
           });
           results.hidden = !results.childElementCount;
           input.setAttribute('aria-expanded', String(!results.hidden));
-          status.textContent = results.hidden ? 'Aucun autre utilisateur trouvé.' : '';
+          status.textContent = results.hidden ? window.auroraHomepageMessage("selected-users.aucun-autre-utilisateur-trouve") : '';
         } catch (error) { if (current === sequence) { status.textContent = error.message; } }
       }, 250);
     });

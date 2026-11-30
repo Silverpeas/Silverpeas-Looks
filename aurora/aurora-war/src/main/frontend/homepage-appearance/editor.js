@@ -34,8 +34,8 @@ function initLibraryEditor(form) {
     if (!textarea.value.trim() || textarea.value.length > textarea.maxLength) {
       event.preventDefault();
       status.textContent = textarea.value.trim()
-        ? 'La feuille CSS dépasse la taille maximale autorisée.'
-        : 'Saisissez une feuille de style CSS.';
+        ? window.auroraHomepageMessage("appearance.la-feuille-css-depasse-la-taille-maximale")
+        : window.auroraHomepageMessage("appearance.saisissez-une-feuille-de-style-css");
     }
   });
 }
@@ -127,7 +127,7 @@ function initSpaceEditor(panel) {
     }
     previewTab = window.open(previewUrl.href, '_blank');
     if (!previewTab) {
-      status.textContent = 'Autorisez l’ouverture d’un nouvel onglet pour afficher l’aperçu.';
+      status.textContent = window.auroraHomepageMessage("appearance.autorisez-louverture-dun-nouvel-onglet-pour-afficher");
       return;
     }
     previewTab.opener = null;
@@ -167,7 +167,7 @@ function initSpaceEditor(panel) {
   });
   resetButton.addEventListener('click', () => {
     replaceCss('');
-    status.textContent = 'L’aperçu utilise l’apparence par défaut. Cliquez sur « Appliquer à la page » pour l’enregistrer.';
+    status.textContent = window.auroraHomepageMessage("appearance.defaultPreview");
   });
   refreshButtons();
 
@@ -183,12 +183,12 @@ function initSpaceEditor(panel) {
       return;
     }
     if (draft.length > Number(form.dataset.cssLimit)) {
-      status.textContent = 'La feuille CSS dépasse la taille maximale autorisée.';
+      status.textContent = window.auroraHomepageMessage("appearance.la-feuille-css-depasse-la-taille-maximale");
       return;
     }
     saving = true;
     refreshButtons();
-    status.textContent = 'Enregistrement…';
+    status.textContent = window.auroraHomepageMessage("appearance.enregistrement");
     try {
       const body = new URLSearchParams({css: draft});
       if (createAppearance) {
@@ -212,14 +212,14 @@ function initSpaceEditor(panel) {
       });
       if (response.status === 409 &&
           response.getResponseHeader('X-Aurora-Appearance-Error') === 'duplicate-name') {
-        status.textContent = 'Ce nom est déjà utilisé. Choisissez un autre nom ou chargez l’apparence existante pour la modifier.';
+        status.textContent = window.auroraHomepageMessage("appearance.ce-nom-est-deja-utilise-choisissez-un");
       } else if (response.status === 409) {
-        status.textContent = 'L’apparence a été modifiée depuis l’ouverture de l’éditeur. Copiez vos changements puis rechargez la page.';
+        status.textContent = window.auroraHomepageMessage("appearance.changedElsewhere");
       } else if (response.status !== 200 ||
           !response.getResponseHeader('Content-Type')?.startsWith('text/plain')) {
         status.textContent = saveToLibrary
-          ? 'Impossible d’enregistrer l’apparence dans la bibliothèque.'
-          : 'Impossible d’appliquer l’apparence. Vérifiez votre session et réessayez.';
+          ? window.auroraHomepageMessage("appearance.impossible-denregistrer-lapparence-dans-la-bibliotheque")
+          : window.auroraHomepageMessage("appearance.impossible-dappliquer-lapparence-verifiez-votre-session-et");
       } else if (saveToLibrary) {
         const id = response.responseText;
         if (createAppearance) {
@@ -236,15 +236,15 @@ function initSpaceEditor(panel) {
           css: draft
         };
         status.textContent = createAppearance
-          ? 'Apparence créée dans la bibliothèque.'
-          : 'Modifications enregistrées dans la bibliothèque.';
+          ? window.auroraHomepageMessage("appearance.apparence-creee-dans-la-bibliotheque")
+          : window.auroraHomepageMessage("appearance.modifications-enregistrees-dans-la-bibliotheque");
       } else {
         form.dataset.revision = response.responseText;
         savedCss = draft.trim() ? draft : '';
-        status.textContent = 'Apparence appliquée à la page d’accueil.';
+        status.textContent = window.auroraHomepageMessage("appearance.apparence-appliquee-a-la-page-daccueil");
       }
     } catch {
-      status.textContent = 'Impossible de joindre le serveur.';
+      status.textContent = window.auroraHomepageMessage("appearance.impossible-de-joindre-le-serveur");
     } finally {
       saving = false;
       refreshButtons();
@@ -253,7 +253,7 @@ function initSpaceEditor(panel) {
   choice.addEventListener('change', refreshButtons);
   load.addEventListener('click', async () => {
     const current = editor.state.doc.toString();
-    if (current !== (loadedAppearance?.css ?? savedCss) && current !== savedCss && !window.confirm('Remplacer le brouillon CSS par cette apparence ?')) {
+    if (current !== (loadedAppearance?.css ?? savedCss) && current !== savedCss && !window.confirm(window.auroraHomepageMessage("appearance.remplacer-le-brouillon-css-par-cette-apparence"))) {
       return;
     }
     const url = new URL(library.dataset.libraryCssUrl, window.location.href);
@@ -265,7 +265,7 @@ function initSpaceEditor(panel) {
     try {
       const response = await fetch(url);
       if (!response.ok) {
-        throw new Error('Appearance unavailable');
+        throw new Error(window.auroraHomepageMessage("appearance.appearance-unavailable"));
       }
       const imported = await response.text();
       if (editor.state.doc.toString() === current) {
@@ -276,12 +276,12 @@ function initSpaceEditor(panel) {
           css: imported
         };
         replaceCss(imported);
-        status.textContent = 'Apparence chargée dans l’aperçu. Cliquez sur « Appliquer à la page » pour l’enregistrer dans cet espace.';
+        status.textContent = window.auroraHomepageMessage("appearance.apparence-chargee-dans-lapercu-cliquez-sur-appliquer");
       } else {
-        status.textContent = 'Le brouillon a changé pendant le chargement. Vos modifications sont conservées.';
+        status.textContent = window.auroraHomepageMessage("appearance.le-brouillon-a-change-pendant-le-chargement");
       }
     } catch {
-      status.textContent = 'Impossible de charger cette apparence.';
+      status.textContent = window.auroraHomepageMessage("appearance.impossible-de-charger-cette-apparence");
     } finally {
       loading = false;
       refreshButtons();
