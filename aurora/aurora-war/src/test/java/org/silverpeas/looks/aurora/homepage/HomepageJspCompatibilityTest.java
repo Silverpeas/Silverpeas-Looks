@@ -195,7 +195,7 @@ class HomepageJspCompatibilityTest {
   @Test
   void skinsKeepToolsAndWeatherButDoNotConfigureHomepageWidgets() throws Exception {
     Path settings = Path.of("../aurora-configuration/src/main/config/properties/org/silverpeas/util/viewGenerator/settings");
-    for (String skin : List.of("Aurora", "Sobre", "prima", "waves")) {
+    for (String skin : List.of("daylight", "waves")) {
       var properties = new java.util.Properties();
       try (var reader = Files.newBufferedReader(settings.resolve(skin + ".properties"))) {
         properties.load(reader);
@@ -380,8 +380,7 @@ class HomepageJspCompatibilityTest {
       assertTrue(markup.contains("<c:out value=\"${empty title"));
     }
     Path base = Path.of("../aurora-configuration/src/main/config/data/web/weblib.war");
-    for (String skin : List.of("Aurora/css/main.css", "skins/Sobre/css/main.css",
-        "skins/prima/css/main.css", "skins/waves/css/stylesheet.css")) {
+    for (String skin : List.of("skins/daylight/css/stylesheet.css", "skins/waves/css/stylesheet.css")) {
       String css = Files.readString(base.resolve(skin));
       assertTrue(css.contains(":is(#faq-home, .homepage-faq)"));
       assertTrue(!java.util.regex.Pattern.compile("#faq-home(?!, \\.homepage-faq)").matcher(css).find());
