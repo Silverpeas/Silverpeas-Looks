@@ -164,10 +164,10 @@
 </c:url>
 <view:sp-page>
   <view:sp-head-part>
-    <view:script src="/look/jsp/js/homepage-management.js?version=15592-audience-v1"/>
-    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-spacing-v2"/>
+    <view:script src="/look/jsp/js/homepage-management.js?version=15592-drop-v1"/>
+    <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout.css?version=15592-drop-v2'/>">
     <title>Modifier la page d’accueil</title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v9"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v12"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <view:browseBar>
@@ -187,45 +187,120 @@
           <p role="status" class="homepage-delete-status"></p>
           <details class="homepage-layout-panel homepage-audience-panel">
             <summary>Pages d’accueil par public</summary>
-            <p class="homepage-audience-help">Choisissez la page à modifier.</p>
-            <ul class="homepage-audience-list">
-              <c:url value="/AuroraHomepageContent" var="defaultHomepageEditor">
-                <c:param name="action" value="manage"/>
-                <c:param name="kind" value="${homepageKind}"/>
-                <c:param name="owner" value="${homepageBaseOwner}"/>
-                <c:param name="language" value="${homepageLanguage}"/>
-              </c:url>
-              <li><a href="${defaultHomepageEditor}" ${empty homepageSelectedGroup ? 'aria-current="page"' : ''}>Accueil par défaut</a></li>
-              <c:forEach items="${homepageGroups}" var="homepageGroup">
-                <c:url value="/AuroraHomepageContent" var="groupHomepageEditor">
-                  <c:param name="action" value="manage"/>
-                  <c:param name="kind" value="${homepageKind}"/>
-                  <c:param name="owner" value="${homepageBaseOwner}~${homepageGroup.key}"/>
-                  <c:param name="language" value="${homepageLanguage}"/>
-                </c:url>
-                <li><a href="${groupHomepageEditor}" ${homepageSelectedGroup == homepageGroup.key ? 'aria-current="page"' : ''}><c:out value="${homepageGroup.value}"/></a></li>
-              </c:forEach>
-            </ul>
             <c:set var="homepagePreviewPath" value="${homepageKind == 'spaces' ? '/look/jsp/spaceHomePage.jsp' : '/look/jsp/Main.jsp'}"/>
-            <c:url value="${homepagePreviewPath}" var="homepageVariantPreview">
-              <c:if test="${homepageKind == 'spaces'}">
-                <c:param name="SpaceId" value="${homepageBaseOwner}"/>
-              </c:if>
-              <c:param name="auroraHomepagePreview" value="${homepageOwner}"/>
-            </c:url>
-            <a class="homepage-management-action" href="${homepageVariantPreview}">Prévisualiser la page sélectionnée</a>
             <form class="homepage-audience-form" action="<c:url value='/AuroraHomepageContent'/>" method="post">
               <input type="hidden" name="action" value="saveGroupVariants">
               <input type="hidden" name="kind" value="${homepageKind}">
-              <input type="hidden" name="owner" value="<c:out value='${homepageBaseOwner}'/>">
+              <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
               <input type="hidden" name="language" value="${homepageLanguage}">
               <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
-              <label for="homepage-group-ids">Identifiants des groupes Silverpeas</label>
-              <input type="text" id="homepage-group-ids" name="groups" maxlength="4096"
-                     aria-describedby="homepage-group-help" value="<c:out value='${homepageGroupIds}'/>">
-              <p id="homepage-group-help" class="homepage-audience-help">Séparez les identifiants par des virgules, dans l’ordre de priorité.
-                L’accueil par défaut s’affiche pour les utilisateurs qui ne correspondent à aucun groupe.</p>
-              <button class="homepage-management-action homepage-management-action-primary" type="submit">Enregistrer les groupes</button>
+              <c:if test="${param.groupsSaved == 'true'}">
+                <p role="status" class="homepage-audience-help">Groupes enregistrés.</p>
+              </c:if>
+              <p id="homepage-group-help" class="homepage-audience-help">La liste définit la priorité. Si un utilisateur appartient à plusieurs groupes, la première page correspondante s’affiche. L’accueil par défaut s’affiche lorsqu’aucun groupe ne correspond.</p>
+              <div class="homepage-audience-picker">
+                <label for="homepage-group-search">Rechercher et ajouter un groupe</label>
+                <input type="search" id="homepage-group-search" autocomplete="off"
+                       role="combobox" aria-autocomplete="list" aria-expanded="false"
+                       aria-controls="homepage-group-suggestions">
+                <ul id="homepage-group-suggestions" role="listbox" aria-label="Groupes disponibles" hidden>
+                  <c:forEach items="${homepageAvailableGroups}" var="group" varStatus="option">
+                    <li id="homepage-group-option-${option.index}" role="option" aria-selected="false"
+                        data-group-id="<c:out value='${group.id}'/>" data-name="<c:out value='${group.name}'/>" hidden>
+                      <c:out value="${group.name}"/> <small>(<c:out value="${group.id}"/>)</small>
+                    </li>
+                  </c:forEach>
+                </ul>
+              </div>
+              <span id="homepage-group-reorder-help" hidden>Utilisez les flèches haut et bas pour modifier la priorité.</span>
+              <ol class="homepage-audience-priorities" role="list" aria-label="Pages d’accueil" aria-describedby="homepage-group-help">
+                <c:url value="/AuroraHomepageContent" var="defaultHomepageEditor">
+                  <c:param name="action" value="manage"/>
+                  <c:param name="kind" value="${homepageKind}"/>
+                  <c:param name="owner" value="${homepageBaseOwner}"/>
+                  <c:param name="language" value="${homepageLanguage}"/>
+                </c:url>
+                <c:url value="${homepagePreviewPath}" var="defaultHomepagePreview">
+                  <c:if test="${homepageKind == 'spaces'}">
+                    <c:param name="SpaceId" value="${homepageBaseOwner}"/>
+                  </c:if>
+                  <c:param name="auroraHomepagePreview" value="${homepageBaseOwner}"/>
+                </c:url>
+                <li class="homepage-audience-default">
+                  <a class="homepage-audience-page" href="<c:out value='${defaultHomepageEditor}'/>"
+                     ${empty homepageSelectedGroup ? 'aria-current="page"' : ''}>Accueil par défaut</a>
+                  <a class="homepage-audience-icon" href="<c:out value='${defaultHomepagePreview}'/>" target="_blank" rel="noopener"
+                     aria-label="Prévisualiser l’accueil par défaut dans un nouvel onglet" title="Prévisualiser dans un nouvel onglet">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </a>
+                </li>
+                <c:forEach items="${homepageGroups}" var="homepageGroup">
+                  <c:set var="groupHomepageOwner" value="${homepageBaseOwner}~${homepageGroup.key}"/>
+                  <c:url value="/AuroraHomepageContent" var="groupHomepageEditor">
+                    <c:param name="action" value="manage"/>
+                    <c:param name="kind" value="${homepageKind}"/>
+                    <c:param name="owner" value="${groupHomepageOwner}"/>
+                    <c:param name="language" value="${homepageLanguage}"/>
+                  </c:url>
+                  <c:url value="${homepagePreviewPath}" var="groupHomepagePreview">
+                    <c:if test="${homepageKind == 'spaces'}">
+                      <c:param name="SpaceId" value="${homepageBaseOwner}"/>
+                    </c:if>
+                    <c:param name="auroraHomepagePreview" value="${groupHomepageOwner}"/>
+                  </c:url>
+                  <li data-group-id="<c:out value='${homepageGroup.key}'/>">
+                    <button type="button" class="homepage-audience-icon" data-group-action="move"
+                            aria-label="Réordonner le groupe" aria-describedby="homepage-group-reorder-help" title="Réordonner">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                        <circle cx="9" cy="5" r="1.5"/><circle cx="15" cy="5" r="1.5"/>
+                        <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                        <circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="19" r="1.5"/>
+                      </svg>
+                    </button>
+                    <a class="homepage-audience-page" data-group-name href="<c:out value='${groupHomepageEditor}'/>"
+                       ${homepageSelectedGroup == homepageGroup.key ? 'aria-current="page"' : ''}><c:out value="${homepageGroup.value}"/></a>
+                    <a class="homepage-audience-icon" href="<c:out value='${groupHomepagePreview}'/>" target="_blank" rel="noopener"
+                       aria-label="Prévisualiser dans un nouvel onglet : <c:out value='${homepageGroup.value}'/>" title="Prévisualiser dans un nouvel onglet">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                    </a>
+                    <button type="button" class="homepage-audience-icon" data-group-action="remove"
+                            aria-label="Retirer le groupe" title="Retirer le groupe">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m6 6 12 12M18 6 6 18"/>
+                      </svg>
+                    </button>
+                  </li>
+                </c:forEach>
+              </ol>
+              <template data-group-row>
+                <li>
+                  <button type="button" class="homepage-audience-icon" data-group-action="move"
+                          aria-label="Réordonner le groupe" aria-describedby="homepage-group-reorder-help" title="Réordonner">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                      <circle cx="9" cy="5" r="1.5"/><circle cx="15" cy="5" r="1.5"/>
+                      <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+                      <circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="19" r="1.5"/>
+                    </svg>
+                  </button>
+                  <span class="homepage-audience-page" data-group-name></span>
+                  <small class="homepage-audience-pending">À enregistrer</small>
+                  <button type="button" class="homepage-audience-icon" data-group-action="remove"
+                          aria-label="Retirer le groupe" title="Retirer le groupe">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="m6 6 12 12M18 6 6 18"/>
+                    </svg>
+                  </button>
+                </li>
+              </template>
+              <p class="homepage-audience-help" role="status" data-group-status></p>
+              <input type="hidden" name="groups">
+              <button class="homepage-management-action homepage-management-action-primary" type="submit" disabled>Enregistrer les groupes</button>
             </form>
           </details>
           <dialog class="homepage-delete-dialog" aria-labelledby="homepage-delete-title">

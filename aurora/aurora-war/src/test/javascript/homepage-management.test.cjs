@@ -146,7 +146,7 @@ test('category filters hide unrelated tiles and Tous restores the catalogue', ()
   assert.ok(ui.tiles.every(tile => !tile.hidden));
 });
 
-test('initializes the zoning without changing the appearance selection', () => {
+test('initializes zoning and marks the exact widget insertion point', () => {
   const preset = {value: '', addEventListener() {}};
   const appearance = {value: 'aurora-dark'};
   const save = {addEventListener() {}};
@@ -159,11 +159,12 @@ test('initializes the zoning without changing the appearance selection', () => {
     addEventListener() {}
   };
   const layout = {};
+  let zones = [];
   const preview = {
     dataset: {},
     replaceChildren(value) { this.layout = value; },
-    querySelectorAll: () => [],
-    addEventListener() {}
+    querySelectorAll: selector => selector === '[data-preview-zone]' ? zones : [],
+    addEventListener(name, callback) { this[name] = callback; }
   };
   const template = {
     dataset: {layoutPreset: 'two-columns', rowGap: 'WIDE', columnGap: 'TIGHT'},
@@ -185,7 +186,7 @@ test('initializes the zoning without changing the appearance selection', () => {
 
   vm.runInNewContext(source, {
     whenSilverpeasReady: callback => callback(),
-    document: {querySelector: () => management},
+    document: {querySelector: () => management, createElement: () => ({})},
     window: {addEventListener() {}}
   });
 
@@ -194,6 +195,71 @@ test('initializes the zoning without changing the appearance selection', () => {
   assert.equal(preset.value, 'two-columns');
   assert.equal(appearance.value, 'aurora-dark');
   assert.equal(save.disabled, true);
+
+  function zone(id) {
+    const list = {
+      children: [],
+      insertBefore(card, before) {
+        const oldList = card.parentElement;
+        oldList.children.splice(oldList.children.indexOf(card), 1);
+        this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, card);
+        card.parentElement = this;
+      }
+    };
+    return {list, dataset: {previewZone: id}, querySelector: selector =>
+      selector === 'ul' ? list : {textContent: id}};
+  }
+  function card(zone, top) {
+    const widget = {
+      dataset: {widget: String(top)},
+      classList: new Set(),
+      parentElement: zone.list,
+      getBoundingClientRect: () => ({top, height: 30}),
+      querySelector: () => ({replaceChildren() {}, append() {}})
+    };
+    widget.classList.remove = name => widget.classList.delete(name);
+    zone.list.children.push(widget);
+    return widget;
+  }
+  const origin = zone('origin');
+  const destination = zone('destination');
+  const empty = zone('empty');
+  const dragged = card(origin, 10);
+  const first = card(destination, 20);
+  const second = card(destination, 60);
+  zones = [origin, destination, empty];
+
+  const start = () => preview.dragstart({
+    target: {closest: () => ({closest: () => dragged})},
+    dataTransfer: {setData() {}}
+  });
+  const point = (zone, clientY) => ({
+    target: {closest: () => zone}, clientY, dataTransfer: {}, preventDefault() {}
+  });
+  start();
+  preview.dragover(point(destination, 10));
+  assert.equal(first.dataset.dropPosition, 'before');
+  preview.dragover(point(destination, 55));
+  assert.equal(first.dataset.dropPosition, undefined);
+  assert.equal(second.dataset.dropPosition, 'before');
+  preview.dragover(point(destination, 90));
+  assert.equal(second.dataset.dropPosition, 'after');
+  preview.dragover(point(empty, 20));
+  assert.equal(second.dataset.dropPosition, undefined);
+  assert.equal(destination.dataset.dropTarget, undefined);
+  assert.equal(empty.dataset.dropTarget, 'empty');
+  preview.dragleave({relatedTarget: null});
+  assert.equal(empty.dataset.dropTarget, undefined);
+  preview.dragover(point(destination, 55));
+  preview.drop(point(destination, 55));
+  assert.deepEqual(destination.list.children, [first, dragged, second]);
+  assert.equal(second.dataset.dropPosition, undefined);
+  assert.equal(dragged.classList.has('homepage-dragging'), false);
+  start();
+  preview.dragover(point(empty, 20));
+  preview.dragend();
+  assert.equal(empty.dataset.dropTarget, undefined);
+  assert.equal(dragged.classList.has('homepage-dragging'), false);
 });
 
 test('restores the audience panel state across variants independently for each space', () => {
@@ -235,4 +301,118 @@ test('restores the audience panel state across variants independently for each s
   variant.open = false;
   variant.toggle();
   assert.equal(load('WA1', 'WA1').open, false);
+});
+
+test('suggests available groups and saves the order set by keyboard or pointer', () => {
+  function control() {
+    return {
+      addEventListener(name, callback) { this[name] = callback; },
+      setAttribute(name, value) { this[name] = value; },
+      removeAttribute(name) { delete this[name]; },
+      focus() {}
+    };
+  }
+  const option = (id, name) => ({
+    ...control(), id: `option-${id}`, dataset: {groupId: id, name}, scrollIntoView() {}
+  });
+  const agents = option('1', 'Agents');
+  const schools = option('2', 'Écoles');
+  const humanResources = option('3', 'RH');
+  const suggestions = {...control(), hidden: true, children: [agents, schools, humanResources]};
+  const search = {...control(), value: ''};
+  const status = {};
+  const save = {};
+  const input = {};
+  const list = {
+    ...control(), children: [], append(row) { this.children.push(row); }, setPointerCapture() {}
+  };
+  function row(id, textContent) {
+    const name = {textContent};
+    const item = {
+      ...control(), dataset: {groupId: id}, parentElement: list,
+      get previousElementSibling() { return list.children[list.children.indexOf(this) - 1]; },
+      get nextElementSibling() { return list.children[list.children.indexOf(this) + 1]; },
+      before(other) { other.remove(); list.children.splice(list.children.indexOf(this), 0, other); },
+      after(other) { other.remove(); list.children.splice(list.children.indexOf(this) + 1, 0, other); },
+      remove() { list.children.splice(list.children.indexOf(this), 1); },
+      getBoundingClientRect: () => ({top: 0, height: 40}),
+      closest: () => item
+    };
+    const buttons = Object.fromEntries(['move', 'remove'].map(action =>
+      [action, {...control(), closest: () => item}]));
+    item.querySelector = selector => selector === '[data-group-name]' ? name
+        : buttons[selector.split('"')[1]];
+    return item;
+  }
+
+  const defaultPage = row(undefined, 'Accueil par défaut');
+  const first = row('1', 'Agents');
+  list.append(defaultPage);
+  list.append(first);
+  const form = {
+    elements: {groups: input},
+    querySelector: selector => ({
+      '.homepage-audience-priorities': list, '#homepage-group-suggestions': suggestions,
+      '#homepage-group-search': search,
+      '[data-group-status]': status, '[type="submit"]': save,
+      '[data-group-row]': {content: {firstElementChild: {cloneNode: () => row('', '')}}}
+    })[selector]
+  };
+  const management = {
+    querySelector: selector => ({
+      '.homepage-audience-form': form, '.homepage-delete-dialog': control()
+    })[selector],
+    querySelectorAll: () => [],
+    addEventListener() {}
+  };
+  vm.runInNewContext(source, {
+    whenSilverpeasReady: callback => callback(),
+    document: {querySelector: () => management, elementFromPoint: () => first},
+    window: {}
+  });
+
+  const key = (key, target) => ({key, target, preventDefault() {}});
+  const visible = () => suggestions.children.filter(item => !item.hidden);
+  assert.equal(input.value, '1');
+  assert.equal(save.disabled, true);
+  search.value = 'ecol';
+  search.input();
+  assert.equal(suggestions.hidden, false);
+  assert.deepEqual(visible(), [schools]);
+  search.keydown(key('ArrowDown'));
+  assert.equal(search['aria-activedescendant'], schools.id);
+  search.keydown(key('Escape'));
+  assert.equal(suggestions.hidden, true);
+  assert.equal(search['aria-activedescendant'], undefined);
+  search.keydown(key('ArrowDown'));
+  search.keydown(key('Enter'));
+  assert.equal(input.value, '1,2');
+  assert.equal(save.disabled, false);
+  search.value = 'ecol';
+  search.input();
+  assert.equal(suggestions.hidden, true);
+  assert.match(status.textContent, /Aucun groupe/);
+
+  const added = list.children[2];
+  const handle = {closest: selector => added.querySelector(selector)};
+  const pointer = {target: handle, pointerId: 1, button: 0, isPrimary: true, clientY: 5};
+  list.pointerdown(pointer);
+  list.pointermove(pointer);
+  assert.equal(first['data-group-drop'], 'before');
+  list.pointerup(pointer);
+  list.lostpointercapture(pointer);
+  assert.equal(first['data-group-drop'], undefined);
+  assert.equal(input.value, '2,1');
+  list.keydown(key('ArrowUp', handle));
+  assert.equal(list.children[0], defaultPage);
+  assert.match(status.textContent, /priorité 1/);
+  list.keydown(key('ArrowDown', handle));
+  assert.equal(input.value, '1,2');
+  list.click({target: handle});
+  assert.equal(input.value, '1');
+  assert.equal(save.disabled, true);
+  search.input();
+  assert.deepEqual(visible(), [schools]);
+  suggestions.click({target: {closest: () => schools}});
+  assert.equal(input.value, '1,2');
 });
