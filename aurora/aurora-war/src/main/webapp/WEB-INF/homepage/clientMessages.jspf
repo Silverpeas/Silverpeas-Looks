@@ -1,0 +1,116 @@
+<%--
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+--%>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<template id="aurora-homepage-messages">
+  <c:forTokens items="${homepageMessageGroups}" delims="," var="messageGroup">
+    <c:choose>
+      <c:when test="${messageGroup == 'appearance'}">
+        <c:set var="messageIds">
+          la-feuille-css-depasse-la-taille-maximale, saisissez-une-feuille-de-style-css,
+          autorisez-louverture-dun-nouvel-onglet-pour-afficher, enregistrement,
+          ce-nom-est-deja-utilise-choisissez-un, impossible-denregistrer-lapparence-dans-la-bibliotheque,
+          impossible-dappliquer-lapparence-verifiez-votre-session-et, apparence-creee-dans-la-bibliotheque,
+          modifications-enregistrees-dans-la-bibliotheque, apparence-appliquee-a-la-page-daccueil,
+          impossible-de-joindre-le-serveur, remplacer-le-brouillon-css-par-cette-apparence, appearance-unavailable,
+          apparence-chargee-dans-lapercu-cliquez-sur-appliquer, le-brouillon-a-change-pendant-le-chargement,
+          impossible-de-charger-cette-apparence, defaultPreview, changedElsewhere
+        </c:set>
+      </c:when>
+      <c:when test="${messageGroup == 'content'}">
+        <c:set var="messageIds">
+          operation-impossible-0, ce-contenu-a-ete-modifie-ailleurs-rechargez,
+          reponse-du-serveur-invalide-verifiez-votre-session, impossible-de-joindre-le-serveur,
+          le-serveur-ne-repond-pas-reessayez
+        </c:set>
+      </c:when>
+      <c:when test="${messageGroup == 'image'}">
+        <c:set var="messageIds">
+          operation-impossible-0, ce-bloc-a-ete-modifie-ailleurs-rechargez,
+          reponse-invalide-verifiez-votre-session, impossible-de-joindre-le-serveur, le-serveur-ne-repond-pas,
+          choisissez-une-image-et-son-emplacement, import-de-limage,
+          image-importee-enregistrez-pour-lafficher-sur-la, invalidResponse, uploadTooLarge
+        </c:set>
+      </c:when>
+      <c:when test="${messageGroup == 'layout-library'}">
+        <c:set var="messageIds">
+          les-largeurs-de-la-ligne-0-doivent, 0-1-colonne-s, zone-0-1, ligne, colonnes, zone, largeur-de-gauche,
+          largeur, monter, descendre, retirer-la-ligne, abandonner-les-modifications-en-cours, copie,
+          saisissez-un-nom-pour-la-disposition, enregistrement,
+          cette-disposition-a-change-rechargez-la-bibliotheque, impossible-denregistrer-la-modification,
+          impossible-de-joindre-le-serveur, supprimer-cette-disposition-de-la-bibliotheque
+        </c:set>
+      </c:when>
+      <c:when test="${messageGroup == 'management'}">
+        <c:set var="messageIds">
+          groupe-ajoute-0, groupe-retire-0, 0-priorite-1, ajouter-un-widget-a-la-0, zone-0,
+          aucun-groupe-disponible, le-nombre-maximal-de-groupes-a-ete,
+          enregistrez-ou-annulez-vos-modifications-avant-dajouter, aucun-widget-trouve,
+          ce-widget-a-ete-modifie-rechargez-la, la-suppression-a-echoue-rechargez-la-page,
+          la-suppression-a-echoue-verifiez-votre-connexion, catalogue-de-widgets, masquer, afficher, aucun-widget,
+          les-widgets-des-zones-retirees-ont-ete, enregistrement, la-page-a-ete-modifiee-rechargez-la,
+          enregistrement-impossible, enregistrement-impossible-verifiez-votre-connexion,
+          enregistrez-ou-annulez-vos-modifications-avant-de
+        </c:set>
+      </c:when>
+      <c:when test="${messageGroup == 'medias'}">
+        <c:set var="messageIds">
+          operation-impossible-0, ce-bloc-a-ete-modifie-ailleurs-rechargez,
+          reponse-invalide-verifiez-votre-session, impossible-de-joindre-le-serveur, le-serveur-ne-repond-pas,
+          choisissez-le-contenu-et-lemplacement-de-ce, selectionnez-un-espace-ou-une-galerie
+        </c:set>
+      </c:when>
+      <c:when test="${messageGroup == 'news'}">
+        <c:set var="messageIds">
+          operation-impossible-0, ce-bloc-a-ete-modifie-ailleurs-rechargez,
+          reponse-invalide-verifiez-votre-session, impossible-de-joindre-le-serveur, le-serveur-ne-repond-pas,
+          choisissez-le-contenu-et-lemplacement-de-ce, les-modifications-seront-appliquees-apres-enregistrement,
+          uploadTooLarge
+        </c:set>
+      </c:when>
+      <c:when test="${messageGroup == 'selected-users'}">
+        <c:set var="messageIds">
+          retirer, 100-utilisateurs-maximum, aucun-autre-utilisateur-trouve
+        </c:set>
+      </c:when>
+      <c:when test="${messageGroup == 'shortcuts-editor'}">
+        <c:set var="messageIds">
+          deplacer-le-raccourci, fleches-haut-et-bas-au-clavier, libelle, cible, zone-de-contenu-silverpeas,
+          fenetre-entiere, cadre-parent, importer-licone-du-raccourci, apercu-de-licone, envoi-de-limage,
+          image-importee-enregistrez-le-widget-pour-appliquer, supprimer-le-raccourci, targetDefault,
+          targetSameFrame, targetNewTab
+        </c:set>
+      </c:when>
+      <c:when test="${messageGroup == 'source-picker'}">
+        <c:set var="messageIds">
+          retirer, aucune-source-accessible, selectionnez-une-source-dans-la-liste
+        </c:set>
+      </c:when>
+    </c:choose>
+    <c:forTokens items="${messageIds}" delims="," var="messageId">
+      <c:set var="messageKey" value="${messageGroup}.${fn:trim(messageId)}"/>
+      <fmt:message var="clientLabel" key="look.home.client.${messageKey}"/>
+      <span data-message="${messageKey}"><c:out value="${clientLabel}"/></span>
+    </c:forTokens>
+  </c:forTokens>
+</template>

@@ -72,8 +72,8 @@ class HomepageJspCompatibilityTest {
     String widgets = Files.readString(web.resolve("WEB-INF/tags/silverpeas/look/displayHomepageWidgets.tag"));
     assertTrue(widgets.contains("Aucun nouvel utilisateur à afficher pour cet espace."));
     String catalogue = Files.readString(web.resolve("WEB-INF/homepage/manage.jsp"));
-    assertTrue(catalogue.contains("Nouveaux utilisateurs de l’espace"));
-    assertTrue(catalogue.contains("Bienvenue à"));
+    assertTrue(catalogue.contains("look.home.ui.manage.newSpaceUsers"));
+    assertTrue(catalogue.contains("look.home.ui.manage.newMainUsers"));
   }
 
   @Test
@@ -233,7 +233,8 @@ class HomepageJspCompatibilityTest {
     assertTrue(view.contains("${deleteButton}"));
     assertTrue(view.contains("<view:script src=\"/look/jsp/js/homepage-management.js"));
     assertTrue(view.contains("<svg "));
-    assertTrue(view.contains("aria-label=\"Supprimer le widget\""));
+    assertTrue(view.contains("<fmt:message var=\"auroraLabel11\" key=\"look.home.ui.manage.supprimer.le.widget\"/>"));
+    assertTrue(view.contains("aria-label=\"<c:out value='${auroraLabel11}'/>\""));
     assertTrue(view.contains("<dialog "));
     for (String attribute : List.of("widget.id", "widget.revision", "homepageCsrf")) {
       assertTrue(view.contains("<c:out value='${" + attribute + "}'/>"));
@@ -248,7 +249,7 @@ class HomepageJspCompatibilityTest {
     int audiencePanel = view.indexOf("<details class=\"homepage-layout-panel homepage-audience-panel\">");
     assertTrue(returnLink >= 0 && returnLink < audiencePanel);
     String panel = view.substring(audiencePanel, view.indexOf("</details>", audiencePanel));
-    assertTrue(panel.contains("<summary>Pages d’accueil par public</summary>"));
+    assertTrue(panel.contains("<summary><fmt:message key=\"look.home.ui.manage.pages.daccueil.par.public\"/></summary>"));
     assertTrue(panel.contains("aria-current=\"page\""));
     assertTrue(panel.contains("${defaultHomepagePreview}'/>\" target=\"_blank\" rel=\"noopener\""));
     assertTrue(panel.contains("${groupHomepagePreview}'/>\" target=\"_blank\" rel=\"noopener\""));

@@ -23,6 +23,9 @@
  --%>
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
+<fmt:message var="auroraLabel1" key="look.home.ui.common.searchByName"/>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <c:url value="/look/jsp/Main.jsp" var="homeUrl"/>
 <c:url value="/AuroraHomepageContent" var="manageUrl">
@@ -33,73 +36,76 @@
 </c:url>
 <view:sp-page>
   <view:sp-head-part>
-    <title>Configurer les derniers médias des galeries</title>
+    <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
+    <title><fmt:message key="look.home.ui.mediasEditor.configurer.les.derniers.medias.des.galeries"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-source-picker-v1"/>
-    <view:script src="/look/jsp/js/homepage-source-picker.js?version=15592-source-picker-v1"/>
-    <view:script src="/look/jsp/js/homepage-medias.js?version=15592-layout-v6"/>
+    <view:script src="/look/jsp/js/homepage-source-picker.js?v=15592-labels"/>
+    <view:script src="/look/jsp/js/homepage-medias.js?v=15592-labels"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
+    <c:set var="homepageMessageGroups" value="source-picker,medias"/>
+    <%@ include file="clientMessages.jspf" %>
     <view:window><view:frame>
       <main class="homepage-content-editor">
-        <h1>Configurer les derniers médias des galeries</h1>
+        <h1><fmt:message key="look.home.ui.mediasEditor.configurer.les.derniers.medias.des.galeries"/></h1>
         <p id="news-context" class="homepage-introduction"></p>
         <form id="news-form">
           <view:board>
             <fieldset class="homepage-settings">
-              <legend>Contenu et affichage</legend>
+              <legend><fmt:message key="look.home.ui.common.contentAndDisplay"/></legend>
               <div class="homepage-field">
-                <label for="news-title">Titre</label>
+                <label for="news-title"><fmt:message key="look.home.ui.common.title"/></label>
                 <input id="news-title" type="text" maxlength="200">
               </div>
               <div class="homepage-placement-fields">
                 <div class="homepage-field">
-                  <label for="news-zone">Colonne</label>
+                  <label for="news-zone"><fmt:message key="look.home.ui.common.column"/></label>
                   <select id="news-zone"><%@ include file="layout-zone-options.jspf" %></select>
                 </div>
                 <div class="homepage-field">
-                  <label for="news-order">Ordre</label>
+                  <label for="news-order"><fmt:message key="look.home.ui.common.order"/></label>
                   <input id="news-order" type="number" min="0" max="10000" required>
                 </div>
               </div>
               <div class="homepage-field">
-                <label for="media-source-type">Source</label>
-                <select id="media-source-type"><option value="spaces">Un espace</option><option value="gallery">Une galerie</option></select>
+                <label for="media-source-type"><fmt:message key="look.home.ui.mediasEditor.source"/></label>
+                <select id="media-source-type"><option value="spaces"><fmt:message key="look.home.ui.mediasEditor.un.espace"/></option><option value="gallery"><fmt:message key="look.home.ui.mediasEditor.une.galerie"/></option></select>
               </div>
               <div class="homepage-field" id="media-spaces-field">
-                <label for="media-spaces-search">Espace</label>
+                <label for="media-spaces-search"><fmt:message key="look.home.ui.mediasEditor.espace"/></label>
                 <input id="media-spaces" type="hidden">
                 <div class="homepage-source-picker" data-source-type="spaces" data-source-field="media-spaces" data-source-multiple="false">
-                  <input id="media-spaces-search" type="search" placeholder="Saisissez un nom…" autocomplete="off" list="media-spaces-suggestions">
+                  <input id="media-spaces-search" type="search" placeholder="<c:out value='${auroraLabel1}'/>" autocomplete="off" list="media-spaces-suggestions">
                   <datalist id="media-spaces-suggestions"></datalist>
                   <div class="homepage-source-selection"></div>
                   <small role="status"></small>
                 </div>
               </div>
               <div class="homepage-field" id="media-gallery-field">
-                <label for="media-gallery-search">Galerie</label>
+                <label for="media-gallery-search"><fmt:message key="look.home.ui.mediasEditor.galerie"/></label>
                 <input id="media-gallery" type="hidden">
                 <div class="homepage-source-picker" data-source-type="gallery" data-source-field="media-gallery" data-source-multiple="false">
-                  <input id="media-gallery-search" type="search" placeholder="Saisissez un nom…" autocomplete="off" list="media-gallery-suggestions">
+                  <input id="media-gallery-search" type="search" placeholder="<c:out value='${auroraLabel1}'/>" autocomplete="off" list="media-gallery-suggestions">
                   <datalist id="media-gallery-suggestions"></datalist>
                   <div class="homepage-source-selection"></div>
                   <small role="status"></small>
                 </div>
               </div>
-              <p>Choisissez un espace pour regrouper ses galeries et celles de ses sous-espaces, ou une galerie précise.</p>
+              <p><fmt:message key="look.home.ui.mediasEditor.choisissez.un.espace.pour.regrouper.ses.galeries.et"/></p>
               <div class="homepage-field">
-                <label for="news-size">Nombre maximal de médias</label>
+                <label for="news-size"><fmt:message key="look.home.ui.mediasEditor.nombre.maximal.de.medias"/></label>
                 <input id="news-size" type="number" min="1" max="100" required>
               </div>
               <div class="homepage-field">
-                <label for="news-display">Présentation</label>
-                <select id="news-display"><option value="grid">Grille</option><option value="carousel">Carrousel</option></select>
+                <label for="news-display"><fmt:message key="look.home.ui.mediasEditor.presentation"/></label>
+                <select id="news-display"><option value="grid"><fmt:message key="look.home.ui.mediasEditor.grille"/></option><option value="carousel"><fmt:message key="look.home.ui.mediasEditor.carrousel"/></option></select>
               </div>
-              <label><input id="news-enabled" type="checkbox"> Afficher ce bloc</label>
+              <label><input id="news-enabled" type="checkbox"> <fmt:message key="look.home.ui.common.showWidget"/></label>
             </fieldset>
           </view:board>
           <div class="homepage-actions">
-            <button class="sp_button" id="news-save" type="submit" disabled>Enregistrer</button>
-            <a class="simple-button" href="<c:out value='${manageUrl}'/>">Retour</a>
+            <button class="sp_button" id="news-save" type="submit" disabled><fmt:message key="look.home.ui.common.save"/></button>
+            <a class="simple-button" href="<c:out value='${manageUrl}'/>"><fmt:message key="look.home.ui.common.back"/></a>
           </div>
           <p id="news-status" role="status" aria-live="polite"></p>
         </form>

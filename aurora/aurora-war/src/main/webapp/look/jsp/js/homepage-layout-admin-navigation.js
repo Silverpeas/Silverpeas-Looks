@@ -25,13 +25,16 @@
 (function() {
   const shell = window.top;
   if (shell.auroraLayoutNavigationInstalled) { return; }
+  // The banner is loaded as HTML and its external script is evaluated separately.
+  const labels = document.getElementById('aurora-homepage-admin-labels')?.dataset;
+  if (!labels) { return; }
   shell.auroraLayoutNavigationInstalled = true;
   const context = typeof webContext === 'string' ? webContext : '/silverpeas';
   const endpoint = new URL(context + '/AuroraHomepageContent', window.location.origin);
   const entries = [
-    {id: 'aurora-layout-library-tab', action: 'layoutLibrary', label: 'Dispositions'},
-    {id: 'aurora-template-library-tab', action: 'templateLibrary', label: 'Gabarits'},
-    {id: 'aurora-appearance-library-tab', action: 'appearanceLibrary', label: 'Apparences'}
+    {id: 'aurora-layout-library-tab', action: 'layoutLibrary', label: labels.layouts},
+    {id: 'aurora-template-library-tab', action: 'templateLibrary', label: labels.templates},
+    {id: 'aurora-appearance-library-tab', action: 'appearanceLibrary', label: labels.appearances}
   ];
   endpoint.searchParams.set('action', 'layoutLibraryAccess');
   const documents = new WeakSet();
@@ -61,13 +64,13 @@
           const tabLink = doc.createElement('a');
           const tabLabel = doc.createElement('span');
           tabLink.target = 'AdminBodyContentFrame';
-          tabLabel.textContent = 'Pages d’accueil';
+          tabLabel.textContent = labels.title;
           tabLink.append(tabLabel);
           tab.append(tabLink);
 
           const submenu = doc.createElement('nav');
           submenu.className = 'sp_sousMenuAdmin';
-          submenu.setAttribute('aria-label', 'Pages d’accueil');
+          submenu.setAttribute('aria-label', labels.title);
           submenu.hidden = true;
           const links = entries.map(entry => {
             const library = new URL(endpoint);
@@ -95,10 +98,7 @@
                 entry.removeAttribute('aria-current');
               }
             });
-            page.spAdminLayout.getBody().getContent().load(link.href).catch(() => {
-              const frame = doc.querySelector('iframe[name="AdminBodyContentFrame"]');
-              if (frame) { frame.src = link.href; }
-            });
+            page.spAdminLayout.getBody().load(link.href);
           }
 
           tabLink.href = links[0].href;

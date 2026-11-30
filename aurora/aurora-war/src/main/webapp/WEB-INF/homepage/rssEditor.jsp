@@ -23,6 +23,10 @@
  --%>
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
+<fmt:message var="auroraLabel1" key="look.home.ui.common.searchByName"/>
+<fmt:message var="auroraLabel2" key="look.home.ui.common.searchSource"/>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <c:url value="/look/jsp/Main.jsp" var="homeUrl"/>
 <c:url value="/AuroraHomepageContent" var="manageUrl">
@@ -33,55 +37,58 @@
 </c:url>
 <view:sp-page>
   <view:sp-head-part>
-    <title>Configurer les flux RSS</title>
+    <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
+    <title><fmt:message key="look.home.ui.rssEditor.configurer.les.flux.rss"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-source-picker-v1"/>
-    <view:script src="/look/jsp/js/homepage-source-picker.js?version=15592-source-picker-v1"/>
-    <view:script src="/look/jsp/js/homepage-news.js?version=15592-layout-v6"/>
+    <view:script src="/look/jsp/js/homepage-source-picker.js?v=15592-labels"/>
+    <view:script src="/look/jsp/js/homepage-news.js?v=15592-labels"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
+    <c:set var="homepageMessageGroups" value="news,source-picker"/>
+    <%@ include file="clientMessages.jspf" %>
     <view:window><view:frame>
       <main class="homepage-content-editor">
-        <h1>Configurer les flux RSS</h1>
+        <h1><fmt:message key="look.home.ui.rssEditor.configurer.les.flux.rss"/></h1>
         <p id="news-context" class="homepage-introduction"></p>
         <form id="news-form" data-widget-type="rss">
           <view:board>
             <fieldset class="homepage-settings">
-              <legend>Contenu et affichage</legend>
+              <legend><fmt:message key="look.home.ui.common.contentAndDisplay"/></legend>
               <div class="homepage-field">
-                <label for="news-title">Titre</label>
+                <label for="news-title"><fmt:message key="look.home.ui.common.title"/></label>
                 <input id="news-title" type="text" maxlength="200">
               </div>
               <div class="homepage-placement-fields">
                 <div class="homepage-field">
-                  <label for="news-zone">Colonne</label>
+                  <label for="news-zone"><fmt:message key="look.home.ui.common.column"/></label>
                   <select id="news-zone"><%@ include file="layout-zone-options.jspf" %></select>
                 </div>
                 <div class="homepage-field">
-                  <label for="news-order">Ordre</label>
+                  <label for="news-order"><fmt:message key="look.home.ui.common.order"/></label>
                   <input id="news-order" type="number" min="0" max="10000" required>
                 </div>
               </div>
               <div class="homepage-field">
-                <label for="news-source-search">Application RSS source</label>
+                <label for="news-source-search"><fmt:message key="look.home.ui.rssEditor.application.rss.source"/></label>
                 <input id="news-source" type="hidden">
                 <div class="homepage-source-picker" data-source-type="rssAgregator" data-source-field="news-source" data-source-multiple="false">
-                  <input id="news-source-search" type="search" placeholder="Saisissez un nom…" autocomplete="off" aria-label="Rechercher une source" list="news-source-suggestions">
+                  <input id="news-source-search" type="search" placeholder="<c:out value='${auroraLabel1}'/>" autocomplete="off" aria-label="<c:out value='${auroraLabel2}'/>" list="news-source-suggestions">
                   <datalist id="news-source-suggestions"></datalist>
                   <div class="homepage-source-selection"></div>
                   <small role="status"></small>
                 </div>
-                <small>Recherchez puis sélectionnez une application RSS.</small>
+                <small><fmt:message key="look.home.ui.rssEditor.recherchez.puis.selectionnez.une.application.rss"/></small>
               </div>
               <div class="homepage-field">
-                <label for="news-rendering">Présentation</label>
-                <select id="news-rendering"><option value="aggregate">Liste avec filtres</option><option value="tabs">Onglets</option><option value="carrousel">Carrousel</option></select>
+                <label for="news-rendering"><fmt:message key="look.home.ui.rssEditor.presentation"/></label>
+                <select id="news-rendering"><option value="aggregate"><fmt:message key="look.home.ui.rssEditor.liste.avec.filtres"/></option><option value="tabs"><fmt:message key="look.home.ui.rssEditor.onglets"/></option><option value="carrousel"><fmt:message key="look.home.ui.rssEditor.carrousel"/></option></select>
               </div>
-              <label><input id="news-enabled" type="checkbox"> Afficher ce bloc</label>
+              <label><input id="news-enabled" type="checkbox"> <fmt:message key="look.home.ui.common.showWidget"/></label>
             </fieldset>
           </view:board>
           <div class="homepage-actions">
-            <button class="sp_button" id="news-save" type="submit" disabled>Enregistrer</button>
-            <a class="simple-button" href="<c:out value='${manageUrl}'/>">Retour</a>
+            <button class="sp_button" id="news-save" type="submit" disabled><fmt:message key="look.home.ui.common.save"/></button>
+            <a class="simple-button" href="<c:out value='${manageUrl}'/>"><fmt:message key="look.home.ui.common.back"/></a>
           </div>
           <p id="news-status" role="status" aria-live="polite"></p>
         </form>

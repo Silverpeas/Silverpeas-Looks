@@ -23,6 +23,8 @@
  --%>
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <c:url value="/look/jsp/Main.jsp" var="homeUrl"/>
 <c:url value="/AuroraHomepageContent" var="manageUrl">
@@ -33,60 +35,63 @@
 </c:url>
 <view:sp-page>
   <view:sp-head-part>
-    <title>Configurer l’image</title>
+    <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
+    <title><fmt:message key="look.home.ui.imageEditor.configurer.limage"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v1"/>
-    <view:script src="/look/jsp/js/homepage-image.js?version=15592-layout-v6"/>
+    <view:script src="/look/jsp/js/homepage-image.js?v=15592-labels"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
+    <c:set var="homepageMessageGroups" value="image"/>
+    <%@ include file="clientMessages.jspf" %>
     <view:window><view:frame>
       <main class="homepage-content-editor">
-        <h1>Configurer l’image</h1>
+        <h1><fmt:message key="look.home.ui.imageEditor.configurer.limage"/></h1>
         <p id="news-context" class="homepage-introduction"></p>
         <form id="news-form" data-widget-type="image">
           <view:board>
             <fieldset class="homepage-settings">
-              <legend>Contenu et affichage</legend>
+              <legend><fmt:message key="look.home.ui.common.contentAndDisplay"/></legend>
               <div class="homepage-field">
-                <label for="news-title">Nom du widget</label>
+                <label for="news-title"><fmt:message key="look.home.ui.imageEditor.nom.du.widget"/></label>
                 <input id="news-title" type="text" maxlength="200">
               </div>
               <div class="homepage-placement-fields">
                 <div class="homepage-field">
-                  <label for="news-zone">Colonne</label>
+                  <label for="news-zone"><fmt:message key="look.home.ui.common.column"/></label>
                   <select id="news-zone"><%@ include file="layout-zone-options.jspf" %></select>
                 </div>
                 <div class="homepage-field">
-                  <label for="news-order">Ordre</label>
+                  <label for="news-order"><fmt:message key="look.home.ui.common.order"/></label>
                   <input id="news-order" type="number" min="0" max="10000" required>
                 </div>
               </div>
               <div class="homepage-field">
-                <label for="image-file">Image</label>
+                <label for="image-file"><fmt:message key="look.home.ui.imageEditor.image"/></label>
                 <input id="image-file" type="file" disabled accept="image/png,image/jpeg,image/gif,image/webp">
-                <p>PNG, JPEG, GIF ou WebP, 5 Mo maximum.</p>
+                <p><fmt:message key="look.home.ui.imageEditor.png.jpeg.gif.ou.webp.5.mo.maximum"/></p>
                 <input id="image-name" type="hidden">
                 <img id="image-preview" class="homepage-image-preview" alt="" hidden>
               </div>
               <div class="homepage-field">
-                <label for="image-alt">Texte alternatif</label>
+                <label for="image-alt"><fmt:message key="look.home.ui.imageEditor.texte.alternatif"/></label>
                 <input id="image-alt" type="text" maxlength="200" aria-describedby="image-alt-help">
-                <p id="image-alt-help">Décrivez l’image pour les personnes qui ne peuvent pas la voir. Laissez vide si elle est décorative.</p>
+                <p id="image-alt-help"><fmt:message key="look.home.ui.imageEditor.decrivez.limage.pour.les.personnes.qui.ne.peuvent"/></p>
               </div>
               <div class="homepage-field">
-                <label for="image-url">Lien (facultatif)</label>
+                <label for="image-url"><fmt:message key="look.home.ui.imageEditor.lien.facultatif"/></label>
                 <input id="image-url" type="text" maxlength="2048" placeholder="https://…">
               </div>
               <div class="homepage-field">
-                <label for="image-target">Ouvrir le lien dans</label>
-                <select id="image-target"><option value="_self">La même fenêtre</option><option value="_blank">Un nouvel onglet</option><option value="_top">La fenêtre principale</option><option value="_parent">La fenêtre parente</option></select>
+                <label for="image-target"><fmt:message key="look.home.ui.imageEditor.ouvrir.le.lien.dans"/></label>
+                <select id="image-target"><option value="_self"><fmt:message key="look.home.ui.imageEditor.la.meme.fenetre"/></option><option value="_blank"><fmt:message key="look.home.ui.imageEditor.un.nouvel.onglet"/></option><option value="_top"><fmt:message key="look.home.ui.imageEditor.la.fenetre.principale"/></option><option value="_parent"><fmt:message key="look.home.ui.imageEditor.la.fenetre.parente"/></option></select>
               </div>
-              <label><input id="news-enabled" type="checkbox"> Afficher ce bloc</label>
+              <label><input id="news-enabled" type="checkbox"> <fmt:message key="look.home.ui.common.showWidget"/></label>
             </fieldset>
           </view:board>
           <div class="homepage-actions">
-            <button class="sp_button" id="news-save" type="submit" disabled>Enregistrer</button>
-            <a class="simple-button" href="<c:out value='${manageUrl}'/>">Retour</a>
+            <button class="sp_button" id="news-save" type="submit" disabled><fmt:message key="look.home.ui.common.save"/></button>
+            <a class="simple-button" href="<c:out value='${manageUrl}'/>"><fmt:message key="look.home.ui.common.back"/></a>
           </div>
           <p id="news-status" role="status" aria-live="polite"></p>
         </form>

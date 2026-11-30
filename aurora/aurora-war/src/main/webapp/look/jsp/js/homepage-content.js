@@ -37,18 +37,18 @@ function homepageContentRequest(target, options = {}) {
     xhr.onload = () => {
       if (xhr.status < 200 || xhr.status >= 300) {
         reject(new Error(xhr.status === 409
-            ? 'Ce contenu a été modifié ailleurs. Rechargez la page avant de réessayer.'
-            : `Opération impossible (${xhr.status}).`));
+            ? window.auroraHomepageMessage("content.ce-contenu-a-ete-modifie-ailleurs-rechargez")
+            : window.auroraHomepageMessage("content.operation-impossible-0", xhr.status)));
         return;
       }
       try {
         resolve(JSON.parse(xhr.responseText));
       } catch (error) {
-        reject(new Error('Réponse du serveur invalide. Vérifiez votre session.'));
+        reject(new Error(window.auroraHomepageMessage("content.reponse-du-serveur-invalide-verifiez-votre-session")));
       }
     };
-    xhr.onerror = () => reject(new Error('Impossible de joindre le serveur.'));
-    xhr.ontimeout = () => reject(new Error('Le serveur ne répond pas. Réessayez.'));
+    xhr.onerror = () => reject(new Error(window.auroraHomepageMessage("content.impossible-de-joindre-le-serveur")));
+    xhr.ontimeout = () => reject(new Error(window.auroraHomepageMessage("content.le-serveur-ne-repond-pas-reessayez")));
     xhr.timeout = 60000;
     xhr.send(body || null);
   });

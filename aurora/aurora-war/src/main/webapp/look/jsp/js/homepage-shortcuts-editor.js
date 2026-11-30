@@ -65,7 +65,7 @@ window.AuroraHomeShortcuts = (() => {
         fieldset.append(element);
         return element;
       };
-      const handle = iconButton('Déplacer le raccourci ' + (index + 1) + ' (flèches haut et bas au clavier)',
+      const handle = iconButton(window.auroraHomepageMessage("shortcuts-editor.deplacer-le-raccourci") + (index + 1) + window.auroraHomepageMessage("shortcuts-editor.fleches-haut-et-bas-au-clavier"),
         'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01');
       handle.className += ' homepage-shortcut-grip';
       handle.draggable = true;
@@ -112,7 +112,7 @@ window.AuroraHomeShortcuts = (() => {
       cell().append(handle);
       const row = {inputs: {}, element: fieldset, handle, reorder};
       rows.push(row);
-      const labels = {label: 'Libellé', url: 'URL', target: 'Cible'};
+      const labels = {label: window.auroraHomepageMessage("shortcuts-editor.libelle"), url: 'URL', target: window.auroraHomepageMessage("shortcuts-editor.cible")};
       ['label', 'url', 'target'].forEach(key => {
         const wrapper = cell();
         const input = document.createElement(key === 'target' ? 'select' : 'input');
@@ -120,9 +120,9 @@ window.AuroraHomeShortcuts = (() => {
         input.setAttribute('aria-label', labels[key] + ' du raccourci ' + (index + 1));
         if (key === 'target') {
           const options = new Map([
-            ['', 'Par défaut'], ['_self', 'Même cadre'], ['_blank', 'Nouvel onglet'],
-            ['bottomFrame', 'Zone de contenu Silverpeas'], ['_top', 'Fenêtre entière'],
-            ['_parent', 'Cadre parent']
+            ['', window.auroraHomepageMessage("shortcuts-editor.targetDefault")], ['_self', window.auroraHomepageMessage("shortcuts-editor.targetSameFrame")], ['_blank', window.auroraHomepageMessage("shortcuts-editor.targetNewTab")],
+            ['bottomFrame', window.auroraHomepageMessage("shortcuts-editor.zone-de-contenu-silverpeas")], ['_top', window.auroraHomepageMessage("shortcuts-editor.fenetre-entiere")],
+            ['_parent', window.auroraHomepageMessage("shortcuts-editor.cadre-parent")]
           ]);
           // Preserve named frames already configured, even when they are custom.
           if (entry.target && !options.has(entry.target)) { options.set(entry.target, entry.target); }
@@ -149,12 +149,12 @@ window.AuroraHomeShortcuts = (() => {
       image.accept = 'image/png,image/jpeg,image/gif,image/webp';
       image.id = 'shortcut-' + index + '-image';
       image.hidden = true;
-      const imageLabel = iconButton('Importer l’icône du raccourci ' + (index + 1),
+      const imageLabel = iconButton(window.auroraHomepageMessage("shortcuts-editor.importer-licone-du-raccourci") + (index + 1),
         'M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5');
       imageLabel.addEventListener('click', () => image.click());
       const preview = document.createElement('img');
       preview.className = 'homepage-shortcut-preview';
-      preview.alt = 'Aperçu de l’icône';
+      preview.alt = window.auroraHomepageMessage("shortcuts-editor.apercu-de-licone");
       const refreshPreview = () => {
         preview.hidden = !row.inputs.iconUrl.value;
         preview.src = row.inputs.iconUrl.value;
@@ -169,11 +169,11 @@ window.AuroraHomeShortcuts = (() => {
         const disabled = controls.map(control => control.disabled);
         controls.forEach(control => { control.disabled = true; });
         document.getElementById('shortcut-add').disabled = true;
-        message.textContent = 'Envoi de l’image…';
+        message.textContent = window.auroraHomepageMessage("shortcuts-editor.envoi-de-limage");
         try {
           row.inputs.iconUrl.value = await uploadImage(image.files[0]);
           refreshPreview();
-          message.textContent = 'Image importée. Enregistrez le widget pour appliquer la modification.';
+          message.textContent = window.auroraHomepageMessage("shortcuts-editor.image-importee-enregistrez-le-widget-pour-appliquer");
         } catch (error) { message.textContent = error.message; }
         finally {
           uploading = false;
@@ -189,7 +189,7 @@ window.AuroraHomeShortcuts = (() => {
       iconCell.append(imageControls, message);
       const actions = document.createElement('div');
       actions.className = 'homepage-shortcut-actions';
-      const remove = iconButton('Supprimer le raccourci ' + (index + 1),
+      const remove = iconButton(window.auroraHomepageMessage("shortcuts-editor.supprimer-le-raccourci") + (index + 1),
         'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7');
       remove.className += ' homepage-shortcut-remove';
       remove.addEventListener('click', () => {

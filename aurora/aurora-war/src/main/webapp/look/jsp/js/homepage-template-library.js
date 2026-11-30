@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded', function() {
     drawer.hidden = false;
     workspace.classList.add('has-preview');
     preview.replaceChildren();
-    status.textContent = 'Chargement de l’aperçu…';
+    status.textContent = library.dataset.previewLoading;
     full.href = link.href;
     full.hidden = false;
     close.focus();
@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', function() {
       status.textContent = '';
     } catch (error) {
       if (!request.signal.aborted) {
-        status.textContent = 'Impossible de charger l’aperçu.';
+        status.textContent = library.dataset.previewError;
       }
     }
   }
