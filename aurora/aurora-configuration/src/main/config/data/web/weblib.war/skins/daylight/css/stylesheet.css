@@ -972,7 +972,7 @@ div.yuimenu {
   font-size: 1.15em;
 }
 
-#faq-home h4 span,
+:is(#faq-home, .homepage-faq) h4 span,
 .spaceHome #bloc-advancedSeach h4 span,
 .spaceHome #portletPages .header * span,
 .spaceHome #portletPages .header h2.portlet-title span {
@@ -1019,7 +1019,7 @@ div.yuimenu {
 }
 
 .main-home-page #bloc-advancedSeach h4,
-.main-home-page #faq-home h4 {
+.main-home-page :is(#faq-home, .homepage-faq) h4 {
   display: block;
   justify-content: center;
   width: auto;
@@ -1571,7 +1571,7 @@ silverpeas-calendar-event-occurrence-list .full-date {
 
 .main-home-page #bloc-advancedSeach h4:after,
 .spaceHome #bloc-advancedSeach h4:after,
-.main-home-page #faq-home h4:after,
+.main-home-page :is(#faq-home, .homepage-faq) h4:after,
 .main-home-page #weather-home h4:after {
   border: 0;
   height: 0;
@@ -1987,7 +1987,7 @@ silverpeas-calendar-event-occurrence-list div.section-day-date {
   order: 4;
 }
 
-#faq-home {
+:is(#faq-home, .homepage-faq) {
   order: 5;
 }
 
@@ -2018,7 +2018,7 @@ silverpeas-calendar-event-occurrence-list div.section-day-date {
   flex-basis: calc(50% - 5em);
 }
 
-.principal-main-container #new-users-home {
+.principal-main-container :is(#new-users-home, .homepage-users) {
   order: 3;
   flex-basis: calc(50% - 5em);
 }
@@ -2541,7 +2541,7 @@ ul li.category:last-child,
 }
 
 /* BLOC NEW USER */
-.main-home-page #new-users-home .new-users-list {
+.main-home-page :is(#new-users-home, .homepage-users) .new-users-list {
   margin: 0;
   padding: 0;
   display: flex;
@@ -2551,7 +2551,7 @@ ul li.category:last-child,
   justify-content: space-evenly;
 }
 
-.main-home-page #new-users-home .new-users-list li {
+.main-home-page :is(#new-users-home, .homepage-users) .new-users-list li {
   flex-basis: 28ch;
 }
 
@@ -2629,7 +2629,7 @@ span.sp-path>.sp-path-spaces span:last-child:before {
 }
 
 #last-publication-home .last-publication-list li,
-#faq-home p {
+:is(#faq-home, .homepage-faq) p {
   padding-bottom: 1em;
   margin-bottom: 0;
 }
@@ -2836,11 +2836,11 @@ ul#categories .category,
 
 /*** FAQ BLOC ***/
 
-#faq-home {
+:is(#faq-home, .homepage-faq) {
   position: relative;
 }
 
-#faq-home p a {
+:is(#faq-home, .homepage-faq) p a {
   display: block;
   font-size: 1.2em;
   font-style: italic;
