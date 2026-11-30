@@ -38,7 +38,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.silverpeas.core.admin.service.OrganizationController;
+import org.silverpeas.core.admin.user.model.Group;
 import org.silverpeas.core.admin.user.model.UserDetail;
+import org.silverpeas.core.util.SilverpeasArrayList;
 import org.silverpeas.core.test.unit.extention.JEETestContext;
 import org.silverpeas.core.web.mvc.controller.MainSessionController;
 import org.silverpeas.kernel.test.extension.EnableSilverTestEnv;
@@ -738,6 +740,47 @@ class HomepageContentServletTest {
   }
 
   @Test
+  void savesAudiencePriorityAndKeepsTheSelectedVariant() throws Exception {
+    var page = new HomepagePage("skins", "waves", "8");
+    store.saveGroupVariants(page, java.util.List.of("8", "2"));
+    when(user.isAccessAdmin()).thenReturn(true);
+    when(request.getContextPath()).thenReturn("/silverpeas");
+    when(request.getParameter("action")).thenReturn("saveGroupVariants");
+    when(request.getParameter("owner")).thenReturn(page.reference());
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    when(request.getParameter("groups")).thenReturn("2,8");
+    try (var provider = mockStatic(OrganizationController.class)) {
+      servlet.doPost(request, response);
+    }
+    assertEquals(java.util.List.of("2", "8"), store.groupVariants(page));
+    verify(response).sendRedirect("/silverpeas/AuroraHomepageContent?action=manage&kind=skins"
+        + "&owner=waves%7E8&language=fr&groupsSaved=true");
+  }
+
+  @Test
+  void rejectsNewAudienceGroupsFromAnInvisibleDomain() throws Exception {
+    var page = new HomepagePage("spaces", "WA12");
+    when(user.isDomainRestricted()).thenReturn(true);
+    when(user.getDomainId()).thenReturn("1");
+    when(request.getParameter("kind")).thenReturn(page.kind());
+    when(request.getParameter("owner")).thenReturn(page.owner());
+    when(request.getParameter("action")).thenReturn("saveGroupVariants");
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    when(request.getParameter("groups")).thenReturn("8");
+    var organization = mock(OrganizationController.class);
+    when(organization.getUserManageableSpaceIds("42")).thenReturn(new String[]{"WA12"});
+    var group = mock(Group.class);
+    when(group.getDomainId()).thenReturn("2");
+    when(organization.getGroup("8")).thenReturn(group);
+    try (var provider = mockStatic(OrganizationController.class)) {
+      provider.when(OrganizationController::get).thenReturn(organization);
+      servlet.doPost(request, response);
+    }
+    assertTrue(store.groupVariants(page).isEmpty());
+    verify(response).sendError(HttpServletResponse.SC_BAD_REQUEST);
+  }
+
+  @Test
   void skinReadAccessIsLimitedToTheCurrentSkin() {
     assertTrue(servlet.isAllowed(controller, new HomepagePage("skins", "waves"), false, "waves"));
     assertFalse(servlet.isAllowed(controller, new HomepagePage("skins", "other"), false, "waves"));
@@ -878,20 +921,35 @@ class HomepageContentServletTest {
     when(controller.getFavoriteLanguage()).thenReturn("fr");
     var dispatcher = mock(jakarta.servlet.RequestDispatcher.class);
     when(request.getRequestDispatcher("/WEB-INF/homepage/manage.jsp")).thenReturn(dispatcher);
-    servlet.doGet(request, response);
-    verify(request).setAttribute(eq("homepageWidgets"), argThat(value ->
-        value instanceof java.util.List<?> widgets && widgets.isEmpty()));
-    verify(request).setAttribute(eq("newShortcutsWidgetId"), argThat(v -> v.toString().startsWith("shortcuts-")));
-    verify(request).setAttribute(eq("newNewsWidgetId"), argThat(v -> v.toString().startsWith("news-")));
-    verify(request).setAttribute(eq("newWidgetId"), argThat(v -> v.toString().startsWith("html-")));
-    verify(request).setAttribute("homepageLanguage", "fr");
-    verify(request).setAttribute("homepageActiveLayoutPreset", "SINGLE");
-    verify(dispatcher).forward(request, response);
+    var organization = mock(OrganizationController.class);
+    var agents = mock(Group.class);
+    var schools = mock(Group.class);
+    when(agents.getId()).thenReturn("1");
+    when(agents.getName()).thenReturn("Agents");
+    when(schools.getId()).thenReturn("2");
+    when(schools.getName()).thenReturn("Écoles");
+    var groups = new SilverpeasArrayList<Group>();
+    groups.add(schools);
+    groups.add(agents);
+    when(organization.<Group>searchGroups(any(), eq(false))).thenReturn(groups);
+    try (var provider = mockStatic(OrganizationController.class)) {
+      provider.when(OrganizationController::get).thenReturn(organization);
+      servlet.doGet(request, response);
+      verify(request).setAttribute(eq("homepageWidgets"), argThat(value ->
+          value instanceof java.util.List<?> widgets && widgets.isEmpty()));
+      verify(request).setAttribute(eq("newShortcutsWidgetId"), argThat(v -> v.toString().startsWith("shortcuts-")));
+      verify(request).setAttribute(eq("newNewsWidgetId"), argThat(v -> v.toString().startsWith("news-")));
+      verify(request).setAttribute(eq("newWidgetId"), argThat(v -> v.toString().startsWith("html-")));
+      verify(request).setAttribute("homepageLanguage", "fr");
+      verify(request).setAttribute("homepageActiveLayoutPreset", "SINGLE");
+      verify(dispatcher).forward(request, response);
 
-    var page = new HomepagePage("skins", "waves");
-    store.applyLayout(page, HomepageLayout.Preset.WIDE_LEFT, null, null, store.layoutRevision(page));
-    servlet.doGet(request, response);
-    verify(request).setAttribute("homepageActiveLayoutPreset", "WIDE_LEFT");
+      var page = new HomepagePage("skins", "waves");
+      store.applyLayout(page, HomepageLayout.Preset.WIDE_LEFT, null, null, store.layoutRevision(page));
+      servlet.doGet(request, response);
+      verify(request).setAttribute("homepageActiveLayoutPreset", "WIDE_LEFT");
+      verify(request, times(2)).setAttribute("homepageAvailableGroups", java.util.List.of(agents, schools));
+    }
   }
 
   @Test
