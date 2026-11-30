@@ -56,6 +56,174 @@ whenSilverpeasReady(function() {
   const search = management.querySelector('[data-catalog-search]');
   const catalogMessage = management.querySelector('[data-catalog-message]');
   const normalize = value => value.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{Mark}/gu, '');
+
+  const groupForm = management.querySelector('.homepage-audience-form');
+  if (groupForm) {
+    const priorities = groupForm.querySelector('.homepage-audience-priorities');
+    const groupSearch = groupForm.querySelector('#homepage-group-search');
+    const suggestions = groupForm.querySelector('#homepage-group-suggestions');
+    const options = Array.from(suggestions.children);
+    const groupStatus = groupForm.querySelector('[data-group-status]');
+    const submission = groupForm.elements.groups;
+    const save = groupForm.querySelector('[type="submit"]');
+    const getOrder = () => Array.from(priorities.children, row => row.dataset.groupId).filter(Boolean).join(',');
+    const initialOrder = getOrder();
+    let matches = [];
+    let activeOption;
+    let dragged;
+
+    function refreshGroups(message = '') {
+      submission.value = getOrder();
+      save.disabled = submission.value === initialOrder;
+      groupStatus.textContent = message;
+    }
+
+    function selectSuggestion(option) {
+      activeOption?.setAttribute('aria-selected', 'false');
+      activeOption = option;
+      if (option) {
+        option.setAttribute('aria-selected', 'true');
+        groupSearch.setAttribute('aria-activedescendant', option.id);
+        option.scrollIntoView({block: 'nearest'});
+      } else {
+        groupSearch.removeAttribute('aria-activedescendant');
+      }
+    }
+
+    function showSuggestions(open) {
+      suggestions.hidden = !open;
+      groupSearch.setAttribute('aria-expanded', String(open));
+      if (!open) { selectSuggestion(); }
+    }
+
+    function filterGroups() {
+      const query = normalize(groupSearch.value.trim());
+      const selected = new Set(submission.value.split(','));
+      selectSuggestion();
+      matches = options.filter(option => {
+        option.hidden = selected.has(option.dataset.groupId)
+            || !normalize(option.dataset.name).includes(query);
+        return !option.hidden;
+      });
+      showSuggestions(matches.length > 0);
+      groupStatus.textContent = matches.length === 0 ? 'Aucun groupe disponible.' : '';
+    }
+
+    function addGroup(option) {
+      const {groupId, name} = option.dataset;
+      const nextLength = submission.value.length + (submission.value ? 1 : 0) + groupId.length;
+      if (nextLength > 4096) {
+        showSuggestions(false);
+        groupStatus.textContent = 'Le nombre maximal de groupes a été atteint.';
+        return;
+      }
+      const row = groupForm.querySelector('[data-group-row]').content.firstElementChild.cloneNode(true);
+      row.dataset.groupId = groupId;
+      row.querySelector('[data-group-name]').textContent = name;
+      priorities.append(row);
+      groupSearch.value = '';
+      showSuggestions(false);
+      refreshGroups(`Groupe ajouté : ${name}.`);
+    }
+
+    groupSearch.addEventListener('focus', filterGroups);
+    groupSearch.addEventListener('click', () => { if (suggestions.hidden) { filterGroups(); } });
+    groupSearch.addEventListener('input', filterGroups);
+    groupSearch.addEventListener('blur', () => showSuggestions(false));
+    groupSearch.addEventListener('keydown', event => {
+      if (event.isComposing) { return; }
+      if (event.key === 'Escape' && !suggestions.hidden) {
+        event.preventDefault();
+        showSuggestions(false);
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        if (activeOption) { addGroup(activeOption); }
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (suggestions.hidden) { filterGroups(); }
+        const direction = event.key === 'ArrowDown' ? 1 : -1;
+        const index = activeOption ? matches.indexOf(activeOption) + direction
+            : direction === 1 ? 0 : matches.length - 1;
+        selectSuggestion(matches[Math.max(0, Math.min(index, matches.length - 1))]);
+      }
+    });
+    suggestions.addEventListener('mousedown', event => event.preventDefault());
+    suggestions.addEventListener('click', event => {
+      const option = event.target.closest('[role="option"]');
+      if (option && !option.hidden) {
+        groupSearch.focus();
+        addGroup(option);
+      }
+    });
+
+    function moveGroup(row, target, after) {
+      const previousOrder = getOrder();
+      if (after) {
+        target.after(row);
+      } else {
+        target.before(row);
+      }
+      row.querySelector('[data-group-action="move"]').focus();
+      if (getOrder() !== previousOrder) {
+        const position = getOrder().split(',').indexOf(row.dataset.groupId) + 1;
+        refreshGroups(`${row.querySelector('[data-group-name]').textContent} : priorité ${position}.`);
+      }
+    }
+
+    priorities.addEventListener('keydown', event => {
+      const handle = event.target.closest('[data-group-action="move"]');
+      if (!handle || !['ArrowUp', 'ArrowDown'].includes(event.key)) { return; }
+      event.preventDefault();
+      const row = handle.closest('li');
+      const down = event.key === 'ArrowDown';
+      const target = down ? row.nextElementSibling : row.previousElementSibling;
+      if (target?.dataset.groupId) { moveGroup(row, target, down); }
+    });
+    priorities.addEventListener('pointerdown', event => {
+      const handle = event.target.closest('[data-group-action="move"]');
+      if (!handle || !event.isPrimary || event.button !== 0) { return; }
+      handle.focus();
+      priorities.setPointerCapture(event.pointerId);
+      dragged = {row: handle.closest('li'), pointerId: event.pointerId, target: null};
+    });
+
+    function clearDropTarget() {
+      dragged?.target?.removeAttribute('data-group-drop');
+    }
+
+    priorities.addEventListener('pointermove', event => {
+      if (dragged?.pointerId !== event.pointerId) { return; }
+      clearDropTarget();
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('li');
+      dragged.target = target?.dataset.groupId && target.parentElement === priorities && target !== dragged.row ? target : null;
+      if (dragged.target) {
+        const bounds = target.getBoundingClientRect();
+        dragged.after = event.clientY >= bounds.top + bounds.height / 2;
+        target.setAttribute('data-group-drop', dragged.after ? 'after' : 'before');
+      }
+    });
+    priorities.addEventListener('pointerup', event => {
+      if (dragged?.pointerId !== event.pointerId || !dragged.target) { return; }
+      moveGroup(dragged.row, dragged.target, dragged.after);
+    });
+    priorities.addEventListener('lostpointercapture', event => {
+      if (dragged?.pointerId !== event.pointerId) { return; }
+      clearDropTarget();
+      dragged = null;
+    });
+    priorities.addEventListener('click', event => {
+      const button = event.target.closest('[data-group-action="remove"]');
+      if (!button) { return; }
+      const row = button.closest('li');
+      const name = row.querySelector('[data-group-name]').textContent;
+      const neighbor = row.nextElementSibling || row.previousElementSibling;
+      row.remove();
+      refreshGroups();
+      (neighbor?.querySelector('[data-group-action="remove"]') || groupSearch).focus();
+      groupStatus.textContent = `Groupe retiré : ${name}.`;
+    });
+    refreshGroups();
+  }
   let category = 'all';
   let saving = false;
   let dirty = false;
@@ -165,7 +333,7 @@ whenSilverpeasReady(function() {
     }
 
     let dragged;
-    let dropZone;
+    let dropPosition;
 
     function setDirty(value) {
       dirty = value;
@@ -308,41 +476,62 @@ whenSilverpeasReady(function() {
       event.dataTransfer.setData('text/plain', dragged.dataset.widget);
       dragged.classList.add('homepage-dragging');
     });
-    function markDropZone(zone) {
-      if (dropZone === zone) { return; }
-      if (dropZone) { delete dropZone.dataset.dropTarget; }
-      dropZone = zone;
-      if (dropZone) { dropZone.dataset.dropTarget = ''; }
+    function findDropPosition(event) {
+      const zone = event.target.closest('[data-preview-zone]');
+      if (!dragged || !zone || saving) { return; }
+      const items = Array.from(zone.querySelector('ul').children).filter(card => card !== dragged);
+      const before = items.find(card => {
+        const bounds = card.getBoundingClientRect();
+        return event.clientY < bounds.top + bounds.height / 2;
+      });
+      const marker = before || items[items.length - 1];
+      return {zone, before: before || null, marker};
+    }
+
+    function markDropPosition(position) {
+      if (dropPosition?.zone === position?.zone && dropPosition?.before === position?.before
+          && dropPosition?.marker === position?.marker) { return; }
+      if (dropPosition) {
+        delete dropPosition.zone.dataset.dropTarget;
+        if (dropPosition.marker) { delete dropPosition.marker.dataset.dropPosition; }
+      }
+      dropPosition = position;
+      if (position) {
+        position.zone.dataset.dropTarget = position.marker ? 'widgets' : 'empty';
+        if (position.marker) {
+          position.marker.dataset.dropPosition = position.before ? 'before' : 'after';
+        }
+      }
+    }
+
+    function finishDrag() {
+      markDropPosition();
+      if (dragged) { dragged.classList.remove('homepage-dragging'); }
+      dragged = undefined;
     }
 
     preview.addEventListener('dragover', function(event) {
-      const zone = event.target.closest('[data-preview-zone]');
-      if (!dragged || !zone) { return; }
-      markDropZone(zone);
+      const position = findDropPosition(event);
+      markDropPosition(position);
+      if (!position) { return; }
       event.preventDefault();
       event.dataTransfer.dropEffect = 'move';
     });
+    preview.addEventListener('dragleave', function(event) {
+      if (!event.relatedTarget || !preview.contains(event.relatedTarget)) { markDropPosition(); }
+    });
     preview.addEventListener('drop', function(event) {
-      const zone = event.target.closest('[data-preview-zone]');
-      if (!dragged || !zone || saving) { return; }
-      event.preventDefault();
-      const target = event.target.closest('.homepage-widget-card');
-      if (target === dragged) { return; }
-      let before = null;
-      if (target) {
-        const bounds = target.getBoundingClientRect();
-        before = event.clientY < bounds.top + bounds.height / 2 ? target : target.nextElementSibling;
+      const position = findDropPosition(event);
+      if (position) {
+        event.preventDefault();
+        if (dragged.parentElement !== position.zone.querySelector('ul')
+            || dragged.nextElementSibling !== position.before) {
+          move(dragged, position.zone, position.before);
+        }
       }
-      move(dragged, zone, before);
-      dragged.classList.remove('homepage-dragging');
-      markDropZone(null);
-      dragged = undefined;
+      finishDrag();
     });
-    preview.addEventListener('dragend', function() {
-      markDropZone(null);
-      if (dragged) { dragged.classList.remove('homepage-dragging'); }
-      dragged = undefined;
-    });
+    preview.addEventListener('dragend', finishDrag);
     preview.addEventListener('change', function(event) {
       const control = event.target.closest('[data-widget-zone]');
       if (!control || saving) { return; }

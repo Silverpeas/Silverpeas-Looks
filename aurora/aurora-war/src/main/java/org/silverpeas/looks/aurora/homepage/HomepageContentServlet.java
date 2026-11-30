@@ -30,7 +30,10 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.silverpeas.core.admin.domain.model.Domain;
 import org.silverpeas.core.admin.service.OrganizationController;
+import org.silverpeas.core.admin.user.model.Group;
+import org.silverpeas.core.admin.user.model.GroupsSearchCriteria;
 import org.silverpeas.core.util.JSONCodec;
 import org.silverpeas.core.web.mvc.controller.MainSessionController;
 import org.silverpeas.core.web.util.viewgenerator.html.GraphicElementFactory;
@@ -212,17 +215,27 @@ public class HomepageContentServlet extends HttpServlet {
         }
         var groups = value.isBlank() ? java.util.List.<String>of()
             : Arrays.stream(value.split(",", -1)).map(String::strip).toList();
-        for (String group : groups) {
-          HomepagePage.validateGroupId(group);
-          if (OrganizationController.get().getGroup(group) == null
-              && !store.groupVariants(page).contains(group)) {
+        var existing = store.groupVariants(page);
+        var organization = OrganizationController.get();
+        var user = controller.getCurrentUserDetail();
+        for (String id : groups) {
+          HomepagePage.validateGroupId(id);
+          if (existing.contains(id)) {
+            continue;
+          }
+          Group group = organization.getGroup(id);
+          if (group == null || user.isDomainRestricted()
+              && !Domain.MIXED_DOMAIN_ID.equals(group.getDomainId())
+              && !user.getDomainId().equals(group.getDomainId())) {
             throw new IllegalArgumentException("Unknown homepage group");
           }
         }
         store.saveGroupVariants(page, groups);
+        var editedPage = page.groupId() != null && groups.contains(page.groupId())
+            ? page : page.defaultPage();
         response.sendRedirect(request.getContextPath() + "/AuroraHomepageContent?action=manage&kind="
-            + page.kind() + "&owner=" + encode(page.owner())
-            + "&language=" + encode(request.getParameter("language")));
+            + page.kind() + "&owner=" + encode(editedPage.reference())
+            + "&language=" + encode(request.getParameter("language")) + "&groupsSaved=true");
         return;
       }
       if ("appearance".equals(action) || "appearanceCss".equals(action)) {
@@ -900,14 +913,26 @@ public class HomepageContentServlet extends HttpServlet {
     } else if ("manage".equals(action)) {
       request.setAttribute("homepageCsrf", csrf);
       var groups = store.groupVariants(page);
-      request.setAttribute("homepageGroupIds", String.join(", ", groups));
       request.setAttribute("homepageSelectedGroup", page.groupId());
+      var organization = OrganizationController.get();
+      var user = MainSessionController.getInstance(request.getSession(false)).getCurrentUserDetail();
+      var criterion = new GroupsSearchCriteria();
+      if (user.isDomainRestricted()) {
+        criterion.onMixedDomainOrOnDomainId(user.getDomainId());
+      }
+      var availableGroups = organization.<Group>searchGroups(criterion, false).stream()
+          .sorted(java.util.Comparator.comparing(
+              Group::getName, String.CASE_INSENSITIVE_ORDER)
+              .thenComparing(Group::getId))
+          .toList();
+      var availableLabels = new java.util.HashMap<String, String>();
+      availableGroups.forEach(group -> availableLabels.put(group.getId(), group.getName()));
       var labels = new java.util.LinkedHashMap<String, String>();
       for (String id : groups) {
-        var group = OrganizationController.get().getGroup(id);
-        labels.put(id, group == null ? id : group.getName() + " (" + id + ")");
+        labels.put(id, availableLabels.getOrDefault(id, "Groupe (" + id + ")"));
       }
       request.setAttribute("homepageGroups", labels);
+      request.setAttribute("homepageAvailableGroups", availableGroups);
       synchronized (store) {
         var appearance = store.readAppearance(page);
         var appearanceChoices = store.appearanceChoices();
