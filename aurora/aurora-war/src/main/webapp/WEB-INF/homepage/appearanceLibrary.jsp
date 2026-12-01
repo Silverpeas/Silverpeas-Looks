@@ -30,7 +30,7 @@
 <c:url value="/AuroraHomepageContent" var="libraryUrl">
   <c:param name="action" value="appearanceLibrary"/>
 </c:url>
-<c:url value="/look/jsp/js/homepage-appearance.min.js?v=15592-labels" var="editorScript"/>
+<c:url value="/look/jsp/js/homepage-appearance.min.js?v=15592-appearance-modes" var="editorScript"/>
 <view:sp-page>
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
@@ -84,6 +84,12 @@
             <textarea id="homepage-css" name="css" aria-describedby="homepage-css-help"
                       maxlength="${homepageCssLimit}" rows="14" spellcheck="false">
 <c:out value="${editedAppearance.css}"/></textarea>
+            <c:if test="${not empty editedAppearance and not editedAppearance.builtIn}">
+              <label>
+                <input type="checkbox" name="propagateAppearance" value="true">
+                <fmt:message key="look.home.ui.appearance.propagate"/>
+              </label>
+            </c:if>
             <button type="submit" data-save><fmt:message key="look.home.ui.common.save"/></button>
             <p role="status" data-css-status></p>
           </form>

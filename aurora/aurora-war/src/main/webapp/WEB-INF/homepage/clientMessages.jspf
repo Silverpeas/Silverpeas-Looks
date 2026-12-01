@@ -34,7 +34,7 @@
           modifications-enregistrees-dans-la-bibliotheque, apparence-appliquee-a-la-page-daccueil,
           impossible-de-joindre-le-serveur, remplacer-le-brouillon-css-par-cette-apparence, appearance-unavailable,
           apparence-chargee-dans-lapercu-cliquez-sur-appliquer, le-brouillon-a-change-pendant-le-chargement,
-          impossible-de-charger-cette-apparence, defaultPreview, changedElsewhere
+          impossible-de-charger-cette-apparence, builtInReadOnly, changedElsewhere, discardCssDraft
         </c:set>
       </c:when>
       <c:when test="${messageGroup == 'content'}">
