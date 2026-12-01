@@ -681,7 +681,16 @@ public class HomepageContentStore {
       PublicationsConfiguration publicationsConfiguration,
       EventsConfiguration eventsConfiguration, RssConfiguration rssConfiguration,
       FaqConfiguration faqConfiguration, UsersConfiguration usersConfiguration,
-      SubscriptionsConfiguration subscriptionsConfiguration, ShortcutsConfiguration shortcutsConfiguration, SearchConfiguration searchConfiguration, BookmarksConfiguration bookmarksConfiguration, NavigationConfiguration navigationConfiguration, ImageConfiguration imageConfiguration, MediaConfiguration mediaConfiguration) {
+      SubscriptionsConfiguration subscriptionsConfiguration, ShortcutsConfiguration shortcutsConfiguration, SearchConfiguration searchConfiguration, BookmarksConfiguration bookmarksConfiguration, NavigationConfiguration navigationConfiguration, ImageConfiguration imageConfiguration, MediaConfiguration mediaConfiguration,
+      java.util.Map<String, String> extensionSettings) {
+    public Widget(String id, Content content, String type, NewsConfiguration news, int legacyIndex,
+        PublicationsConfiguration publications, EventsConfiguration events, RssConfiguration rss,
+        FaqConfiguration faq, UsersConfiguration users, SubscriptionsConfiguration subscriptions,
+        ShortcutsConfiguration shortcuts, SearchConfiguration search, BookmarksConfiguration bookmarks,
+        NavigationConfiguration navigation, ImageConfiguration image, MediaConfiguration media) {
+      this(id, content, type, news, legacyIndex, publications, events, rss, faq, users,
+          subscriptions, shortcuts, search, bookmarks, navigation, image, media, java.util.Map.of());
+    }
     public Widget(String id, Content content, String type, NewsConfiguration news, int legacyIndex,
         PublicationsConfiguration publications, EventsConfiguration events, RssConfiguration rss,
         FaqConfiguration faq, UsersConfiguration users, SubscriptionsConfiguration subscriptions,
@@ -754,6 +763,8 @@ public class HomepageContentStore {
     public MediaConfiguration getMediaConfiguration() { return mediaConfiguration; }
     public ImageConfiguration getImageConfiguration() { return imageConfiguration; }
     public String getType() { return type; }
+    public boolean isExtension() { return HomepageWidgetExtensions.isExtension(type); }
+    public java.util.Map<String, String> getExtensionSettings() { return extensionSettings; }
     public String getId() { return id; }
     public String getTitle() { return content.title(); }
     public String getRevision() { return content.revision(); }
@@ -821,7 +832,8 @@ public class HomepageContentStore {
         "medias".equals(type) ? new MediaConfiguration(settings.getProperty(prefix + ".sourceType", "spaces"),
             settings.getProperty(prefix + ".source", ""),
             Integer.parseInt(settings.getProperty(prefix + ".size", "6")),
-            settings.getProperty(prefix + ".display", "grid")) : null);
+            settings.getProperty(prefix + ".display", "grid")) : null,
+        HomepageWidgetExtensions.isExtension(type) ? extensionSettings(settings, prefix) : java.util.Map.of());
   }
 
   private static Layout widgetLayout(Properties properties, String prefix) {
@@ -888,10 +900,53 @@ public class HomepageContentStore {
     if ("image".equals(properties.getProperty(prefix + ".type"))) {
       configurationVersion = readImage(properties, prefix).toString();
     }
+    String type = properties.getProperty(prefix + ".type", "");
+    if (HomepageWidgetExtensions.isExtension(type)) {
+      configurationVersion = type + extensionSettings(properties, prefix).entrySet().stream()
+          .map(entry -> entry.getKey() + "=" + entry.getValue().length() + ":" + entry.getValue())
+          .collect(Collectors.joining());
+    }
     String version = properties.containsKey(prefix + ".type")
         ? revision(!"html".equals(properties.getProperty(prefix + ".type"))
             ? title + layout + configurationVersion : title + layout, html) : "";
     return new Content(title, html, version, layout);
+  }
+
+  private static java.util.Map<String, String> extensionSettings(Properties properties, String widget) {
+    String prefix = widget + ".extension.";
+    var settings = new java.util.TreeMap<String, String>();
+    properties.stringPropertyNames().stream().filter(key -> key.startsWith(prefix))
+        .forEach(key -> settings.put(key.substring(prefix.length()), properties.getProperty(key)));
+    return java.util.Collections.unmodifiableMap(settings);
+  }
+
+  synchronized void saveExtensionWidget(HomepagePage page, String widget, String language,
+      HomepageWidgetExtensions.Definition definition, String title, String zone,
+      java.util.Map<String, String> values, String expectedRevision) throws IOException {
+    HomepageWidgetExtensions.validateInstanceId(widget);
+    var settings = properties(page);
+    String prefix = "widget." + widget;
+    var previous = read(page, widget, language);
+    if (!previous.revision().equals(expectedRevision)) {
+      throw new ConcurrentModificationException("Widget changed since it was loaded");
+    }
+    String previousType = settings.getProperty(prefix + ".type", definition.type());
+    if (!definition.type().equals(previousType) || !definition.kinds().contains(page.kind()) ||
+        !definition.fields().containsAll(values.keySet()) ||
+        values.values().stream().anyMatch(value -> value.length() > 2000)) {
+      throw new IllegalArgumentException("Invalid extension widget configuration");
+    }
+    boolean existing = settings.containsKey(prefix + ".type");
+    if ((!existing || !previous.layout().zone().equals(zone)) &&
+        (zone == null || !definition.availableZones(readLayout(page).getOrderedZoneIds()).contains(zone))) {
+      throw new IllegalArgumentException("Unsupported extension widget zone");
+    }
+    registerWidget(settings, widget);
+    configureLayout(settings, prefix, title, new Layout(zone, previous.layout().order(),
+        previous.layout().enabled()));
+    settings.setProperty(prefix + ".type", definition.type());
+    values.forEach((key, value) -> settings.setProperty(prefix + ".extension." + key, value));
+    saveProperties(page, settings);
   }
 
   public synchronized void save(HomepagePage page, String widget, String language,

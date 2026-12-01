@@ -23,6 +23,8 @@
  */
 package org.silverpeas.looks.aurora.homepage;
 
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -116,6 +118,48 @@ class HomepageContentServletTest {
     when(helper.getDefaultNewsConfiguration(anyInt())).thenReturn(
         new HomepageContentStore.NewsConfiguration("", -1, false, "LIST", false, ""));
     when(session.getAttribute("Silverpeas_LookHelper")).thenReturn(helper);
+  }
+
+  @Test
+  void extensionEditorRequiresPermissionAndCsrfAndSavesDeclaredFields() throws Exception {
+    var context = mock(ServletContext.class);
+    when(request.getServletContext()).thenReturn(context);
+    String directory = "/WEB-INF/aurora/widgets/";
+    String descriptor = directory + "acme-links.properties";
+    when(context.getResourcePaths(directory)).thenReturn(java.util.Set.of(descriptor));
+    when(context.getResourceAsStream(descriptor)).thenAnswer(call -> new ByteArrayInputStream(
+        "title=Links\nrender=view.jsp\nfields=label".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    String render = "/WEB-INF/aurora/widget-views/acme-links/view.jsp";
+    when(context.getResource(render)).thenReturn(java.net.URI.create("file:/app" + render).toURL());
+    var dispatcher = mock(RequestDispatcher.class);
+    when(request.getRequestDispatcher("/WEB-INF/homepage/extensionEditor.jsp")).thenReturn(dispatcher);
+    String id = "addon-" + java.util.UUID.randomUUID();
+    when(request.getContextPath()).thenReturn("");
+    when(request.getParameter("action")).thenReturn("extensionEditor");
+    when(request.getParameter("widget")).thenReturn(id);
+    when(request.getParameter("type")).thenReturn("addon-acme-links");
+
+    servlet.doGet(request, response);
+    verify(response).sendError(403);
+    when(user.isAccessAdmin()).thenReturn(true);
+    servlet.doGet(request, response);
+    verify(dispatcher).forward(request, response);
+    verify(request).setAttribute("auroraWidgetTitle", "Links");
+
+    servlet.doPost(request, response);
+    verify(response, times(2)).sendError(403);
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    when(request.getParameter("revision")).thenReturn("");
+    when(request.getParameter("title")).thenReturn("Documentation");
+    when(request.getParameter("zone")).thenReturn("main");
+    when(request.getParameter("setting.label")).thenReturn("Guide");
+    when(request.getParameter("setting.extra")).thenReturn("Ignored");
+    servlet.doPost(request, response);
+
+    var widget = store.readWidget(new HomepagePage("skins", "waves"), id, "fr");
+    assertEquals("Documentation", widget.getTitle());
+    assertEquals(java.util.Map.of("label", "Guide"), widget.getExtensionSettings());
+    verify(response).sendRedirect("/AuroraHomepageContent?action=manage&kind=skins&owner=waves&language=fr");
   }
 
   @Test
