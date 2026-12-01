@@ -180,7 +180,7 @@
 <view:sp-page>
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
-    <view:script src="/look/jsp/js/homepage-management.js?v=15592-labels"/>
+    <view:script src="/look/jsp/js/homepage-management.js?v=15592-extensions"/>
     <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout.css?version=15592-drop-v2'/>">
     <title><fmt:message key="look.home.ui.manage.modifier.la.page.daccueil"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v12"/>
@@ -466,7 +466,7 @@
           <template class="homepage-widget-source">
             <c:forEach items="${homepageWidgets}" var="widget">
               <c:url value="/AuroraHomepageContent" var="editUrl">
-                <c:param name="action" value="${widget.type == 'medias' ? 'mediasEditor' : widget.type == 'selectedUsers' ? 'selectedUsersEditor' : widget.type == 'spaceAdmins' ? 'spaceAdminsEditor' : widget.type == 'image' ? 'imageEditor' : widget.type == 'navigation' ? 'navigationEditor' : widget.type == 'weather' ? 'weatherEditor' : widget.type == 'bookmarks' ? 'bookmarksEditor' : widget.type == 'search' ? 'searchEditor' : widget.type == 'news' ? 'newsEditor' : (widget.type == 'publications' ? 'publicationsEditor' : (widget.type == 'ephemeris' ? 'ephemerisEditor' : (widget.type == 'events' ? 'eventsEditor' : (widget.type == 'rss' ? 'rssEditor' : (widget.type == 'faq' ? 'faqEditor' : (widget.type == 'users' ? 'usersEditor' : (widget.type == 'subscriptions' ? 'subscriptionsEditor' : (widget.type == 'shortcuts' ? 'shortcutsEditor' : 'editor'))))))))}"/>
+                <c:param name="action" value="${widget.extension ? 'extensionEditor' : widget.type == 'medias' ? 'mediasEditor' : widget.type == 'selectedUsers' ? 'selectedUsersEditor' : widget.type == 'spaceAdmins' ? 'spaceAdminsEditor' : widget.type == 'image' ? 'imageEditor' : widget.type == 'navigation' ? 'navigationEditor' : widget.type == 'weather' ? 'weatherEditor' : widget.type == 'bookmarks' ? 'bookmarksEditor' : widget.type == 'search' ? 'searchEditor' : widget.type == 'news' ? 'newsEditor' : (widget.type == 'publications' ? 'publicationsEditor' : (widget.type == 'ephemeris' ? 'ephemerisEditor' : (widget.type == 'events' ? 'eventsEditor' : (widget.type == 'rss' ? 'rssEditor' : (widget.type == 'faq' ? 'faqEditor' : (widget.type == 'users' ? 'usersEditor' : (widget.type == 'subscriptions' ? 'subscriptionsEditor' : (widget.type == 'shortcuts' ? 'shortcutsEditor' : 'editor'))))))))}"/>
                 <c:param name="kind" value="${param.kind}"/>
                 <c:param name="owner" value="${param.owner}"/>
                 <c:param name="widget" value="${widget.id}"/>
@@ -484,7 +484,9 @@
                 <details class="homepage-widget-menu">
                   <summary aria-label="Actions pour <c:out value='${widget.title}'/>">⋯</summary>
                   <div class="homepage-widget-menu-actions">
-                    <a href="<c:out value='${editUrl}'/>"><fmt:message key="look.home.ui.manage.modifier"/></a>
+                    <c:if test="${not widget.extension or not empty homepageWidgetExtensions[widget.type]}">
+                      <a href="<c:out value='${editUrl}'/>"><fmt:message key="look.home.ui.manage.modifier"/></a>
+                    </c:if>
                     <button type="button" data-widget-visibility></button>
                     <label><fmt:message key="look.home.ui.manage.deplacer.vers"/> <select data-widget-zone></select></label>
                     <button type="button" data-widget-step="-1"><fmt:message key="look.home.ui.manage.monter"/></button>
@@ -515,6 +517,25 @@
               <p class="homepage-catalog-message" data-catalog-message role="status"></p>
             </div>
             <div class="homepage-catalog-list">
+              <c:forEach items="${homepageExtensionCatalog}" var="entry">
+                <c:url value="/AuroraHomepageContent" var="addExtensionUrl">
+                  <c:param name="action" value="extensionEditor"/>
+                  <c:param name="kind" value="${homepageKind}"/>
+                  <c:param name="owner" value="${homepageOwner}"/>
+                  <c:param name="language" value="${homepageLanguage}"/>
+                  <c:param name="widget" value="${entry.widget}"/>
+                  <c:param name="type" value="${entry.type}"/>
+                </c:url>
+                <a class="homepage-catalog-tile" data-category="<c:out value='${entry.category}'/>"
+                    data-widget-type="<c:out value='${entry.type}'/>"
+                    data-widget-zones="<c:out value='${entry.zones}'/>" href="<c:out value='${addExtensionUrl}'/>">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+                      stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>
+                  <span class="homepage-catalog-name"><c:out value="${entry.title}"/></span>
+                  <span class="homepage-catalog-description"><c:out value="${entry.description}"/></span>
+                  <span class="homepage-catalog-add" aria-hidden="true">+</span>
+                </a>
+              </c:forEach>
               <c:if test="${param.kind == 'spaces'}">
                 <a class="homepage-catalog-tile" data-category="community" data-widget-type="spaceAdmins" href="<c:out value='${addSpaceAdminsUrl}'/>">
                   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 14 0v3 M17 3a4 4 0 0 1 0 8 M19 14a6 6 0 0 1 3 5v2"/></svg>

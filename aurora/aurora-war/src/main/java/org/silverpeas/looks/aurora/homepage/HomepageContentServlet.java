@@ -300,7 +300,9 @@ public class HomepageContentServlet extends HttpServlet {
         }
         return;
       }
-      if (write && !validToken(csrf, request.getHeader("X-Aurora-CSRF"))) {
+      boolean extensionEditor = "extensionEditor".equals(action);
+      if (write && !validToken(csrf, extensionEditor ? request.getParameter("csrf")
+          : request.getHeader("X-Aurora-CSRF"))) {
         response.sendError(HttpServletResponse.SC_FORBIDDEN);
         return;
       }
@@ -314,7 +316,12 @@ public class HomepageContentServlet extends HttpServlet {
         throw new IllegalArgumentException("Invalid language");
       }
       request.setAttribute("homepageLanguage", language);
-      if (write) {
+      if (extensionEditor) {
+        extensionEditor(request, response, page, widget, language, write, csrf);
+      } else if (HomepageWidgetExtensions.isInstanceId(widget) &&
+          !"deleteWidget".equals(action) && !"moveWidget".equals(action)) {
+        response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+      } else if (write) {
         write(request, response, page, widget, language, action);
       } else {
         read(request, response, page, widget, language, action, csrf);
@@ -462,7 +469,7 @@ public class HomepageContentServlet extends HttpServlet {
   }
 
   static boolean spaceAction(String action) {
-    return java.util.Set.of("saveGroupVariants", "appearance", "appearanceCss", "applyAppearance", "saveContentWidth", "savePageTemplate", "applyPageTemplate", "mediasEditor", "loadMedias", "saveMedias", "sources", "selectedUsersEditor", "loadSelectedUsers", "saveSelectedUsers", "selectableUsers", "usersEditor", "loadUsers", "saveUsers", "manage", "editor", "load", "save", "upload", "asset", "view",
+    return java.util.Set.of("extensionEditor", "saveGroupVariants", "appearance", "appearanceCss", "applyAppearance", "saveContentWidth", "savePageTemplate", "applyPageTemplate", "mediasEditor", "loadMedias", "saveMedias", "sources", "selectedUsersEditor", "loadSelectedUsers", "saveSelectedUsers", "selectableUsers", "usersEditor", "loadUsers", "saveUsers", "manage", "editor", "load", "save", "upload", "asset", "view",
         "applyLayout", "moveWidget", "updateLayouts", "deleteWidget", "newsEditor", "loadNews", "saveNews", "publicationsEditor",
         "loadPublications", "savePublications", "eventsEditor", "loadEvents", "saveEvents",
         "shortcutsEditor", "loadShortcuts", "saveShortcuts", "searchEditor", "loadSearch",
@@ -950,6 +957,17 @@ public class HomepageContentServlet extends HttpServlet {
         request.setAttribute("homepageLayoutRevision", store.layoutRevision(page));
         var layout = store.readLayout(page);
         request.setAttribute("homepageLayout", layout);
+        var extensions = HomepageWidgetExtensions.forPage(request.getServletContext(), page);
+        request.setAttribute("homepageWidgetExtensions", extensions);
+        request.setAttribute("homepageExtensionCatalog", extensions.values().stream()
+            .filter(definition -> !definition.availableZones(layout.getOrderedZoneIds()).isEmpty())
+            .map(definition -> java.util.Map.of(
+                "type", definition.type(), "category", definition.category(),
+                "title", definition.title(language),
+                "zones", String.join(" ", definition.zones()),
+                "description", definition.label("description", language, ""),
+                "widget", "addon-" + UUID.randomUUID()))
+            .toList());
         var choices = store.layoutChoices();
         var active = store.activeLayoutChoice(page, layout, choices);
         if (active == null) {
@@ -987,6 +1005,62 @@ public class HomepageContentServlet extends HttpServlet {
     } else {
       throw new IllegalArgumentException("Unknown action");
     }
+  }
+
+  private void extensionEditor(HttpServletRequest request, HttpServletResponse response,
+      HomepagePage page, String id, String language, boolean write, String csrf)
+      throws IOException, ServletException {
+    HomepageWidgetExtensions.validateInstanceId(id);
+    var widget = store.readWidget(page, id, language);
+    boolean existing = !widget.getRevision().isEmpty();
+    String type = existing ? widget.type() : request.getParameter("type");
+    var definitions = HomepageWidgetExtensions.forPage(request.getServletContext(), page);
+    var definition = type == null ? null : definitions.get(type);
+    if (definition == null || store.deletedWidgets(page).contains(id)) {
+      response.sendError(HttpServletResponse.SC_NOT_FOUND);
+      return;
+    }
+    if (write) {
+      var values = new java.util.LinkedHashMap<String, String>();
+      for (String field : definition.fields()) {
+        String value = request.getParameter("setting." + field);
+        if (value != null) {
+          values.put(field, value);
+        }
+      }
+      store.saveExtensionWidget(page, id, language, definition, request.getParameter("title"),
+          request.getParameter("zone"), values, request.getParameter("revision"));
+      response.sendRedirect(request.getContextPath() + "/AuroraHomepageContent?action=manage&kind="
+          + page.kind() + "&owner=" + encode(page.reference()) + "&language=" + encode(language));
+      return;
+    }
+    var zones = new java.util.ArrayList<>(
+        definition.availableZones(store.readLayout(page).getOrderedZoneIds()));
+    if (existing && !zones.contains(widget.getZone())) {
+      zones.add(widget.getZone());
+    }
+    if (zones.isEmpty()) {
+      response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+      return;
+    }
+    String zone = existing ? widget.getZone() : request.getParameter("targetZone");
+    if (zone == null || !zones.contains(zone)) {
+      zone = zones.getFirst();
+    }
+    var fields = new java.util.LinkedHashMap<String, String>();
+    definition.fields().forEach(field ->
+        fields.put(field, definition.label("field." + field, language, field)));
+    request.setAttribute("homepageCsrf", csrf);
+    request.setAttribute("auroraWidgetId", id);
+    request.setAttribute("auroraWidgetType", definition.type());
+    request.setAttribute("auroraWidgetRevision", widget.getRevision());
+    request.setAttribute("auroraWidgetTitle", existing ? widget.getTitle() : definition.title(language));
+    request.setAttribute("auroraWidgetSettings", widget.getExtensionSettings());
+    request.setAttribute("auroraWidgetFields", fields);
+    request.setAttribute("auroraWidgetZones", zones);
+    request.setAttribute("auroraWidgetZone", zone);
+    request.setAttribute("auroraWidgetEditorPage", definition.editorPage());
+    request.getRequestDispatcher("/WEB-INF/homepage/extensionEditor.jsp").forward(request, response);
   }
 
   private void weatherResponse(HttpServletRequest request, HttpServletResponse response,

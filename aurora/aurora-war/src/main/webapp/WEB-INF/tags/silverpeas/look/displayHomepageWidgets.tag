@@ -37,6 +37,19 @@
 <c:forEach items="${widgets}" var="widget">
   <c:if test="${widget.enabled and (widget.zone == zone or (fallbackForUnknownZones and not layoutZones.contains(widget.zone)))}">
     <c:choose>
+      <c:when test="${widget.extension}">
+        <c:set var="extension" value="${requestScope.homepageWidgetExtensions[widget.type]}"/>
+        <c:if test="${not empty extension}">
+          <section id="homepage-widget-<c:out value='${widget.id}'/>" class="secteur-container">
+            <c:if test="${not empty widget.title}"><h4><c:out value="${widget.title}"/></h4></c:if>
+            <c:set var="auroraWidgetId" value="${widget.id}" scope="request"/>
+            <c:set var="auroraWidgetSettings" value="${widget.extensionSettings}" scope="request"/>
+            <jsp:include page="${extension.renderPage}"/>
+            <c:remove var="auroraWidgetId" scope="request"/>
+            <c:remove var="auroraWidgetSettings" scope="request"/>
+          </section>
+        </c:if>
+      </c:when>
       <c:when test="${widget.type == 'spaceAdmins' and homepageKind == 'spaces'}">
         <div class="secteur-container homepage-space-admins" id="homepage-widget-${widget.id}">
           <h4><c:out value="${widget.title}"/></h4>

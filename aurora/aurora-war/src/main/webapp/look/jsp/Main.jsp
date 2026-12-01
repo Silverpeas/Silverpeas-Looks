@@ -40,6 +40,7 @@
 <%@ page import="org.silverpeas.looks.aurora.homepage.HomepageContentServlet" %>
 <%@ page import="org.silverpeas.looks.aurora.homepage.HomepagePage" %>
 <%@ page import="org.silverpeas.looks.aurora.homepage.HomepageWidgets" %>
+<%@ page import="org.silverpeas.looks.aurora.homepage.HomepageWidgetExtensions" %>
 <%@ page import="org.silverpeas.core.web.util.viewgenerator.html.GraphicElementFactory" %>
 <%@ page import="org.silverpeas.core.web.mvc.controller.MainSessionController" %>
 <%
@@ -56,6 +57,7 @@
       : homepageStore.pageForUser(basePage,
           homepageController.getCurrentUserDetail().isAnonymous() ? null : homepageController.getUserId());
   response.setHeader("Cache-Control", "private, no-store");
+  request.setAttribute("homepageBaseOwner", homepagePage.owner());
   request.setAttribute("homepageOwner", homepagePage.reference());
   LookAuroraHelper homepageHelper = (LookAuroraHelper) session.getAttribute("Silverpeas_LookHelper");
   java.util.List<HomepageContentStore.Widget> homepageWidgets = HomepageWidgets.all(
@@ -64,6 +66,8 @@
   java.util.Map<String, NewsList> homepageNews = HomepageWidgets.news(
       HomepageContentStore.forInstallation(), homepagePage, homepageWidgets, homepageHelper);
   request.setAttribute("homepageLayout", HomepageContentStore.forInstallation().readLayout(homepagePage));
+  request.setAttribute("homepageWidgetExtensions",
+      HomepageWidgetExtensions.forPage(request.getServletContext(), homepagePage));
   request.setAttribute("homepageWidgets", homepageWidgets);
   request.setAttribute("homepageNews", homepageNews);
   request.setAttribute("homepageQuestions", HomepageWidgets.questions(homepageWidgets, homepageHelper));

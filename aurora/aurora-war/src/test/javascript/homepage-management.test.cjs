@@ -27,6 +27,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const source = fs.readFileSync(
     'aurora/aurora-war/src/main/webapp/look/jsp/js/homepage-management.js', 'utf8');
+const auroraHomepageMessage = key => key;
 
 function setup(responseStatus = 200) {
   let click;
@@ -55,7 +56,7 @@ function setup(responseStatus = 200) {
   vm.runInNewContext(source, {
     whenSilverpeasReady: callback => callback(),
     document: {querySelector: () => management}, URLSearchParams,
-    window: {location: {reload: () => { state.reloads++; }}},
+    window: {auroraHomepageMessage, location: {reload: () => { state.reloads++; }}},
     XMLHttpRequest: class {
       constructor() { this.headers = {}; }
       open(method, url) {
@@ -160,25 +161,43 @@ test('initializes zoning and marks the exact widget insertion point', () => {
   };
   const layout = {};
   let zones = [];
+  const previewClicks = [];
   const preview = {
     dataset: {},
     replaceChildren(value) { this.layout = value; },
     querySelectorAll: selector => selector === '[data-preview-zone]' ? zones : [],
-    addEventListener(name, callback) { this[name] = callback; }
+    addEventListener(name, callback) {
+      if (name === 'click') { previewClicks.push(callback); }
+      else { this[name] = callback; }
+    }
   };
   const template = {
     dataset: {layoutPreset: 'two-columns', rowGap: 'WIDE', columnGap: 'TIGHT'},
     content: {cloneNode: () => layout}
   };
+  const catalogButton = {addEventListener(name, callback) { this[name] = callback; }};
+  const catalog = {showModal() {}, querySelector: () => ({})};
+  const tile = zones => ({
+    dataset: {widgetZones: zones},
+    href: 'http://localhost/AuroraHomepageContent?action=extensionEditor',
+    removeAttribute() {}
+  });
+  const unrestricted = tile('');
+  const extension = tile('main banner');
   const management = {
     dataset: {layoutRevision: 'revision'},
     addEventListener() {},
-    querySelectorAll: selector => selector === 'template[data-layout-preset]' ? [template] : [],
+    querySelectorAll: selector => ({
+      'template[data-layout-preset]': [template],
+      '[data-category]': [unrestricted, extension]
+    })[selector] || [],
     querySelector: selector => ({
       'form.homepage-layout-form': {dataset: {}, querySelector: () => appearance},
       'form[data-active-preset]': layoutForm,
       '.homepage-widget-source': {content: {cloneNode: () => ({querySelectorAll: () => []})}},
       '.homepage-layout-preview': preview,
+      '#homepage-widget-catalog': catalog,
+      '[data-open-catalog]': catalogButton,
       '.homepage-delete-dialog': {addEventListener() {}},
       '.homepage-delete-status': {}
     })[selector]
@@ -187,7 +206,8 @@ test('initializes zoning and marks the exact widget insertion point', () => {
   vm.runInNewContext(source, {
     whenSilverpeasReady: callback => callback(),
     document: {querySelector: () => management, createElement: () => ({})},
-    window: {addEventListener() {}}
+    URL,
+    window: {auroraHomepageMessage, addEventListener() {}}
   });
 
   assert.equal(preview.layout, layout);
@@ -195,6 +215,23 @@ test('initializes zoning and marks the exact widget insertion point', () => {
   assert.equal(preset.value, 'two-columns');
   assert.equal(appearance.value, 'aurora-dark');
   assert.equal(save.disabled, true);
+
+  function openZone(zone) {
+    const button = {
+      dataset: {addToZone: zone},
+      closest: () => ({dataset: {previewZone: zone}})
+    };
+    const event = {target: {closest: selector => selector === '[data-add-to-zone]' ? button : null}};
+    previewClicks.forEach(click => click(event));
+  }
+  openZone('right');
+  assert.equal(unrestricted.hidden, false);
+  assert.equal(extension.hidden, true);
+  openZone('banner');
+  assert.equal(extension.hidden, false);
+  assert.equal(new URL(extension.href).searchParams.get('targetZone'), 'banner');
+  catalogButton.click();
+  assert.equal(new URL(extension.href).searchParams.has('targetZone'), false);
 
   function zone(id) {
     const list = {
@@ -368,7 +405,7 @@ test('suggests available groups and saves the order set by keyboard or pointer',
   vm.runInNewContext(source, {
     whenSilverpeasReady: callback => callback(),
     document: {querySelector: () => management, elementFromPoint: () => first},
-    window: {}
+    window: {auroraHomepageMessage}
   });
 
   const key = (key, target) => ({key, target, preventDefault() {}});
@@ -391,7 +428,7 @@ test('suggests available groups and saves the order set by keyboard or pointer',
   search.value = 'ecol';
   search.input();
   assert.equal(suggestions.hidden, true);
-  assert.match(status.textContent, /Aucun groupe/);
+  assert.equal(status.textContent, "management.aucun-groupe-disponible");
 
   const added = list.children[2];
   const handle = {closest: selector => added.querySelector(selector)};
@@ -405,7 +442,7 @@ test('suggests available groups and saves the order set by keyboard or pointer',
   assert.equal(input.value, '2,1');
   list.keydown(key('ArrowUp', handle));
   assert.equal(list.children[0], defaultPage);
-  assert.match(status.textContent, /priorité 1/);
+  assert.equal(status.textContent, "management.0-priorite-1");
   list.keydown(key('ArrowDown', handle));
   assert.equal(input.value, '1,2');
   list.click({target: handle});
