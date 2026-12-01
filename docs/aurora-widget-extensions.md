@@ -8,6 +8,10 @@ avec celui de l’application lors de l’installation. Déclarez le WAR dans le
 silverpeas "org.silverpeas.looks.widgets:silverpeas-widgets-more-war:${project.version}@war"
 ```
 
+Le [WAR de démonstration](../examples/aurora-widgets-demo/README.md) fournit deux
+widgets et peut être assemblé manuellement à partir de ses sources. Il est
+hors du build et du déploiement standard du dépôt.
+
 ## Structure du WAR
 
 ```text
