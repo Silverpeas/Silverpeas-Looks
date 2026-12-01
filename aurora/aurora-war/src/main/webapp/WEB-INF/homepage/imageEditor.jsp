@@ -24,8 +24,8 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
-<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
+<view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
 <c:url value="/look/jsp/Main.jsp" var="homeUrl"/>
 <c:url value="/AuroraHomepageContent" var="manageUrl">
   <c:param name="action" value="manage"/>

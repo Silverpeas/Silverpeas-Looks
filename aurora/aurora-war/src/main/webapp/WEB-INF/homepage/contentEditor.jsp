@@ -24,11 +24,11 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
 <fmt:message var="auroraLabel1" key="look.home.ui.contentEditor.page.daccueil"/>
 <fmt:message var="auroraLabel2" key="look.home.ui.contentEditor.zones.libres"/>
 <fmt:message var="auroraLabel3" key="look.home.ui.contentEditor.edition"/>
-<%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <c:url value="/look/jsp/Main.jsp" var="homeUrl"/>
 <c:url value="/AuroraHomepageContent" var="manageUrl">
   <c:param name="action" value="manage"/>
