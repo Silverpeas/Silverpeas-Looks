@@ -47,6 +47,9 @@ public class HomepageContentStore {
   private static final int DEFAULT_TEMPLATE_NAME_LIMIT = 100;
   private static final int DEFAULT_CONTENT_MAX_WIDTH = 1312;
   private static final String APPEARANCE_CSS = "appearance.css";
+  private static final String APPEARANCE_SOURCE = "/* aurora-library:";
+  private static final java.util.regex.Pattern APPEARANCE_SOURCE_HEADER =
+      java.util.regex.Pattern.compile("^/\\* aurora-library:([0-9a-f-]{36}|local) \\*/\\n");
   private static HomepageContentStore installationStore;
   private final Path root;
   private final int contentMaxWidth;
@@ -113,7 +116,7 @@ public class HomepageContentStore {
       settings.remove(APPEARANCE_CSS);
       saveProperties(page, settings);
     }
-    return appearance(Files.notExists(file) ? "" : Files.readString(file));
+    return appearance(Files.notExists(file) ? "" : appearanceCss(Files.readString(file)));
   }
 
   private Path pageAppearancePath(HomepagePage page) throws IOException {
@@ -124,8 +127,21 @@ public class HomepageContentStore {
     return new Appearance(css, revision(APPEARANCE_CSS, css));
   }
 
+  private String appearanceCss(String storedCss) {
+    return APPEARANCE_SOURCE_HEADER.matcher(storedCss).replaceFirst("");
+  }
+
+  private String linkedAppearanceCss(String id, String css) {
+    return APPEARANCE_SOURCE + id + " */\n" + css;
+  }
+
   synchronized Appearance saveAppearance(HomepagePage page, String css, String expectedRevision)
       throws IOException {
+    return saveAppearance(page, css, expectedRevision, null);
+  }
+
+  synchronized Appearance saveAppearance(HomepagePage page, String css, String expectedRevision,
+      String sourceId) throws IOException {
     validateCss(css);
     if (!readAppearance(page).revision().equals(expectedRevision)) {
       throw new ConcurrentModificationException("Homepage appearance has changed");
@@ -135,7 +151,14 @@ public class HomepageContentStore {
       Files.deleteIfExists(file);
       return appearance("");
     }
-    writeCss(file, css);
+    if (sourceId != null) {
+      var source = readAppearanceChoice(sourceId);
+      if (!source.isBuiltIn() && source.css().equals(css)) {
+        writeCss(file, linkedAppearanceCss(sourceId, css));
+        return appearance(css);
+      }
+    }
+    writeCss(file, linkedAppearanceCss("local", css));
     return appearance(css);
   }
 
@@ -199,6 +222,11 @@ public class HomepageContentStore {
 
   synchronized AppearanceChoice saveAppearanceChoice(String id, String name, String css,
       String expectedRevision) throws IOException {
+    return saveAppearanceChoice(id, name, css, expectedRevision, false);
+  }
+
+  synchronized AppearanceChoice saveAppearanceChoice(String id, String name, String css,
+      String expectedRevision, boolean propagate) throws IOException {
     validateCss(css);
     if (name == null || name.isBlank() || name.strip().length() > 100 || css.isBlank()) {
       throw new IllegalArgumentException("An appearance requires a name and CSS");
@@ -224,11 +252,57 @@ public class HomepageContentStore {
       }
     }
     Path file = libraryAppearancePath(id);
-    writeCss(file, css);
-    if (!normalizedName.equals(entries.setProperty(id + ".name", normalizedName))) {
-      saveAppearanceName(entries, file, previous);
+    var copies = previous != null && (propagate || !previous.css().equals(css))
+        ? appearanceCopies(previous, propagate) : java.util.Map.<Path, String>of();
+    var updated = new java.util.ArrayList<Path>();
+    try {
+      for (var copy : copies.entrySet()) {
+        writeCss(copy.getKey(), linkedAppearanceCss(id, propagate ? css : previous.css()));
+        updated.add(copy.getKey());
+      }
+      writeCss(file, css);
+      if (!normalizedName.equals(entries.setProperty(id + ".name", normalizedName))) {
+        saveAppearanceName(entries, file, previous);
+      }
+    } catch (IOException failure) {
+      for (var copy : updated) {
+        try {
+          writeCss(copy, copies.get(copy));
+        } catch (IOException rollbackFailure) {
+          failure.addSuppressed(rollbackFailure);
+        }
+      }
+      throw failure;
     }
     return new AppearanceChoice(id, normalizedName, css, revision(normalizedName, css));
+  }
+
+  private java.util.Map<Path, String> appearanceCopies(AppearanceChoice source, boolean propagate)
+      throws IOException {
+    // Older pages have no library identifier. Only infer it when the old CSS is unambiguous.
+    boolean matchUnlinked = appearanceChoices().stream()
+        .noneMatch(choice -> !choice.id().equals(source.id()) && choice.css().equals(source.css()));
+    var copies = new java.util.LinkedHashMap<Path, String>();
+    for (String folder : java.util.List.of("espaces", "skins")) {
+      Path directory = path("apparences", folder);
+      if (Files.notExists(directory)) {
+        continue;
+      }
+      try (var files = Files.newDirectoryStream(directory, "*.css")) {
+        for (Path file : files) {
+          if (!Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            continue;
+          }
+          String storedCss = Files.readString(file);
+          var header = APPEARANCE_SOURCE_HEADER.matcher(storedCss);
+          if (header.find() ? propagate && source.id().equals(header.group(1))
+              : matchUnlinked && source.css().equals(storedCss)) {
+            copies.put(file, storedCss);
+          }
+        }
+      }
+    }
+    return copies;
   }
 
   static final class DuplicateAppearanceNameException extends IllegalArgumentException {
@@ -570,6 +644,11 @@ public class HomepageContentStore {
 
   synchronized void saveLayoutChoice(String id, String name, String description,
       String definition, String expectedRevision) throws IOException {
+    saveLayoutChoice(id, name, description, definition, expectedRevision, false);
+  }
+
+  synchronized void saveLayoutChoice(String id, String name, String description,
+      String definition, String expectedRevision, boolean propagate) throws IOException {
     if (name == null || name.isBlank() || name.length() > 120 || description == null
         || description.length() > 1000 || definition == null || definition.length() > 4096) {
       throw new IllegalArgumentException("Disposition invalide");
@@ -578,7 +657,8 @@ public class HomepageContentStore {
     if (layout.rows().size() > 12 || layout.rows().stream().anyMatch(row -> row.zones().size() > 4)) {
       throw new IllegalArgumentException("La disposition accepte jusqu’à 12 lignes de 4 colonnes");
     }
-    if (id.isEmpty()) {
+    boolean existing = !id.isEmpty();
+    if (!existing) {
       id = "custom-" + java.util.UUID.randomUUID();
     } else {
       checkLayoutChoiceRevision(id, expectedRevision);
@@ -588,7 +668,58 @@ public class HomepageContentStore {
     entries.setProperty(id + ".name", name.strip());
     entries.setProperty(id + ".description", description.strip());
     entries.setProperty(id + ".rows", layout.definition());
-    saveProperties(file, entries);
+    var originals = new java.util.LinkedHashMap<Path, byte[]>();
+    try {
+      if (existing && propagate) {
+        for (Path pageFile : layoutPageFiles()) {
+          var settings = readProperties(pageFile);
+          if (id.equals(settings.getProperty("layout.choice"))
+              && !layout.definition().equals(settings.getProperty("layout.rows"))) {
+            byte[] original = Files.readAllBytes(pageFile);
+            settings.setProperty("layout.rows", layout.definition());
+            saveProperties(pageFile, settings);
+            originals.put(pageFile, original);
+          }
+        }
+      }
+      saveProperties(file, entries);
+    } catch (IOException failure) {
+      for (var original : originals.entrySet()) {
+        try {
+          atomicWrite(original.getKey(), original.getValue());
+        } catch (IOException rollbackFailure) {
+          failure.addSuppressed(rollbackFailure);
+        }
+      }
+      throw failure;
+    }
+  }
+
+  private java.util.List<Path> layoutPageFiles() throws IOException {
+    var pages = new java.util.ArrayList<Path>();
+    Path spaces = path("spaces");
+    if (Files.isDirectory(spaces)) {
+      try (var files = Files.newDirectoryStream(spaces, "*.properties")) {
+        for (Path file : files) {
+          if (Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            pages.add(file);
+          }
+        }
+      }
+    }
+    Path skins = path("skins");
+    if (Files.isDirectory(skins)) {
+      try (var folders = Files.newDirectoryStream(skins)) {
+        for (Path folder : folders) {
+          Path file = folder.resolve("page.properties");
+          if (Files.isDirectory(folder, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+              && Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            pages.add(file);
+          }
+        }
+      }
+    }
+    return pages;
   }
 
   synchronized void deleteLayoutChoice(String id, String expectedRevision) throws IOException {

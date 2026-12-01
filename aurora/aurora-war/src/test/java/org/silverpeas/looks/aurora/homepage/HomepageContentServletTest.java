@@ -186,8 +186,19 @@ class HomepageContentServletTest {
     assertEquals(appearance.css(), output.toString());
     verify(response).setContentType("text/plain;charset=UTF-8");
 
-    when(request.getParameter("operation")).thenReturn("delete");
+    var page = new HomepagePage("skins", "waves");
+    store.saveAppearance(page, appearance.css(), store.readAppearance(page).revision(),
+        appearance.id());
     when(request.getParameter("revision")).thenReturn(appearance.revision());
+    when(request.getParameter("propagateAppearance")).thenReturn("true");
+    String updatedCss = "body { color: blue; }";
+    when(request.getParameter("css")).thenReturn(updatedCss);
+    servlet.doPost(request, response);
+    assertEquals(updatedCss, store.readAppearance(page).css());
+
+    when(request.getParameter("operation")).thenReturn("delete");
+    when(request.getParameter("revision")).thenReturn(
+        store.readAppearanceChoice(appearance.id()).revision());
     servlet.doPost(request, response);
     assertEquals(2, store.appearanceChoices().size());
   }
@@ -230,17 +241,6 @@ class HomepageContentServletTest {
   }
 
   @Test
-  void spaceManagerCanApplyLibraryCssButCannotSubmitArbitraryCss() throws Exception {
-    var page = new HomepagePage("spaces", "WA12");
-    var organization = mock(OrganizationController.class);
-    when(organization.getUserManageableSpaceIds("42")).thenReturn(new String[]{"WA12"});
-    when(organization.getSpaceInstLightById("WA12")).thenReturn(
-        mock(org.silverpeas.core.admin.space.SpaceInstLight.class));
-    var choice = store.appearanceChoices().getFirst();
-    when(request.getParameter("kind")).thenReturn("spaces");
-    when(request.getParameter("owner")).thenReturn("WA12");
-    when(request.getParameter("action")).thenReturn("applyAppearance");
-  @Test
   void generalHomepageWidthRequiresAdminAndCsrfAndIsSavedForTheSkin() throws Exception {
     var page = new HomepagePage("skins", "waves");
     when(request.getParameter("action")).thenReturn("saveContentWidth");
@@ -262,6 +262,17 @@ class HomepageContentServletTest {
         "/AuroraHomepageContent?action=manage&kind=skins&owner=waves&language=fr&appearanceResult=widthSaved");
   }
 
+  @Test
+  void spaceManagerCanApplyLibraryCssButCannotSubmitArbitraryCss() throws Exception {
+    var page = new HomepagePage("spaces", "WA12");
+    var organization = mock(OrganizationController.class);
+    when(organization.getUserManageableSpaceIds("42")).thenReturn(new String[]{"WA12"});
+    when(organization.getSpaceInstLightById("WA12")).thenReturn(
+        mock(org.silverpeas.core.admin.space.SpaceInstLight.class));
+    var choice = store.appearanceChoices().getFirst();
+    when(request.getParameter("kind")).thenReturn("spaces");
+    when(request.getParameter("owner")).thenReturn("WA12");
+    when(request.getParameter("action")).thenReturn("applyAppearance");
     when(request.getParameter("appearance")).thenReturn(choice.id());
     when(request.getParameter("css")).thenReturn(".spaceHome { color: red; }");
     when(request.getParameter("revision")).thenReturn(store.readAppearance(page).revision());
@@ -1618,6 +1629,18 @@ class HomepageContentServletTest {
     when(request.getRequestDispatcher("/WEB-INF/homepage/layoutLibrary.jsp")).thenReturn(dispatcher);
     servlet.doGet(request, response);
     verify(dispatcher).forward(request, response);
-    assertTrue(store.layoutChoices().stream().anyMatch(HomepageContentStore.LayoutChoice::isCustom));
+    var choice = store.layoutChoices().stream()
+        .filter(HomepageContentStore.LayoutChoice::isCustom).findFirst().orElseThrow();
+    var page = new HomepagePage("skins", "waves");
+    store.applyLayoutChoice(page, "fr", java.util.List.of(), choice.id(), choice.getDefinition(),
+        store.layoutRevision(page));
+
+    when(request.getParameter("id")).thenReturn(choice.id());
+    when(request.getParameter("revision")).thenReturn(store.layoutChoiceRevision(choice));
+    when(request.getParameter("definition")).thenReturn("main:100");
+    when(request.getParameter("propagateLayout")).thenReturn("true");
+    servlet.doPost(request, response);
+    verify(response, times(3)).setStatus(HttpServletResponse.SC_NO_CONTENT);
+    assertEquals("main:100", store.readLayout(page).definition());
   }
 }
