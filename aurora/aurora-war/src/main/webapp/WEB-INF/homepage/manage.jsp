@@ -369,33 +369,31 @@
               </div>
               <button class="homepage-management-action" type="submit"><fmt:message key="look.home.ui.manage.appliquer.lapparence"/></button>
             </form>
-            <c:if test="${homepageKind == 'spaces'}">
-              <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
-                <input type="hidden" name="action" value="saveContentWidth">
-                <input type="hidden" name="kind" value="${homepageKind}">
-                <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
-                <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
-                <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
-                <div class="homepage-layout-field">
-                  <label for="homepage-content-width"><fmt:message key="look.home.ui.manage.largeur.du.contenu"/></label>
-                  <div class="homepage-layout-select">
-                    <select id="homepage-content-width" name="contentWidth">
-                      <option value="appearance" ${homepageContentWidth == 'appearance' ? 'selected' : ''}><fmt:message key="look.home.ui.manage.selon.lapparence"/></option>
-                      <option value="centered" ${homepageContentWidth == 'centered' ? 'selected' : ''}><fmt:message key="look.home.ui.manage.centree"/></option>
-                      <option value="full" ${homepageContentWidth == 'full' ? 'selected' : ''}><fmt:message key="look.home.ui.manage.pleine.largeur"/></option>
-                    </select>
-                  </div>
+            <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
+              <input type="hidden" name="action" value="saveContentWidth">
+              <input type="hidden" name="kind" value="${homepageKind}">
+              <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
+              <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
+              <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
+              <div class="homepage-layout-field">
+                <label for="homepage-content-width"><fmt:message key="look.home.ui.manage.largeur.du.contenu"/></label>
+                <div class="homepage-layout-select">
+                  <select id="homepage-content-width" name="contentWidth">
+                    <option value="appearance" ${homepageContentWidth == 'appearance' ? 'selected' : ''}><fmt:message key="look.home.ui.manage.selon.lapparence"/></option>
+                    <option value="centered" ${homepageContentWidth == 'centered' ? 'selected' : ''}><fmt:message key="look.home.ui.manage.centree"/></option>
+                    <option value="full" ${homepageContentWidth == 'full' ? 'selected' : ''}><fmt:message key="look.home.ui.manage.pleine.largeur"/></option>
+                  </select>
                 </div>
-                <div class="homepage-layout-field" id="homepage-content-max-width-field"
-                     ${homepageContentWidth == 'centered' ? '' : 'hidden'}>
-                  <label for="homepage-content-max-width"><fmt:message key="look.home.ui.manage.largeur.maximale.px"/></label>
-                  <input id="homepage-content-max-width" type="number" name="contentMaxWidth"
-                         min="1" max="2147483647" step="1" value="${homepageContentMaxWidth}" required
-                         ${homepageContentWidth == 'centered' ? '' : 'disabled'}>
-                </div>
-                <button class="homepage-management-action" type="submit"><fmt:message key="look.home.ui.manage.appliquer.la.largeur"/></button>
-              </form>
-            </c:if>
+              </div>
+              <div class="homepage-layout-field" id="homepage-content-max-width-field"
+                   ${homepageContentWidth == 'centered' ? '' : 'hidden'}>
+                <label for="homepage-content-max-width"><fmt:message key="look.home.ui.manage.largeur.maximale.px"/></label>
+                <input id="homepage-content-max-width" type="number" name="contentMaxWidth"
+                       min="1" max="2147483647" step="1" value="${homepageContentMaxWidth}" required
+                       ${homepageContentWidth == 'centered' ? '' : 'disabled'}>
+              </div>
+              <button class="homepage-management-action" type="submit"><fmt:message key="look.home.ui.manage.appliquer.la.largeur"/></button>
+            </form>
           </section>
           <section class="homepage-layout-panel" aria-labelledby="homepage-layout-title">
             <div class="homepage-catalog-header">

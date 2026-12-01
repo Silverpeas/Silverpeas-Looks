@@ -65,7 +65,9 @@
       homepageController.getFavoriteLanguage(), homepageHelper);
   java.util.Map<String, NewsList> homepageNews = HomepageWidgets.news(
       HomepageContentStore.forInstallation(), homepagePage, homepageWidgets, homepageHelper);
-  request.setAttribute("homepageLayout", HomepageContentStore.forInstallation().readLayout(homepagePage));
+  request.setAttribute("homepageContentWidth", homepageStore.readContentWidth(homepagePage));
+  request.setAttribute("homepageContentMaxWidth", homepageStore.readContentMaxWidth(homepagePage));
+  request.setAttribute("homepageLayout", homepageStore.readLayout(homepagePage));
   request.setAttribute("homepageWidgetExtensions",
       HomepageWidgetExtensions.forPage(request.getServletContext(), homepagePage));
   request.setAttribute("homepageWidgets", homepageWidgets);
@@ -125,7 +127,8 @@
     <view:link href="/look/jsp/css/homepage-medias.css?version=15592-carousel-v3"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v1"/>
     <view:link href="/look/jsp/css/homepage-main.css?version=15592-main-admin-v3"/>
-    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-layout-fit-v4"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-width-v1"/>
+    <view:script src="/look/jsp/js/homepage-width.js?version=15592-width-v1"/>
     <script type="text/javascript" src="js/responsiveslides.min.js"></script>
     <view:script src="/look/jsp/js/homepage-feeds.js?version=15592-weather-v2"/>
     <script type="text/javascript" src="js/jquery.cookie.js"></script>
@@ -167,7 +170,9 @@
       </ul>
     </details>
   </c:if>
-  <div class="main wrapper homepage-space-columns">
+  <div class="main wrapper homepage-space-columns"
+       data-homepage-content-width="<c:out value='${homepageContentWidth}'/>"
+       data-homepage-content-max-width="<c:out value='${homepageContentMaxWidth}'/>">
     <viewTags:displayHomepageLayout/>
   </div>
 </div>
