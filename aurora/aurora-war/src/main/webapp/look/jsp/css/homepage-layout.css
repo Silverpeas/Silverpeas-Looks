@@ -21,6 +21,19 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+/* Explicit homepage width settings take precedence over the appearance stylesheet. */
+:is(.spaceHome, .main-home-page) .homepage-space-columns:is([data-homepage-content-width="centered"], [data-homepage-content-width="full"]) {
+  box-sizing: border-box;
+  width: 100% !important;
+  margin-inline: auto !important;
+}
+:is(.spaceHome, .main-home-page) .homepage-space-columns[data-homepage-content-width="centered"] {
+  max-width: var(--homepage-content-max-width, 1312px) !important;
+}
+:is(.spaceHome, .main-home-page) .homepage-space-columns[data-homepage-content-width="full"] {
+  max-width: none !important;
+}
+
 .homepage-layout, .homepage-layout-row {
   display: grid;
 }

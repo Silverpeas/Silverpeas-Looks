@@ -240,6 +240,28 @@ class HomepageContentServletTest {
     when(request.getParameter("kind")).thenReturn("spaces");
     when(request.getParameter("owner")).thenReturn("WA12");
     when(request.getParameter("action")).thenReturn("applyAppearance");
+  @Test
+  void generalHomepageWidthRequiresAdminAndCsrfAndIsSavedForTheSkin() throws Exception {
+    var page = new HomepagePage("skins", "waves");
+    when(request.getParameter("action")).thenReturn("saveContentWidth");
+    when(request.getContextPath()).thenReturn("");
+    when(request.getParameter("contentWidth")).thenReturn("centered");
+    when(request.getParameter("contentMaxWidth")).thenReturn("1024");
+
+    servlet.doPost(request, response);
+    when(user.isAccessAdmin()).thenReturn(true);
+    servlet.doPost(request, response);
+    verify(response, times(2)).sendError(403);
+    assertEquals("appearance", store.readContentWidth(page));
+
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    servlet.doPost(request, response);
+    assertEquals("centered", store.readContentWidth(page));
+    assertEquals(1024, store.readContentMaxWidth(page));
+    verify(response).sendRedirect(
+        "/AuroraHomepageContent?action=manage&kind=skins&owner=waves&language=fr&appearanceResult=widthSaved");
+  }
+
     when(request.getParameter("appearance")).thenReturn(choice.id());
     when(request.getParameter("css")).thenReturn(".spaceHome { color: red; }");
     when(request.getParameter("revision")).thenReturn(store.readAppearance(page).revision());
