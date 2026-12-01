@@ -225,13 +225,17 @@ whenSilverpeasReady(function() {
     refreshGroups();
   }
   let category = 'all';
+  let catalogZone;
   let saving = false;
   let dirty = false;
 
   function filterCatalog() {
     const query = normalize(search?.value?.trim() || '');
     tiles.forEach(function(tile) {
-      tile.hidden = (category !== 'all' && tile.dataset.category !== category)
+      const compatibleZones = tile.dataset.widgetZones;
+      tile.hidden = Boolean(catalogZone && compatibleZones &&
+          !compatibleZones.split(' ').includes(catalogZone))
+          || (category !== 'all' && tile.dataset.category !== category)
           || (query !== '' && !normalize(tile.querySelector('.homepage-catalog-name').textContent).includes(query));
     });
     if (catalogMessage) {
@@ -315,6 +319,7 @@ whenSilverpeasReady(function() {
         if (add) { openCatalog(add.closest('[data-preview-zone]').dataset.previewZone, add.dataset.addToZone); }
       });
       function openCatalog(zoneId, zoneLabel) {
+        catalogZone = zoneId;
         title.textContent = zoneLabel ? window.auroraHomepageMessage("management.ajouter-un-widget-a-la-0", zoneLabel) : window.auroraHomepageMessage("management.catalogue-de-widgets");
         for (const [tile, destination] of destinations) {
           if (dirty || saving) {

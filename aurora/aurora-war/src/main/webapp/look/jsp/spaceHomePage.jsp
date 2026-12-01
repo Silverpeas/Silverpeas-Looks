@@ -71,6 +71,8 @@
   request.setAttribute("homepageContentWidth", store.readContentWidth(homepagePage));
   request.setAttribute("homepageContentMaxWidth", store.readContentMaxWidth(homepagePage));
   request.setAttribute("homepageLayout", store.readLayout(homepagePage));
+  request.setAttribute("homepageWidgetExtensions",
+      HomepageWidgetExtensions.forPage(request.getServletContext(), homepagePage));
   request.setAttribute("homepageWidgets", widgets);
   request.setAttribute("homepageNews", HomepageWidgets.news(store, homepagePage, widgets, helper));
   request.setAttribute("homepageUsers", HomepageWidgets.users(homepagePage, widgets, helper));
