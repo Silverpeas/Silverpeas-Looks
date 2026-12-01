@@ -244,9 +244,7 @@ public class HomepageContentServlet extends HttpServlet {
       }
       boolean changeWidth = "saveContentWidth".equals(action);
       if (changeWidth || "applyAppearance".equals(action)) {
-        if (changeWidth && !"spaces".equals(page.kind())) {
-          response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-        } else if (!write) {
+        if (!write) {
           response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
         } else if (!validToken(csrf, request.getParameter("csrf"))) {
           response.sendError(HttpServletResponse.SC_FORBIDDEN);

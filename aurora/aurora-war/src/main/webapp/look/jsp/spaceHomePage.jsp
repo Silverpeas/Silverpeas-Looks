@@ -121,8 +121,9 @@
     <view:link href="/look/jsp/css/responsiveslides.css"/>
     <view:link href="/look/jsp/css/themes.css"/>
     <view:link href="/look/jsp/css/homepage-main.css?version=15592-shortcut-tiles-v1"/>
-    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-layout-fit-v4"/>
-    <view:link href="/look/jsp/css/homepage-space.css?version=15592-layout-fit-v4"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-width-v1"/>
+    <view:script src="/look/jsp/js/homepage-width.js?version=15592-width-v1"/>
+    <view:link href="/look/jsp/css/homepage-space.css?version=15592-width-v1"/>
     <view:script src="/look/jsp/js/homepage-medias-carousel.js?version=15592-v2"/>
     <view:link href="/look/jsp/css/homepage-medias.css?version=15592-carousel-v3"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v1"/>
@@ -131,7 +132,7 @@
     <view:script src="/look/jsp/js/responsiveslides.min.js"/>
     <view:script src="/look/jsp/js/homepage-feeds.js"/>
     <view:script src="/look/jsp/js/homepage-search.js"/>
-    <view:script src="/look/jsp/js/homepage-space.js?version=15592-layout-fit-v4"/>
+    <view:script src="/look/jsp/js/homepage-space.js?version=15592-width-v1"/>
     <link rel="stylesheet" data-homepage-appearance href="<c:out value='${appearanceCssUrl}'/>">
   </view:sp-head-part>
   <view:sp-body-part cssClass="spaceHome">
