@@ -258,7 +258,8 @@ public class HomepageContentServlet extends HttpServlet {
           } else {
             String choice = request.getParameter("appearance");
             String css = "default".equals(choice) ? "" : store.readAppearanceChoice(choice).css();
-            store.saveAppearance(page, css, request.getParameter("revision"));
+            store.saveAppearance(page, css, request.getParameter("revision"),
+                "default".equals(choice) ? null : choice);
           }
           response.sendRedirect(request.getContextPath() +
               "/AuroraHomepageContent?action=manage&kind=" + page.kind() + "&owner=" + encode(page.reference()) +
@@ -372,7 +373,8 @@ public class HomepageContentServlet extends HttpServlet {
     String operation = request.getParameter("operation");
     String result = switch (operation) {
       case "save" -> "saved&item=" + encode(store.saveAppearanceChoice(id,
-          request.getParameter("name"), request.getParameter("css"), request.getParameter("revision")).id());
+          request.getParameter("name"), request.getParameter("css"), request.getParameter("revision"),
+          propagateAppearance(request)).id());
       case "delete" -> {
         store.deleteAppearanceChoice(id, request.getParameter("revision"));
         yield "deleted";
@@ -381,6 +383,10 @@ public class HomepageContentServlet extends HttpServlet {
     };
     response.sendRedirect(request.getContextPath() +
         "/AuroraHomepageContent?action=appearanceLibrary&result=" + result);
+  }
+
+  private boolean propagateAppearance(HttpServletRequest request) {
+    return "true".equals(request.getParameter("propagateAppearance"));
   }
 
   private void appearance(HttpServletRequest request, HttpServletResponse response,
@@ -418,13 +424,23 @@ public class HomepageContentServlet extends HttpServlet {
       String id = request.getParameter("libraryItem");
       String result;
       if (id != null || libraryName != null) {
+        boolean propagate = id != null && propagateAppearance(request);
+        boolean pageRevisionCurrent = propagate &&
+            store.readAppearance(page).revision().equals(request.getParameter("revision"));
         var appearance = store.saveAppearanceChoice(id,
             id == null ? libraryName : store.readAppearanceChoice(id).name(),
-            css, request.getParameter("libraryRevision"));
+            css, request.getParameter("libraryRevision"), propagate);
+        if (pageRevisionCurrent) {
+          var updatedPage = store.readAppearance(page);
+          if (updatedPage.css().equals(css)) {
+            response.setHeader("X-Aurora-Page-Appearance-Revision", updatedPage.revision());
+          }
+        }
         response.setHeader("X-Aurora-Appearance-Revision", appearance.revision());
         result = appearance.id();
       } else {
-        result = store.saveAppearance(page, css, request.getParameter("revision")).revision();
+        result = store.saveAppearance(page, css, request.getParameter("revision"),
+            request.getParameter("sourceAppearance")).revision();
       }
       response.setContentType("text/plain;charset=UTF-8");
       response.getWriter().write(result);
@@ -459,7 +475,8 @@ public class HomepageContentServlet extends HttpServlet {
     String revision = request.getParameter("revision");
     switch (request.getParameter("operation")) {
       case "save" -> store.saveLayoutChoice(id == null ? "" : id, request.getParameter("name"),
-          request.getParameter("description"), request.getParameter("definition"), revision);
+          request.getParameter("description"), request.getParameter("definition"), revision,
+          "true".equals(request.getParameter("propagateLayout")));
       case "delete" -> store.deleteLayoutChoice(id, revision);
       case null, default -> throw new IllegalArgumentException("Invalid layout library operation");
     }

@@ -35,6 +35,8 @@ function initializeHomepageLayoutLibrary() {
   const description = form.elements.namedItem('description');
   const rowGap = form.elements.namedItem('rowGap');
   const columnGap = form.elements.namedItem('columnGap');
+  const propagate = form.elements.namedItem('propagateLayout');
+  const propagateField = form.querySelector('[data-propagate-layout]');
   let entry;
   let rows;
   let activeRow = 0;
@@ -114,6 +116,7 @@ function initializeHomepageLayoutLibrary() {
     save.hidden = !canEdit;
     copy.hidden = !entry;
     remove.hidden = !entry || !canEdit;
+    propagateField.hidden = propagate.disabled = !entry || !canEdit;
     addButtons.forEach(button => {
       button.hidden = !canEdit;
       button.disabled = rows.length >= 12;
@@ -259,6 +262,7 @@ function initializeHomepageLayoutLibrary() {
       (duplicate ? window.auroraHomepageMessage("layout-library.copie") : '') : '';
     if (duplicate) { name.value = name.value.slice(0, 120); }
     description.value = button?.dataset.description || '';
+    propagate.checked = false;
     entries.forEach(item => item.setAttribute('aria-pressed', String(item === entry)));
     status.textContent = '';
     dirty = duplicate;
@@ -291,6 +295,9 @@ function initializeHomepageLayoutLibrary() {
     const definition = [tracks, rowGap.value, columnGap.value].join('|');
     const body = new URLSearchParams({operation, definition, name: name.value,
       description: description.value, id: entry?.dataset.id || '', revision: entry?.dataset.revision || ''});
+    if (operation === 'save' && !propagate.disabled && propagate.checked) {
+      body.set('propagateLayout', 'true');
+    }
     try {
       // Silverpeas adds its session token to XMLHttpRequest.send.
       const responseStatus = await new Promise((resolve, reject) => {

@@ -144,6 +144,49 @@ class HomepageContentStoreTest {
   }
 
   @Test
+  void propagatesLibraryChangesToLinkedPagesAndUnambiguousOlderCopies() throws Exception {
+    var store = new HomepageContentStore(root);
+    var original = store.saveAppearanceChoice(null, "RH", "body { color: red; }", null);
+    var variant = new HomepagePage("spaces", "WA12~42");
+    var skin = new HomepagePage("skins", "waves");
+    var local = new HomepagePage("spaces", "WA15");
+    store.saveAppearance(variant, original.css(), store.readAppearance(variant).revision(),
+        original.id());
+    var oldCopy = root.resolve("apparences/skins/waves.css");
+    Files.createDirectories(oldCopy.getParent());
+    Files.writeString(oldCopy, original.css());
+    store.saveAppearance(local, original.css(), store.readAppearance(local).revision());
+
+    var intermediate = store.saveAppearanceChoice(original.id(), "RH", "body { color: teal; }",
+        original.revision(), false);
+    assertEquals(original.css(), store.readAppearance(variant).css());
+    assertEquals(original.css(), store.readAppearance(skin).css());
+
+    var updated = store.saveAppearanceChoice(intermediate.id(), "RH", "body { color: blue; }",
+        intermediate.revision(), true);
+    assertEquals(updated.css(), store.readAppearance(variant).css());
+    assertEquals(updated.css(), store.readAppearance(skin).css());
+    assertEquals(original.css(), store.readAppearance(local).css());
+  }
+
+  @Test
+  void preservesOlderCopiesWhenSeveralLibraryAppearancesHaveTheSameCss() throws Exception {
+    var store = new HomepageContentStore(root);
+    var original = store.saveAppearanceChoice(null, "RH", "body { color: red; }", null);
+    var other = store.saveAppearanceChoice(null, "Communication", "body{color:red}", null);
+    store.saveAppearanceChoice(other.id(), other.name(), original.css(), other.revision());
+    var skin = new HomepagePage("skins", "waves");
+    var oldCopy = root.resolve("apparences/skins/waves.css");
+    Files.createDirectories(oldCopy.getParent());
+    Files.writeString(oldCopy, original.css());
+
+    store.saveAppearanceChoice(original.id(), "RH", "body { color: blue; }",
+        original.revision(), true);
+
+    assertEquals(original.css(), store.readAppearance(skin).css());
+  }
+
+  @Test
   void preventsDuplicateAppearanceNamesAndUpdatesTheExistingEntry() throws Exception {
     var store = new HomepageContentStore(root);
     var css = "body { color: red; }";
@@ -239,7 +282,8 @@ class HomepageContentStoreTest {
     var space = new HomepagePage("spaces", "1");
     String css = "body.main-home-page { color: green; }";
     store.saveAppearance(general, css, store.readAppearance(general).revision());
-    assertEquals(css, Files.readString(root.resolve("apparences/skins/waves.css")));
+    assertTrue(Files.isRegularFile(root.resolve("apparences/skins/waves.css")));
+    assertEquals(css, store.readAppearance(general).css());
     assertEquals("", store.readAppearance(space).css());
   }
 
@@ -538,6 +582,50 @@ class HomepageContentStoreTest {
         () -> new HomepageContentStore.Layout("main", 10001, true));
   }
 
+
+  @Test
+  void propagatesLayoutToLinkedHomepagesIncludingOlderCopiesAndGroupVariants() throws Exception {
+    var store = new HomepageContentStore(root);
+    var skin = new HomepagePage("skins", "waves");
+    var space = new HomepagePage("spaces", "WA12");
+    var variant = new HomepagePage("spaces", "WA12~42");
+    var unrelated = new HomepagePage("skins", "daylight");
+    String original = "main:55,extra:45";
+    store.saveLayoutChoice("", "Partagée", "", original, "");
+    store.saveLayoutChoice("", "Indépendante", "", original, "");
+    var choice = store.layoutChoices().stream()
+        .filter(item -> item.label().equals("Partagée")).findFirst().orElseThrow();
+    var other = store.layoutChoices().stream()
+        .filter(item -> item.label().equals("Indépendante")).findFirst().orElseThrow();
+    for (var page : java.util.List.of(skin, space, variant, unrelated)) {
+      store.saveConfigured(page, "first", "fr", "Premier", "Bonjour", "",
+          new HomepageContentStore.Layout("main", 3, true));
+      var widget = store.read(page, "first", "fr");
+      var updates = java.util.List.of(new HomepageContentStore.LayoutUpdate(
+          "first", widget.revision(), 3, false, "extra"));
+      store.updateLayoutChoice(page, "fr", updates, page.equals(unrelated) ? other : choice,
+          store.layoutRevision(page));
+    }
+
+    var revision = store.layoutChoiceRevision(choice);
+    store.saveLayoutChoice(choice.id(), choice.label(), "", "main:60,extra:40", revision);
+    var stalePageRevision = store.layoutRevision(skin);
+    assertThrows(java.util.ConcurrentModificationException.class, () ->
+        store.saveLayoutChoice(choice.id(), choice.label(), "", "main:100", revision, true));
+    assertEquals(original, store.readLayout(skin).definition());
+
+    store.saveLayoutChoice(choice.id(), choice.label(), "", "main:100",
+        store.layoutChoiceRevision(store.layoutChoice(choice.id())), true);
+    for (var page : java.util.List.of(skin, space, variant)) {
+      assertEquals("main:100", store.readLayout(page).definition());
+      var widget = store.read(page, "first", "fr");
+      assertEquals("Bonjour", widget.html());
+      assertEquals(new HomepageContentStore.Layout("extra", 3, false), widget.layout());
+      assertEquals("main", store.displayedZone(page, widget.layout().zone()));
+    }
+    assertNotEquals(stalePageRevision, store.layoutRevision(skin));
+    assertEquals(original, store.readLayout(unrelated).definition());
+  }
 
   @Test
   void keepsAppliedCustomLayoutAndWidgetPlacementsAfterLibraryChanges() throws Exception {

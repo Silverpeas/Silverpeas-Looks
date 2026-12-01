@@ -33,8 +33,8 @@
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
   <title><fmt:message key="look.home.ui.layoutLibrary.dispositions.des.pages.daccueil"/></title>
   <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout.css?version=15592-spacing-v2'/>">
-  <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout-library.css?v=6'/>">
-  <view:script src="/look/jsp/js/homepage-layout-library.js?v=15592-labels"/>
+  <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout-library.css?v=7'/>">
+  <view:script src="/look/jsp/js/homepage-layout-library.js?v=15592-propagation"/>
 </view:sp-head-part>
 <view:sp-body-part>
     <c:set var="homepageMessageGroups" value="layout-library"/>
@@ -91,6 +91,10 @@
             <button type="button" data-add="3"><fmt:message key="look.home.ui.layoutLibrary.3.colonnes"/></button>
           </div>
         </fieldset>
+        <label hidden data-propagate-layout>
+          <input type="checkbox" name="propagateLayout" disabled>
+          <fmt:message key="look.home.ui.layoutLibrary.appliquer.aux.pages.utilisatrices"/>
+        </label>
         <div class="layout-library-controls">
           <button type="submit" data-save><fmt:message key="look.home.ui.common.save"/></button>
           <button type="button" data-delete hidden><fmt:message key="look.home.ui.common.delete"/></button>

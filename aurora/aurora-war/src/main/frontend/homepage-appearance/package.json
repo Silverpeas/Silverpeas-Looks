@@ -6,6 +6,7 @@
   },
   "dependencies": {
     "@codemirror/lang-css": "6.3.1",
+    "@codemirror/state": "6.7.6",
     "codemirror": "6.0.2",
     "esbuild": "0.28.2"
   }

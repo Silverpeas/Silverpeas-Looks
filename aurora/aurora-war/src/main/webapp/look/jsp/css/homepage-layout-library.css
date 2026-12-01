@@ -93,6 +93,11 @@ body { margin: 0; color: #203831; background: #f4f8f7; font: 1rem/1.45 system-ui
 .layout-library button[data-delete]:hover { background: #f8e6e2; }
 .layout-library [hidden] { display: none; }
 .layout-library form, .layout-library form > label { display: grid; gap: .6rem; }
+.layout-library form > [data-propagate-layout] {
+  display: flex;
+  align-items: baseline;
+}
+.layout-library form > [data-propagate-layout][hidden] { display: none; }
 .layout-library [data-rows] { display: grid; gap: var(--homepage-row-gap, 1rem); }
 .layout-library fieldset { min-width: 0; border: 1px solid #c9ded8; border-radius: .5rem; }
 .layout-library-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin: .35rem 0; }
