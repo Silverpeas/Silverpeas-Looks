@@ -52,7 +52,11 @@
   HomepageContentStore homepageStore = HomepageContentStore.forInstallation();
   HomepagePage basePage = new HomepagePage("skins", HomepageContentServlet.skinId(homepageFactory));
   String previewReference = request.getParameter("auroraHomepagePreview");
-  HomepagePage homepagePage = previewReference != null && HomepageContentServlet.canManageTemplates(homepageController)
+  boolean homepagePreview = previewReference != null && HomepageContentServlet.canManageTemplates(homepageController);
+  if (!homepagePreview) {
+    homepageStore.initializeSkinHomepage(basePage.owner());
+  }
+  HomepagePage homepagePage = homepagePreview
       ? homepageStore.pageForPreview(basePage, previewReference)
       : homepageStore.pageForUser(basePage,
           homepageController.getCurrentUserDetail().isAnonymous() ? null : homepageController.getUserId());

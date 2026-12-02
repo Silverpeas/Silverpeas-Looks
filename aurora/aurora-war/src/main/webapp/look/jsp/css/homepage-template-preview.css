@@ -87,3 +87,37 @@
 @media (max-width: 760px) {
   .template-library-workspace.has-preview { grid-template-columns: minmax(0, 1fr); }
 }
+
+.template-defaults {
+  width: 100%;
+  margin-block: 1rem 1.5rem;
+  border-collapse: collapse;
+}
+
+.template-defaults caption {
+  padding-block-end: .6rem;
+  text-align: start;
+  font-size: 1.2em;
+  font-weight: bold;
+}
+
+.template-defaults th,
+.template-defaults td {
+  padding: .55rem;
+  border-bottom: 1px solid #cce3dc;
+  text-align: start;
+}
+
+.template-defaults thead {
+  background: #edf7f4;
+}
+
+.template-defaults select {
+  max-width: 100%;
+}
+
+.template-library-catalog {
+  margin-block-start: 1.5rem;
+  padding-block-start: 1rem;
+  border-top: 1px solid #cce3dc;
+}

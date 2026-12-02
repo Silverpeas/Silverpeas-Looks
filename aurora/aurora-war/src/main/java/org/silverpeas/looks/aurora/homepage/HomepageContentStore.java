@@ -586,6 +586,65 @@ public class HomepageContentStore {
     return name.strip();
   }
 
+  synchronized String defaultSpaceTemplate() throws IOException {
+    return defaultTemplate("spaces.default");
+  }
+
+  synchronized void setDefaultSpaceTemplate(String id) throws IOException {
+    setDefaultTemplate("spaces.default", "spaces", id);
+  }
+
+  synchronized String defaultSkinTemplate(String skin) throws IOException {
+    HomepagePage.validateIdentifier(skin);
+    return defaultTemplate("skins." + skin + ".default");
+  }
+
+  synchronized void setDefaultSkinTemplate(String skin, String id) throws IOException {
+    HomepagePage.validateIdentifier(skin);
+    setDefaultTemplate("skins." + skin + ".default", "skins", id);
+  }
+
+  private String defaultTemplate(String key) throws IOException {
+    String id = readProperties(path("template-library.properties")).getProperty(key);
+    return id != null && Files.isRegularFile(templatePath(id)) ? id : null;
+  }
+
+  private void setDefaultTemplate(String key, String kind, String id) throws IOException {
+    Path settings = path("template-library.properties");
+    var defaults = readProperties(settings);
+    if (id.isEmpty()) {
+      defaults.remove(key);
+    } else {
+      Path file = templatePath(id);
+      if (!Files.isRegularFile(file)) {
+        throw new NoSuchFileException("Gabarit introuvable");
+      }
+      if (!kind.equals(readProperties(file).getProperty("page.kind", "spaces"))) {
+        throw new IllegalArgumentException("Template is for another homepage type");
+      }
+      defaults.setProperty(key, id);
+    }
+    if (defaults.isEmpty()) {
+      Files.deleteIfExists(settings);
+    } else {
+      saveProperties(settings, defaults);
+    }
+  }
+
+  synchronized void initializeSpaceHomepage(String spaceId) throws IOException {
+    applyDefaultTemplate(new HomepagePage("spaces", spaceId, null), defaultSpaceTemplate());
+  }
+
+  public synchronized void initializeSkinHomepage(String skin) throws IOException {
+    applyDefaultTemplate(new HomepagePage("skins", skin, null), defaultSkinTemplate(skin));
+  }
+
+  private void applyDefaultTemplate(HomepagePage page, String id) throws IOException {
+    if (id != null && canApplyPageTemplate(page)) {
+      applyPageTemplate(page, id);
+    }
+  }
+
   public synchronized void deletePageTemplate(String id) throws IOException {
     Files.delete(templatePath(id));
   }
