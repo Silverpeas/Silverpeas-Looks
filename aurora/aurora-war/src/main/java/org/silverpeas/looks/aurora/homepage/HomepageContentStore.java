@@ -46,6 +46,7 @@ public class HomepageContentStore {
   private static final int DEFAULT_CSS_LIMIT = 24_000;
   private static final int DEFAULT_TEMPLATE_NAME_LIMIT = 100;
   private static final int DEFAULT_CONTENT_MAX_WIDTH = 1312;
+  private static final String APPEARANCES = "appearances";
   private static final String APPEARANCE_CSS = "appearance.css";
   private static final String APPEARANCE_SOURCE = "/* aurora-library:";
   private static final java.util.regex.Pattern APPEARANCE_SOURCE_HEADER =
@@ -120,7 +121,7 @@ public class HomepageContentStore {
   }
 
   private Path pageAppearancePath(HomepagePage page) throws IOException {
-    return path("apparences", "spaces".equals(page.kind()) ? "espaces" : "skins", page.reference() + ".css");
+    return path(APPEARANCES, page.kind(), page.reference() + ".css");
   }
 
   private Appearance appearance(String css) {
@@ -283,8 +284,8 @@ public class HomepageContentStore {
     boolean matchUnlinked = appearanceChoices().stream()
         .noneMatch(choice -> !choice.id().equals(source.id()) && choice.css().equals(source.css()));
     var copies = new java.util.LinkedHashMap<Path, String>();
-    for (String folder : java.util.List.of("espaces", "skins")) {
-      Path directory = path("apparences", folder);
+    for (String folder : java.util.List.of("spaces", "skins")) {
+      Path directory = path(APPEARANCES, folder);
       if (Files.notExists(directory)) {
         continue;
       }
@@ -346,7 +347,7 @@ public class HomepageContentStore {
         !id.matches("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")) {
       throw new IllegalArgumentException("Invalid appearance identifier");
     }
-    return path("apparences", "bibliotheque", id + ".css");
+    return path(APPEARANCES, "library", id + ".css");
   }
 
   private Properties appearanceLibraryEntries() throws IOException {

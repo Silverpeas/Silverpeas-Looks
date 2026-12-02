@@ -152,7 +152,7 @@ class HomepageContentStoreTest {
     var local = new HomepagePage("spaces", "WA15");
     store.saveAppearance(variant, original.css(), store.readAppearance(variant).revision(),
         original.id());
-    var oldCopy = root.resolve("apparences/skins/waves.css");
+    var oldCopy = root.resolve("appearances/skins/waves.css");
     Files.createDirectories(oldCopy.getParent());
     Files.writeString(oldCopy, original.css());
     store.saveAppearance(local, original.css(), store.readAppearance(local).revision());
@@ -176,7 +176,7 @@ class HomepageContentStoreTest {
     var other = store.saveAppearanceChoice(null, "Communication", "body{color:red}", null);
     store.saveAppearanceChoice(other.id(), other.name(), original.css(), other.revision());
     var skin = new HomepagePage("skins", "waves");
-    var oldCopy = root.resolve("apparences/skins/waves.css");
+    var oldCopy = root.resolve("appearances/skins/waves.css");
     Files.createDirectories(oldCopy.getParent());
     Files.writeString(oldCopy, original.css());
 
@@ -233,8 +233,8 @@ class HomepageContentStoreTest {
     var id = "62148195-9e4d-4b89-a99b-52181403b317";
     Files.writeString(index, id + ".name=Exemple\n" + id + ".css=" + css + "\n");
 
-    var spaceCss = root.resolve("apparences/espaces/WA12.css");
-    var library = root.resolve("apparences/bibliotheque");
+    var spaceCss = root.resolve("appearances/spaces/WA12.css");
+    var library = root.resolve("appearances/library");
     var libraryCss = library.resolve(id + ".css");
     var appearance = store.readAppearance(page);
     assertEquals(css, appearance.css());
@@ -282,7 +282,7 @@ class HomepageContentStoreTest {
     var space = new HomepagePage("spaces", "1");
     String css = "body.main-home-page { color: green; }";
     store.saveAppearance(general, css, store.readAppearance(general).revision());
-    assertTrue(Files.isRegularFile(root.resolve("apparences/skins/waves.css")));
+    assertTrue(Files.isRegularFile(root.resolve("appearances/skins/waves.css")));
     assertEquals(css, store.readAppearance(general).css());
     assertEquals("", store.readAppearance(space).css());
   }
