@@ -21,6 +21,13 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+/* Keep the homepage actions together within the QVF menu group. */
+.spaceHome #menuwithgroups li > a[href*="/AuroraHomepageContent?"]:is(
+  [href*="action=manage"], [href*="action=appearance"], [href*="action=savePageTemplate"]
+) {
+  border-bottom: 0;
+}
+
 .homepage-space-columns .secteur-container { margin-bottom: 1rem; }
 .homepage-space-columns .rich-content img { max-width: 100%; height: auto; }
 .homepage-space-columns .rich-content iframe { max-width: 100%; }
