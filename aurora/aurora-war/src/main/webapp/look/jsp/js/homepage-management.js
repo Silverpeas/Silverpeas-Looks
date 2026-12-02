@@ -24,6 +24,54 @@
 whenSilverpeasReady(function() {
   const management = document.querySelector('.homepage-content-management');
   if (!management) { return; }
+  const tabList = management.querySelector('[data-management-tabs]');
+  if (tabList) {
+    const tabs = Array.from(tabList.querySelectorAll('.tabbedPane > div > a'));
+    const panels = tabs.map(tab => document.getElementById(tab.getAttribute('href').slice(1)));
+    const activate = index => {
+      tabs.forEach((tab, position) => {
+        const selected = position === index;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.parentElement.classList.toggle('sp_tabOn', selected);
+        tab.parentElement.classList.toggle('sp_tabOff', !selected);
+        tab.tabIndex = selected ? 0 : -1;
+        panels[position].hidden = !selected;
+      });
+    };
+    const tabBar = tabList.querySelector('.tabbedPane');
+    tabBar.setAttribute('role', 'tablist');
+    tabBar.setAttribute('aria-labelledby', 'homepage-management-title');
+    tabs.forEach((tab, index) => {
+      tab.id = tab.parentElement.id + '-link';
+      tab.parentElement.setAttribute('role', 'presentation');
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-controls', panels[index].id);
+      panels[index].setAttribute('role', 'tabpanel');
+      panels[index].setAttribute('aria-labelledby', tab.id);
+      panels[index].tabIndex = 0;
+      tab.addEventListener('click', event => {
+        event.preventDefault();
+        activate(index);
+      });
+      tab.addEventListener('keydown', event => {
+        const destinations = {
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1
+        };
+        if (!Object.hasOwn(destinations, event.key)) { return; }
+        event.preventDefault();
+        const destination = destinations[event.key];
+        activate(destination);
+        tabs[destination].focus();
+      });
+    });
+    activate(Math.max(0, tabs.findIndex(tab =>
+      tab.parentElement.id === 'tab_homepage-' + tabList.dataset.defaultTab + '-tab')));
+    tabList.hidden = false;
+  }
+
   const audiencePanel = management.querySelector('.homepage-audience-panel');
   if (audiencePanel) {
     const {endpoint, kind, baseOwner} = management.dataset;
