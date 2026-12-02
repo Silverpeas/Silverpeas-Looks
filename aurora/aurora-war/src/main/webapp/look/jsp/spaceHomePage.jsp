@@ -123,7 +123,7 @@
     <view:link href="/look/jsp/css/homepage-main.css?version=15592-shortcut-tiles-v1"/>
     <view:link href="/look/jsp/css/homepage-layout.css?version=15592-width-v1"/>
     <view:script src="/look/jsp/js/homepage-width.js?version=15592-width-v1"/>
-    <view:link href="/look/jsp/css/homepage-space.css?version=15592-width-v1"/>
+    <view:link href="/look/jsp/css/homepage-space.css?version=15592-qvf-v1"/>
     <view:script src="/look/jsp/js/homepage-medias-carousel.js?version=15592-v2"/>
     <view:link href="/look/jsp/css/homepage-medias.css?version=15592-carousel-v3"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v1"/>
@@ -142,10 +142,8 @@
         <view:operation action="${manageHomepageUrl}" altText="Modifier la page d’accueil"/>
       </c:if>
       <c:if test="${not empty advancedAppearanceUrl}">
-        <view:operationSeparator/>
         <view:operation action="${advancedAppearanceUrl}" altText="Modifier l’apparence"/>
         <view:operation action="${saveTemplateUrl}" altText="${saveTemplateLabel}"/>
-        <view:operationSeparator/>
       </c:if>
     </view:operationPane>
     <view:window>
