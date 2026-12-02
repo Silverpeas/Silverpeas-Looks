@@ -369,6 +369,58 @@ class HomepageContentServletTest {
   }
 
   @Test
+  void settingTheDefaultSpaceTemplateRequiresAnAdministratorAndCsrfToken() throws Exception {
+    var source = new HomepagePage("spaces", "WA12");
+    store.saveConfigured(source, "intro", "fr", "Introduction", "", "",
+        new HomepageContentStore.Layout("main", 4, true));
+    store.savePageTemplate(source, "RH");
+    String id = store.pageTemplates().getFirst().id();
+    when(request.getParameter("action")).thenReturn("templateLibrary");
+    when(request.getParameter("operation")).thenReturn("default");
+    when(request.getParameter("template")).thenReturn(id);
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    servlet.doPost(request, response);
+    assertNull(store.defaultSpaceTemplate());
+
+    when(user.isAccessAdmin()).thenReturn(true);
+    when(request.getParameter("csrf")).thenReturn("invalid-token");
+    servlet.doPost(request, response);
+    verify(response, times(2)).sendError(403);
+    assertNull(store.defaultSpaceTemplate());
+
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    servlet.doPost(request, response);
+    assertEquals(id, store.defaultSpaceTemplate());
+  }
+
+  @Test
+  void settingTheDefaultSkinTemplateRequiresAKnownSkinAndCsrfToken() throws Exception {
+    var source = new HomepagePage("skins", "waves");
+    store.saveConfigured(source, "intro", "fr", "Introduction", "", "",
+        new HomepageContentStore.Layout("main", 4, true));
+    store.savePageTemplate(source, "Accueil général");
+    String id = store.pageTemplates().getFirst().id();
+    when(user.isAccessAdmin()).thenReturn(true);
+    when(request.getParameter("action")).thenReturn("templateLibrary");
+    when(request.getParameter("operation")).thenReturn("defaultSkin");
+    when(request.getParameter("template")).thenReturn(id);
+    when(request.getParameter("skin")).thenReturn("unknown");
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    servlet.doPost(request, response);
+    verify(response).sendError(400);
+
+    when(request.getParameter("skin")).thenReturn("waves");
+    when(request.getParameter("csrf")).thenReturn("invalid-token");
+    servlet.doPost(request, response);
+    verify(response).sendError(403);
+    assertNull(store.defaultSkinTemplate("waves"));
+
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    servlet.doPost(request, response);
+    assertEquals(id, store.defaultSkinTemplate("waves"));
+  }
+
+  @Test
   void imageEndpointsRequireCsrfAndSupportBothHomepageKinds() throws Exception {
     when(user.isAccessAdmin()).thenReturn(true);
     when(request.getParameter("action")).thenReturn("loadImage");
