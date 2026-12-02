@@ -362,7 +362,10 @@ public class HomepageContentServlet extends HttpServlet {
           if (save) {
             store.savePageTemplate(page, request.getParameter("name"));
           } else {
-            store.applyPageTemplate(page, request.getParameter("template"));
+            store.applyPageTemplate(page, request.getParameter("template"),
+                "true".equals(request.getParameter("replaceTemplate"))
+                    ? java.util.Objects.requireNonNullElse(request.getParameter("layoutRevision"), "")
+                    : null);
           }
           response.sendRedirect(request.getContextPath() +
               "/AuroraHomepageContent?action=manage&kind=" + page.kind() + "&owner=" + encode(page.reference()) +
@@ -1131,7 +1134,7 @@ public class HomepageContentServlet extends HttpServlet {
         request.setAttribute("currentAppearance", appearance.css().isBlank() ? "default" :
             appearanceChoices.stream().filter(choice -> choice.css().equals(appearance.css()))
                 .map(HomepageContentStore.AppearanceChoice::id).findFirst().orElse(""));
-        request.setAttribute("canApplyPageTemplate", store.canApplyPageTemplate(page));
+        request.setAttribute("homepageConfigured", !store.canApplyPageTemplate(page));
         request.setAttribute("pageTemplates", store.pageTemplates().stream()
             .filter(template -> page.kind().equals(template.kind())).toList());
         request.setAttribute("homepageLayoutRevision", store.layoutRevision(page));

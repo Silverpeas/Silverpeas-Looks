@@ -525,6 +525,7 @@ public class HomepageContentStore {
 
   public synchronized void savePageTemplate(HomepagePage source, String name) throws IOException {
     var snapshot = properties(source);
+    snapshot.remove("widgets.storage");
     snapshot.remove(APPEARANCE_CSS);
     snapshot.remove(CONTENT_WIDTH);
     snapshot.remove(CONTENT_MAX_WIDTH);
@@ -551,7 +552,7 @@ public class HomepageContentStore {
           for (String file : files.map(entry -> entry.getFileName().toString())
               .filter(value -> value.matches("content-[a-z]{2,3}(-[A-Za-z]{2,8})?\\.html")).toList()) {
             snapshot.setProperty(templateContentKey(id, file),
-                Files.readString(path(source.kind(), source.reference(), "widgets", id, file)));
+                Files.readString(directory.resolve(file)));
           }
         }
       }
@@ -562,7 +563,13 @@ public class HomepageContentStore {
   }
 
   public synchronized void applyPageTemplate(HomepagePage target, String id) throws IOException {
-    if (!canApplyPageTemplate(target)) {
+    applyPageTemplate(target, id, null);
+  }
+
+  synchronized void applyPageTemplate(HomepagePage target, String id, String replacementRevision)
+      throws IOException {
+    if (replacementRevision == null ? !canApplyPageTemplate(target)
+        : !layoutRevision(target).equals(replacementRevision)) {
       throw new ConcurrentModificationException("Homepage is already configured");
     }
     Path file = templatePath(id);
@@ -586,6 +593,11 @@ public class HomepageContentStore {
     var width = readContentWidth(target);
     if (!"appearance".equals(width)) {
       snapshot.setProperty(CONTENT_WIDTH, width);
+    }
+    snapshot.remove("widgets.storage");
+    if (replacementRevision != null) {
+      // A replacement must not pick up files from an earlier widget with the same ID.
+      snapshot.setProperty("widgets.storage", java.util.UUID.randomUUID().toString());
     }
     snapshot.setProperty("page.configuration.version", "1");
     saveProperties(target, snapshot);
@@ -1613,7 +1625,7 @@ public class HomepageContentStore {
     String prefix = "widget." + widget;
     if (configuration == null || configuration.fileName().isEmpty() || widget.contains("legacy") ||
         !"image".equals(properties.getProperty(prefix + ".type", "image")) ||
-        !Files.isRegularFile(path(page.kind(), page.reference(), "widgets", widget, "assets", configuration.fileName()))) {
+        !Files.isRegularFile(widgetDirectory(page, widget).resolve("assets").resolve(configuration.fileName()))) {
       throw new IllegalArgumentException("Upload an image for this widget first");
     }
     if (!read(page, widget, language).revision().equals(expectedRevision)) {
@@ -1919,14 +1931,14 @@ public class HomepageContentStore {
       throws IOException {
     HomepagePage.validateIdentifier(widget);
     validateAssetName(name);
-    atomicWrite(path(page.kind(), page.reference(), "widgets", widget, "assets", name), bytes);
+    atomicWrite(widgetDirectory(page, widget).resolve("assets").resolve(name), bytes);
   }
 
   public synchronized byte[] readAsset(HomepagePage page, String widget, String name)
       throws IOException {
     HomepagePage.validateIdentifier(widget);
     validateAssetName(name);
-    return Files.readAllBytes(path(page.kind(), page.reference(), "widgets", widget, "assets", name));
+    return Files.readAllBytes(widgetDirectory(page, widget).resolve("assets").resolve(name));
   }
 
   private void validateAssetName(String name) {
@@ -2012,7 +2024,16 @@ public class HomepageContentStore {
     if (language == null || !language.matches("[a-z]{2,3}(-[A-Za-z]{2,8})?")) {
       throw new IllegalArgumentException("Invalid language");
     }
-    return path(page.kind(), page.reference(), "widgets", widget, "content-" + language + ".html");
+    return widgetDirectory(page, widget).resolve("content-" + language + ".html");
+  }
+
+  private Path widgetDirectory(HomepagePage page, String widget) throws IOException {
+    String storage = properties(page).getProperty("widgets.storage");
+    if (storage == null) {
+      return path(page.kind(), page.reference(), "widgets", widget);
+    }
+    return path(page.kind(), page.reference(), "widgets-" + java.util.UUID.fromString(storage),
+        widget);
   }
 
   private Path path(String... segments) throws IOException {
