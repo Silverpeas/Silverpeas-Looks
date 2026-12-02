@@ -48,27 +48,41 @@
   GraphicElementFactory homepageFactory = (GraphicElementFactory) session.getAttribute(GraphicElementFactory.GE_FACTORY_SESSION_ATT);
   request.setAttribute("homepageKind", "skins");
   request.setAttribute("homepageAdmin", HomepageContentServlet.canManageTemplates(homepageController));
-  request.setAttribute("homepageLanguage", homepageController.getFavoriteLanguage());
   HomepageContentStore homepageStore = HomepageContentStore.forInstallation();
   HomepagePage basePage = new HomepagePage("skins", HomepageContentServlet.skinId(homepageFactory));
+  String widgetPreviewToken = request.getParameter("auroraWidgetPreview");
+  HomepageContentServlet.WidgetPreview widgetPreview = (HomepageContentServlet.canManageTemplates(homepageController))
+      ? HomepageContentServlet.widgetPreview(session, widgetPreviewToken, basePage) : null;
+  if (widgetPreviewToken != null && widgetPreview == null) {
+    response.sendError(404);
+    return;
+  }
+  if (widgetPreview != null) {
+    homepageStore = widgetPreview.store();
+    request.setAttribute("auroraWidgetPreview", widgetPreview.token());
+    request.setAttribute("auroraPreviewWidgetId", widgetPreview.widget());
+  }
+  String homepageLanguage = widgetPreview == null ? homepageController.getFavoriteLanguage()
+      : widgetPreview.language();
   String previewReference = request.getParameter("auroraHomepagePreview");
   boolean homepagePreview = previewReference != null && HomepageContentServlet.canManageTemplates(homepageController);
-  if (!homepagePreview) {
+  if (!homepagePreview && widgetPreview == null) {
     homepageStore.initializeSkinHomepage(basePage.owner());
   }
-  HomepagePage homepagePage = homepagePreview
+  HomepagePage homepagePage = widgetPreview != null ? widgetPreview.page()
+      : homepagePreview
       ? homepageStore.pageForPreview(basePage, previewReference)
       : homepageStore.pageForUser(basePage,
           homepageController.getCurrentUserDetail().isAnonymous() ? null : homepageController.getUserId());
   response.setHeader("Cache-Control", "private, no-store");
+  request.setAttribute("homepageLanguage", homepageLanguage);
   request.setAttribute("homepageBaseOwner", homepagePage.owner());
   request.setAttribute("homepageOwner", homepagePage.reference());
   LookAuroraHelper homepageHelper = (LookAuroraHelper) session.getAttribute("Silverpeas_LookHelper");
   java.util.List<HomepageContentStore.Widget> homepageWidgets = HomepageWidgets.all(
-      HomepageContentStore.forInstallation(), homepagePage,
-      homepageController.getFavoriteLanguage(), homepageHelper);
+      homepageStore, homepagePage, homepageLanguage, homepageHelper);
   java.util.Map<String, NewsList> homepageNews = HomepageWidgets.news(
-      HomepageContentStore.forInstallation(), homepagePage, homepageWidgets, homepageHelper);
+      homepageStore, homepagePage, homepageWidgets, homepageHelper);
   request.setAttribute("homepageContentWidth", homepageStore.readContentWidth(homepagePage));
   request.setAttribute("homepageContentMaxWidth", homepageStore.readContentMaxWidth(homepagePage));
   request.setAttribute("homepageLayout", homepageStore.readLayout(homepagePage));
@@ -142,12 +156,19 @@
     </c:if>
     <view:script src="/look/jsp/js/homepage-search.js?version=15592-weather-v2"/>
     <view:script src="/look/jsp/js/homepage-main.js?version=15592-weather-v2"/>
+    <c:if test="${not empty auroraWidgetPreview}">
+      <view:link href="/look/jsp/css/homepage-widget-preview.css?v=15592-v2"/>
+    </c:if>
+    <c:if test="${not empty auroraWidgetPreview or not empty param.auroraHomepagePreview}">
+      <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v3"/>
+    </c:if>
     <link rel="stylesheet" data-homepage-appearance href="<c:out value='${appearanceCssUrl}'/>">
   </jsp:body>
 </view:sp-head-part>
 <view:sp-body-part cssClass="main-home-page">
 <div class="main-container">
-  <c:if test="${homepageAdmin}">
+  <%@ include file="/WEB-INF/homepage/widgetPreviewBanner.jspf" %>
+  <c:if test="${homepageAdmin and empty auroraWidgetPreview}">
     <details class="homepage-administration">
       <summary aria-label="Configurer l’accueil général" title="Configurer l’accueil général">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"

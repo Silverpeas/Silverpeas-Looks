@@ -59,7 +59,47 @@ import java.util.UUID;
 public class HomepageContentServlet extends HttpServlet {
   private static final long serialVersionUID = 1L;
   private static final String TOKEN = "AuroraHomepageContent.csrf";
+  private static final String WIDGET_PREVIEW = "AuroraHomepageContent.widgetPreview";
+  private static final java.util.Set<String> WIDGET_SAVE_ACTIONS = java.util.Set.of(
+      "save", "saveNews", "saveWeather", "saveBookmarks", "saveSpaceAdmins", "saveNavigation",
+      "saveSearch", "saveImage", "saveShortcuts", "saveSubscriptions", "saveFaq", "saveUsers",
+      "saveSelectedUsers", "saveEvents", "saveRss", "saveEphemeris", "saveMedias",
+      "savePublications", "extensionEditor");
+  private static final java.util.Set<String> WIDGET_RENDER_ACTIONS =
+      java.util.Set.of("renderBookmarks", "renderSearch", "renderFeed");
   private transient HomepageContentStore store;
+
+  public record WidgetPreview(String token, HomepagePage page, String widget, String language,
+      HomepageContentStore store) {
+  }
+
+  private record WidgetPreviews(java.util.List<WidgetPreview> entries) {
+  }
+
+  public static WidgetPreview widgetPreview(HttpSession session, String token, HomepagePage page)
+      throws IOException {
+    if (token == null || !(session.getAttribute(WIDGET_PREVIEW) instanceof WidgetPreviews previews)) {
+      return null;
+    }
+    var preview = previews.entries().stream().filter(entry -> entry.token().equals(token)
+        && entry.page().defaultPage().equals(page.defaultPage())).findFirst().orElse(null);
+    if (preview != null && preview.page().groupId() != null
+        && !preview.store().groupVariants(page).contains(preview.page().groupId())) {
+      return null;
+    }
+    return preview;
+  }
+
+  private void rememberPreview(HttpSession session, WidgetPreview preview) {
+    synchronized (session) {
+      var entries = new java.util.ArrayList<WidgetPreview>();
+      entries.add(preview);
+      if (session.getAttribute(WIDGET_PREVIEW) instanceof WidgetPreviews previous) {
+        previous.entries().stream().limit(3).forEach(entries::add);
+      }
+      session.setAttribute(WIDGET_PREVIEW, new WidgetPreviews(java.util.List.copyOf(entries)));
+    }
+  }
 
   public HomepageContentServlet() {
     // Required by the servlet container.
@@ -101,6 +141,14 @@ public class HomepageContentServlet extends HttpServlet {
         return;
       }
       String action = request.getParameter("action");
+      boolean layoutPreview = write && "true".equals(request.getParameter("previewLayout"));
+      boolean widgetPreview = write && "true".equals(request.getParameter("previewWidget"));
+      boolean previewWrite = layoutPreview || widgetPreview;
+      if ((layoutPreview && (!"updateLayouts".equals(action) || widgetPreview))
+          || (widgetPreview && !WIDGET_SAVE_ACTIONS.contains(action == null ? "" : action))) {
+        response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+        return;
+      }
       if ("appearanceLibrary".equals(action)) {
         if (!canManageTemplates(controller)) {
           response.sendError(HttpServletResponse.SC_FORBIDDEN);
@@ -323,8 +371,13 @@ public class HomepageContentServlet extends HttpServlet {
         return;
       }
       boolean extensionEditor = "extensionEditor".equals(action);
-      if (write && !validToken(csrf, extensionEditor ? request.getParameter("csrf")
-          : request.getHeader("X-Aurora-CSRF"))) {
+      if (previewWrite && "skins".equals(page.kind()) && !page.owner().equals(activeSkin)) {
+        response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+        return;
+      }
+      if (write && ((previewWrite && !controller.getCurrentUserDetail().isActivatedState())
+          || !validToken(csrf, extensionEditor || previewWrite ? request.getParameter("csrf")
+              : request.getHeader("X-Aurora-CSRF")))) {
         response.sendError(HttpServletResponse.SC_FORBIDDEN);
         return;
       }
@@ -338,15 +391,50 @@ public class HomepageContentServlet extends HttpServlet {
         throw new IllegalArgumentException("Invalid language");
       }
       request.setAttribute("homepageLanguage", language);
-      if (extensionEditor) {
-        extensionEditor(request, response, page, widget, language, write, csrf);
+      String previewToken = request.getParameter("auroraWidgetPreview");
+      if (!write && previewToken != null) {
+        var preview = widgetPreview(session, previewToken, page);
+        if (!controller.getCurrentUserDetail().isActivatedState() ||
+            !isAllowed(controller, page, true, activeSkin) ||
+            "skins".equals(page.kind()) && !page.owner().equals(activeSkin)) {
+          response.sendError(HttpServletResponse.SC_FORBIDDEN);
+        } else if (preview == null || !preview.page().equals(page) ||
+            (preview.widget() != null && !preview.widget().equals(widget)) || !preview.language().equals(language) ||
+            !WIDGET_RENDER_ACTIONS.contains(action == null ? "" : action)) {
+          response.sendError(HttpServletResponse.SC_NOT_FOUND);
+        } else {
+          read(request, response, page, widget, language, action, csrf, preview.store());
+        }
+      } else if (previewWrite) {
+        if (widgetPreview) {
+          HomepagePage.validateIdentifier(widget);
+        }
+        var draft = store.forWidgetPreview();
+        if (extensionEditor) {
+          extensionEditor(request, response, page, widget, language, true, csrf, draft, true);
+        } else if (!HomepageWidgetExtensions.isInstanceId(widget)) {
+          write(request, response, page, widget, language, action, draft, true);
+        } else {
+          response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+          return;
+        }
+        if (response.getStatus() == HttpServletResponse.SC_OK && !response.isCommitted()) {
+          var preview = new WidgetPreview(UUID.randomUUID().toString(), page, widget, language, draft);
+          rememberPreview(session, preview);
+          String home = "spaces".equals(page.kind())
+              ? "/look/jsp/spaceHomePage.jsp?SpaceId=" + encode(page.owner()) + "&"
+              : "/look/jsp/Main.jsp?";
+          response.sendRedirect(request.getContextPath() + home + "auroraWidgetPreview=" + preview.token());
+        }
+      } else if (extensionEditor) {
+        extensionEditor(request, response, page, widget, language, write, csrf, store, false);
       } else if (HomepageWidgetExtensions.isInstanceId(widget) &&
           !"deleteWidget".equals(action) && !"moveWidget".equals(action)) {
         response.sendError(HttpServletResponse.SC_BAD_REQUEST);
       } else if (write) {
-        write(request, response, page, widget, language, action);
+        write(request, response, page, widget, language, action, store, false);
       } else {
-        read(request, response, page, widget, language, action, csrf);
+        read(request, response, page, widget, language, action, csrf, store);
       }
     } catch (HomepageContentStore.DuplicateAppearanceNameException e) {
       response.setContentType("text/plain;charset=UTF-8");
@@ -570,7 +658,8 @@ public class HomepageContentServlet extends HttpServlet {
   }
 
   private void write(HttpServletRequest request, HttpServletResponse response, HomepagePage page,
-      String widget, String language, String action) throws IOException, ServletException {
+      String widget, String language, String action, HomepageContentStore store, boolean preview)
+      throws IOException, ServletException {
     String requestedZone = request.getParameter("zone");
     if (requestedZone != null && !"moveWidget".equals(action)) {
       store.validatePlacementZone(page, requestedZone);
@@ -608,7 +697,9 @@ public class HomepageContentServlet extends HttpServlet {
       }
       store.applyLayoutChoice(page, language, updates, presetId,
           request.getParameter("layoutDefinition"), request.getParameter("layoutRevision"));
-      json(response, "{}");
+      if (!preview) {
+        json(response, "{}");
+      }
     } else if ("deleteWidget".equals(action)) {
       store.deleteWidget(page, widget, language, request.getParameter("revision"));
       json(response, "{}");
@@ -625,7 +716,9 @@ public class HomepageContentServlet extends HttpServlet {
                 request.getParameter("rendering"), Boolean.parseBoolean(request.getParameter("enabled")),
                 request.getParameter("revision"), option(request, "showMoreNews"),
                 option(request, "showAllNews")), 0);
-        newsWidgetResponse(request, response, page, widget, language, "");
+        if (!preview) {
+          newsWidgetResponse(request, response, page, widget, language, "");
+        }
       } else {
         throw new IllegalArgumentException("Missing news widget");
       }
@@ -634,20 +727,26 @@ public class HomepageContentServlet extends HttpServlet {
           new HomepageContentStore.Layout(request.getParameter("zone"),
               Integer.parseInt(request.getParameter("order")), option(request, "enabled")),
           request.getParameter("revision"));
-      weatherResponse(request, response, page, widget, language, "");
+      if (!preview) {
+        weatherResponse(request, response, page, widget, language, "");
+      }
     } else if ("saveBookmarks".equals(action)) {
       store.saveBookmarksWidget(page, widget, language, request.getParameter("title"),
           new HomepageContentStore.Layout(request.getParameter("zone"),
               Integer.parseInt(request.getParameter("order")), option(request, "enabled")),
           new HomepageContentStore.BookmarksConfiguration(option(request, "showWhenEmpty"),
               request.getParameter("emptyFragment")), request.getParameter("revision"));
-      bookmarksResponse(request, response, page, widget, language, "");
+      if (!preview) {
+        bookmarksResponse(request, response, page, widget, language, "");
+      }
     } else if ("saveSpaceAdmins".equals(action)) {
       store.saveSpaceAdminsWidget(page, widget, language, request.getParameter("title"),
           new HomepageContentStore.Layout(request.getParameter("zone"),
               Integer.parseInt(request.getParameter("order")), option(request, "enabled")),
           request.getParameter("revision"));
-      spaceAdminsResponse(response, page, widget, language, "");
+      if (!preview) {
+        spaceAdminsResponse(response, page, widget, language, "");
+      }
     } else if ("saveNavigation".equals(action)) {
       store.saveNavigationWidget(page, widget, language, request.getParameter("title"),
           new HomepageContentStore.Layout(request.getParameter("zone"),
@@ -655,7 +754,9 @@ public class HomepageContentServlet extends HttpServlet {
           new HomepageContentStore.NavigationConfiguration(option(request, "apps"),
               option(request, "subspaces"), option(request, "appsHeading"),
               option(request, "subspacesHeading")), request.getParameter("revision"));
-      navigationResponse(response, page, widget, language, "");
+      if (!preview) {
+        navigationResponse(response, page, widget, language, "");
+      }
     } else if ("saveSearch".equals(action)) {
       store.saveSearchWidget(page, widget, language, request.getParameter("title"),
           new HomepageContentStore.Layout(request.getParameter("zone"),
@@ -663,7 +764,9 @@ public class HomepageContentServlet extends HttpServlet {
           new HomepageContentStore.SearchConfiguration(request.getParameter("mode"),
               request.getParameter("template"), option(request, "labelsInside"),
               option(request, "period"), option(request, "space")), request.getParameter("revision"));
-      searchResponse(request, response, page, widget, language, "");
+      if (!preview) {
+        searchResponse(request, response, page, widget, language, "");
+      }
     } else if ("saveImage".equals(action)) {
       store.saveImageWidget(page, widget, language, request.getParameter("title"),
           new HomepageContentStore.Layout(request.getParameter("zone"),
@@ -671,7 +774,9 @@ public class HomepageContentServlet extends HttpServlet {
           new HomepageContentStore.ImageConfiguration(request.getParameter("image"),
               request.getParameter("alt"), request.getParameter("url"), request.getParameter("target")),
           request.getParameter("revision"));
-      imageResponse(response, page, widget, language, "");
+      if (!preview) {
+        imageResponse(response, page, widget, language, "");
+      }
     } else if ("saveShortcuts".equals(action)) {
       int count = Integer.parseInt(request.getParameter("count"));
       if (count < 0 || count > 100) {
@@ -690,7 +795,9 @@ public class HomepageContentServlet extends HttpServlet {
           new HomepageContentStore.ShortcutsConfiguration(entries,
               Boolean.parseBoolean(request.getParameter("tiles"))),
           request.getParameter("revision"));
-      shortcutsResponse(request, response, page, widget, language, "");
+      if (!preview) {
+        shortcutsResponse(request, response, page, widget, language, "");
+      }
     } else if ("saveSubscriptions".equals(action)) {
       store.saveSubscriptionsWidget(page, widget, language, request.getParameter("title"),
           new HomepageContentStore.Layout(request.getParameter("zone"),
@@ -698,7 +805,9 @@ public class HomepageContentServlet extends HttpServlet {
               Boolean.parseBoolean(request.getParameter("enabled"))),
           new HomepageContentStore.SubscriptionsConfiguration(Integer.parseInt(request.getParameter("size")),
               option(request, "showMore")), request.getParameter("revision"));
-      subscriptionsResponse(request, response, page, widget, language, "");
+      if (!preview) {
+        subscriptionsResponse(request, response, page, widget, language, "");
+      }
     } else if ("saveFaq".equals(action) || "saveUsers".equals(action) || "saveSelectedUsers".equals(action)) {
       boolean faq = "saveFaq".equals(action);
       String type = faq ? "faq" : "saveSelectedUsers".equals(action) ? "selectedUsers" : "users";
@@ -713,7 +822,9 @@ public class HomepageContentServlet extends HttpServlet {
               Boolean.parseBoolean(request.getParameter("avatar")), request.getParameter("fields"),
               "selectedUsers".equals(type) ? request.getParameter("userIds") : ""),
           request.getParameter("revision"));
-      communityResponse(request, response, page, widget, language, "", type);
+      if (!preview) {
+        communityResponse(request, response, page, widget, language, "", type);
+      }
     } else if ("saveEvents".equals(action) || "saveRss".equals(action)) {
       boolean events = "saveEvents".equals(action);
       store.saveFeedWidget(page, widget, language, request.getParameter("title"),
@@ -727,13 +838,17 @@ public class HomepageContentServlet extends HttpServlet {
               Boolean.parseBoolean(request.getParameter("importantOnly")), option(request, "showMore")) : null,
           events ? null : new HomepageContentStore.RssConfiguration(request.getParameter("source"),
               request.getParameter("rendering")), request.getParameter("revision"));
-      feedResponse(request, response, page, widget, language, "", events ? "events" : "rss");
+      if (!preview) {
+        feedResponse(request, response, page, widget, language, "", events ? "events" : "rss");
+      }
     } else if ("saveEphemeris".equals(action)) {
       store.saveEphemerisWidget(page, widget, language, request.getParameter("title"),
           new HomepageContentStore.Layout(request.getParameter("zone"),
               Integer.parseInt(request.getParameter("order")),
               Boolean.parseBoolean(request.getParameter("enabled"))), request.getParameter("revision"));
-      ephemerisResponse(request, response, page, widget, language, "");
+      if (!preview) {
+        ephemerisResponse(request, response, page, widget, language, "");
+      }
     } else if ("saveMedias".equals(action)) {
       var configuration = new HomepageContentStore.MediaConfiguration(request.getParameter("sourceType"),
           request.getParameter("source"), Integer.parseInt(request.getParameter("size")),
@@ -753,7 +868,9 @@ public class HomepageContentServlet extends HttpServlet {
           new HomepageContentStore.Layout(request.getParameter("zone"),
               Integer.parseInt(request.getParameter("order")), Boolean.parseBoolean(request.getParameter("enabled"))),
           configuration, request.getParameter("revision"));
-      mediaResponse(response, page, widget, language, "");
+      if (!preview) {
+        mediaResponse(response, page, widget, language, "");
+      }
     } else if ("savePublications".equals(action)) {
       store.savePublicationsWidget(page, widget, language, request.getParameter("title"),
           new HomepageContentStore.Layout(request.getParameter("zone"),
@@ -763,7 +880,9 @@ public class HomepageContentServlet extends HttpServlet {
               "spaces".equals(page.kind()) ? page.owner() : request.getParameter("spaceId"),
               Integer.parseInt(request.getParameter("size")), option(request, "showMore")),
           request.getParameter("revision"));
-      publicationsResponse(request, response, page, widget, language, "");
+      if (!preview) {
+        publicationsResponse(request, response, page, widget, language, "");
+      }
     } else if ("upload".equals(action)) {
       String name = UUID.randomUUID() + ".png";
       store.saveAsset(page, widget, name, image(request));
@@ -784,14 +903,17 @@ public class HomepageContentServlet extends HttpServlet {
               Boolean.parseBoolean(request.getParameter("enabled")));
       store.saveConfigured(page, widget, language, title, sanitized,
           request.getParameter("revision"), layout);
-      contentResponse(response, page, store.read(page, widget, language), "");
+      if (!preview) {
+        contentResponse(response, page, store.read(page, widget, language), "");
+      }
     } else {
       throw new IllegalArgumentException("Unknown action");
     }
   }
 
   private void read(HttpServletRequest request, HttpServletResponse response, HomepagePage page,
-      String widget, String language, String action, String csrf) throws IOException, ServletException {
+      String widget, String language, String action, String csrf, HomepageContentStore store)
+      throws IOException, ServletException {
     if ("editor".equals(action) || action != null && action.endsWith("Editor")) {
       request.setAttribute("homepageEditorZones", store.readLayout(page).getOrderedZoneIds());
     }
@@ -1066,8 +1188,8 @@ public class HomepageContentServlet extends HttpServlet {
   }
 
   private void extensionEditor(HttpServletRequest request, HttpServletResponse response,
-      HomepagePage page, String id, String language, boolean write, String csrf)
-      throws IOException, ServletException {
+      HomepagePage page, String id, String language, boolean write, String csrf,
+      HomepageContentStore store, boolean preview) throws IOException, ServletException {
     HomepageWidgetExtensions.validateInstanceId(id);
     var widget = store.readWidget(page, id, language);
     boolean existing = !widget.getRevision().isEmpty();
@@ -1088,8 +1210,10 @@ public class HomepageContentServlet extends HttpServlet {
       }
       store.saveExtensionWidget(page, id, language, definition, request.getParameter("title"),
           request.getParameter("zone"), values, request.getParameter("revision"));
-      response.sendRedirect(request.getContextPath() + "/AuroraHomepageContent?action=manage&kind="
-          + page.kind() + "&owner=" + encode(page.reference()) + "&language=" + encode(language));
+      if (!preview) {
+        response.sendRedirect(request.getContextPath() + "/AuroraHomepageContent?action=manage&kind="
+            + page.kind() + "&owner=" + encode(page.reference()) + "&language=" + encode(language));
+      }
       return;
     }
     var zones = new java.util.ArrayList<>(

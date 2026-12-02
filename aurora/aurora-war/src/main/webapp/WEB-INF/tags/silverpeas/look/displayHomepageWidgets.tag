@@ -147,6 +147,9 @@
           <c:param name="owner" value="${homepageOwner}"/>
           <c:param name="widget" value="${widget.id}"/>
           <c:param name="language" value="${homepageLanguage}"/>
+          <c:if test="${not empty auroraWidgetPreview and (empty auroraPreviewWidgetId or widget.id eq auroraPreviewWidgetId)}">
+            <c:param name="auroraWidgetPreview" value="${auroraWidgetPreview}"/>
+          </c:if>
         </c:url>
         <div id="homepage-content-${widget.id}" class="homepage-bookmarks">
           <iframe class="homepage-search-frame homepage-bookmarks-frame" title="<c:out value='${empty widget.title ? "Favoris personnels" : widget.title}'/>"
@@ -160,6 +163,9 @@
           <c:param name="owner" value="${homepageOwner}"/>
           <c:param name="widget" value="${widget.id}"/>
           <c:param name="language" value="${homepageLanguage}"/>
+          <c:if test="${not empty auroraWidgetPreview and (empty auroraPreviewWidgetId or widget.id eq auroraPreviewWidgetId)}">
+            <c:param name="auroraWidgetPreview" value="${auroraWidgetPreview}"/>
+          </c:if>
         </c:url>
         <section id="homepage-content-${widget.id}" class="secteur-container homepage-search">
           <c:if test="${not empty widget.title}"><h4><c:out value="${widget.title}"/></h4></c:if>
@@ -206,6 +212,9 @@
           <c:param name="owner" value="${homepageOwner}"/>
           <c:param name="widget" value="${widget.id}"/>
           <c:param name="language" value="${homepageLanguage}"/>
+          <c:if test="${not empty auroraWidgetPreview and (empty auroraPreviewWidgetId or widget.id eq auroraPreviewWidgetId)}">
+            <c:param name="auroraWidgetPreview" value="${auroraWidgetPreview}"/>
+          </c:if>
         </c:url>
         <div id="homepage-widget-${widget.id}" class="homepage-feed-part" data-feed-url="<c:out value='${feedUrl}'/>"></div>
       </c:when>

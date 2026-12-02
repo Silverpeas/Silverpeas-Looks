@@ -453,3 +453,65 @@ test('suggests available groups and saves the order set by keyboard or pointer',
   suggestions.click({target: {closest: () => schools}});
   assert.equal(input.value, '1,2');
 });
+
+
+const previewSource = fs.readFileSync(
+    'aurora/aurora-war/src/main/webapp/look/jsp/js/homepage-widget-preview.js', 'utf8');
+
+function previewTab(query, navigationType) {
+  const channelId = 'c0dd59d9-d851-4885-a682-5cb781b03c32';
+  const base = 'http://localhost/silverpeas/look/jsp/Main.jsp';
+  const hash = '#aurora-layout-preview=' + channelId;
+  const location = new URL(base + query + hash);
+  const state = {};
+  let requests = 0;
+  location.replace = url => { state.redirect = url; };
+  vm.runInNewContext(previewSource, {
+    URL, URLSearchParams,
+    document: {addEventListener() {}},
+    window: {
+      location, BroadcastChannel: true, addEventListener() {},
+      crypto: {randomUUID: () => 'request-' + ++requests},
+      performance: {getEntriesByType: () => [{type: navigationType}]}
+    },
+    BroadcastChannel: class {
+      constructor(name) { assert.equal(name, 'aurora-layout-preview:' + channelId); }
+      addEventListener(type, receive) { state.receive = data => receive({data}); }
+      postMessage(data) { state.sent = data; }
+    }
+  });
+  return {state, draftUrl: base + '?auroraWidgetPreview=fresh' + hash};
+}
+
+test('opening a global preview or reloading a draft requests the current editor state', () => {
+  for (const [query, navigation] of [
+    ['?auroraHomepagePreview=waves', 'navigate'],
+    ['?auroraWidgetPreview=old', 'reload']
+  ]) {
+    const {state, draftUrl} = previewTab(query, navigation);
+    assert.equal(state.sent.type, 'refresh');
+    state.receive({type: 'preview', requestId: 'other', url: draftUrl});
+    assert.equal(state.redirect, undefined);
+    state.receive({type: 'preview', requestId: state.sent.requestId, url: draftUrl});
+    assert.equal(state.redirect, draftUrl);
+  }
+});
+
+test('loading a newly generated draft does not restart the refresh', () => {
+  const {state} = previewTab('?auroraWidgetPreview=fresh', 'navigate');
+  assert.equal(state.sent, undefined);
+});
+
+
+test('an open draft requests a refresh when the editor changes the layout', () => {
+  const {state, draftUrl} = previewTab('?auroraWidgetPreview=old', 'navigate');
+  state.receive({type: 'layout-changed'});
+  const oldRequest = state.sent.requestId;
+  state.receive({type: 'layout-changed'});
+  assert.equal(state.sent.type, 'refresh');
+  assert.notEqual(state.sent.requestId, oldRequest);
+  state.receive({type: 'preview', requestId: oldRequest, url: draftUrl});
+  assert.equal(state.redirect, undefined);
+  state.receive({type: 'preview', requestId: state.sent.requestId, url: draftUrl});
+  assert.equal(state.redirect, draftUrl);
+});

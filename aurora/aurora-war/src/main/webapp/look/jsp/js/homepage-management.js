@@ -257,14 +257,14 @@ whenSilverpeasReady(function() {
   const status = management.querySelector('.homepage-delete-status');
   let pendingButton;
 
-  function post(parameters) {
+  function post(parameters, response = xhr => xhr.status) {
     // Silverpeas adds its session security token to XMLHttpRequest.send.
     return new Promise(function(resolve, reject) {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', management.dataset.endpoint);
       xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded;charset=UTF-8');
       xhr.setRequestHeader('X-Aurora-CSRF', management.dataset.csrf);
-      xhr.onload = () => resolve(xhr.status);
+      xhr.onload = () => resolve(response(xhr));
       xhr.onerror = () => reject(new Error('Network error'));
       xhr.ontimeout = () => reject(new Error('Request timeout'));
       xhr.timeout = 60000;
@@ -339,11 +339,21 @@ whenSilverpeasReady(function() {
 
     let dragged;
     let dropPosition;
+    let previewChannel;
+    let previewTimer;
+
+    function notifyPreview() {
+      if (!previewChannel) { return; }
+      window.clearTimeout(previewTimer);
+      previewTimer = window.setTimeout(
+          () => previewChannel.postMessage({type: 'layout-changed'}), 350);
+    }
 
     function setDirty(value) {
       dirty = value;
       save.disabled = saving || !dirty || !preset.value;
       reset.disabled = saving || !dirty;
+      if (!saving) { notifyPreview(); }
     }
 
     function updateCard(card) {
@@ -437,13 +447,7 @@ whenSilverpeasReady(function() {
       status.textContent = cards().some(card => card.dataset.relocated)
           ? window.auroraHomepageMessage("management.les-widgets-des-zones-retirees-ont-ete") : '';
     });
-    layoutForm.addEventListener('submit', async function(event) {
-      event.preventDefault();
-      if (save.disabled) { return; }
-      saving = true;
-      setDirty(true);
-      preset.disabled = true;
-      status.textContent = window.auroraHomepageMessage("management.enregistrement");
+    function layoutParameters() {
       const parameters = new URLSearchParams({action: 'updateLayouts', preset: preset.value,
         kind: management.dataset.kind, owner: management.dataset.owner,
         language: management.dataset.language, layoutRevision: management.dataset.layoutRevision});
@@ -456,6 +460,84 @@ whenSilverpeasReady(function() {
         parameters.append('enabled', card.dataset.enabled);
         parameters.append('zones', card.dataset.zone);
       }
+      return parameters;
+    }
+
+    const previewLink = management.querySelector('[data-preview-homepage]');
+    const previewChannelId = window.history?.state?.auroraLayoutPreview
+        || window.crypto?.randomUUID?.();
+    if (previewLink && previewChannelId && window.BroadcastChannel) {
+      window.history.replaceState({...window.history.state, auroraLayoutPreview: previewChannelId}, '');
+      const savedPreview = new URL(previewLink.href);
+      savedPreview.hash = 'aurora-layout-preview=' + previewChannelId;
+      previewLink.href = savedPreview.href;
+      previewChannel = new BroadcastChannel('aurora-layout-preview:' + previewChannelId);
+      notifyPreview();
+      previewChannel.addEventListener('message', async ({data}) => {
+        if (data?.type !== 'refresh' || saving) { return; }
+        let url = savedPreview;
+        if (dirty && preset.value) {
+          const parameters = layoutParameters();
+          parameters.set('previewLayout', 'true');
+          parameters.set('csrf', management.dataset.csrf);
+          try {
+            const responseUrl = await post(parameters, xhr => xhr.status === 200 && xhr.responseURL);
+            if (!responseUrl) { return; }
+            url = new URL(responseUrl);
+            if (url.origin !== savedPreview.origin || url.pathname !== savedPreview.pathname
+                || !url.searchParams.has('auroraWidgetPreview')) { return; }
+            url.hash = savedPreview.hash;
+          } catch {
+            return;
+          }
+        }
+        previewChannel.postMessage({type: 'preview', requestId: data.requestId, url: url.href});
+      });
+    } else {
+      previewLink?.addEventListener('click', openDraftPreview);
+    }
+
+    function openDraftPreview(event) {
+      if (!dirty) { return; }
+      event.preventDefault();
+      if (saving || !preset.value) { return; }
+
+      const parameters = layoutParameters();
+      parameters.set('previewLayout', 'true');
+      parameters.set('csrf', management.dataset.csrf);
+      const form = document.createElement('form');
+      form.method = 'post';
+      form.action = management.dataset.endpoint;
+      form.target = '_blank';
+      form.rel = 'noopener';
+      for (const [name, value] of parameters) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        form.append(input);
+      }
+      const container = document.createElement('div');
+      container.hidden = true;
+      container.append(form);
+      document.body.append(container);
+      try {
+        // This form is created after Silverpeas initializes the page.
+        window.applyTokenSecurity?.(container);
+        form.submit();
+      } finally {
+        container.remove();
+      }
+    }
+
+    layoutForm.addEventListener('submit', async function(event) {
+      event.preventDefault();
+      if (save.disabled) { return; }
+      saving = true;
+      setDirty(true);
+      preset.disabled = true;
+      status.textContent = window.auroraHomepageMessage("management.enregistrement");
+      const parameters = layoutParameters();
       try {
         const result = await post(parameters);
         if (result === 200) {
