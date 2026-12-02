@@ -66,7 +66,7 @@
                   <input id="homepage-title" maxlength="200" type="text" aria-describedby="homepage-title-help">
                   <small id="homepage-title-help"><fmt:message key="look.home.ui.contentEditor.facultatif.il.saffiche.au.dessus.du.contenu"/></small>
                 </div>
-                <div class="homepage-placement-fields">
+                <div hidden>
                   <div class="homepage-field">
                     <label for="homepage-zone"><fmt:message key="look.home.ui.common.column"/></label>
                     <select id="homepage-zone"><%@ include file="layout-zone-options.jspf" %></select>
@@ -76,10 +76,10 @@
                     <input id="homepage-order" type="number" min="0" max="10000" value="10" required aria-describedby="homepage-order-help">
                     <small id="homepage-order-help"><fmt:message key="look.home.ui.contentEditor.les.plus.petits.numeros.saffichent.en.premier"/></small>
                   </div>
-                  <div class="homepage-field homepage-enabled-field">
-                    <label for="homepage-enabled"><input id="homepage-enabled" type="checkbox" checked><fmt:message key="look.home.ui.contentEditor.afficher.cette.zone"/></label>
-                    <small><fmt:message key="look.home.ui.contentEditor.decochez.pour.masquer.la.zone.sans.perdre.son"/></small>
-                  </div>
+                </div>
+                <div class="homepage-field homepage-enabled-field">
+                  <label for="homepage-enabled"><input id="homepage-enabled" type="checkbox" checked><fmt:message key="look.home.ui.contentEditor.afficher.cette.zone"/></label>
+                  <small><fmt:message key="look.home.ui.contentEditor.decochez.pour.masquer.la.zone.sans.perdre.son"/></small>
                 </div>
               </fieldset>
             </view:board>
