@@ -45,6 +45,13 @@
   </c:when>
   <c:otherwise><c:url value="/look/jsp/Main.jsp" var="homeUrl"/></c:otherwise>
 </c:choose>
+<c:set var="homepagePreviewPath" value="${homepageKind == 'spaces' ? '/look/jsp/spaceHomePage.jsp' : '/look/jsp/Main.jsp'}"/>
+<c:url value="${homepagePreviewPath}" var="homepagePreviewUrl">
+  <c:if test="${homepageKind == 'spaces'}">
+    <c:param name="SpaceId" value="${homepageBaseOwner}"/>
+  </c:if>
+  <c:param name="auroraHomepagePreview" value="${homepageOwner}"/>
+</c:url>
 <c:url value="/AuroraHomepageContent" var="manageUrl">
   <c:param name="action" value="manage"/>
   <c:param name="kind" value="${param.kind}"/>
@@ -180,10 +187,10 @@
 <view:sp-page>
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
-    <view:script src="/look/jsp/js/homepage-management.js?v=15592-extensions"/>
+    <view:script src="/look/jsp/js/homepage-management.js?v=15592-draft-preview-4"/>
     <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout.css?version=15592-drop-v2'/>">
     <title><fmt:message key="look.home.ui.manage.modifier.la.page.daccueil"/></title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v12"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v13"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="management"/>
@@ -200,12 +207,15 @@
               <h1><fmt:message key="look.home.ui.manage.modifier.la.page.daccueil"/></h1>
               <p class="homepage-introduction"><fmt:message key="look.home.ui.manage.glissez.les.widgets.pour.les.reordonner.ou.les"/></p>
             </div>
-            <a class="homepage-management-action homepage-return" href="<c:out value='${homeUrl}'/>"><fmt:message key="look.home.template.save.return"/></a>
+            <div class="homepage-management-header-actions">
+              <a class="homepage-management-action" href="<c:out value='${homepagePreviewUrl}'/>"
+                 target="_blank" rel="noopener" data-preview-homepage><fmt:message key="look.home.ui.manage.previewHomepage"/></a>
+              <a class="homepage-management-action homepage-return" href="<c:out value='${homeUrl}'/>"><fmt:message key="look.home.template.save.return"/></a>
+            </div>
           </header>
           <p role="status" class="homepage-delete-status"></p>
           <details class="homepage-layout-panel homepage-audience-panel">
             <summary><fmt:message key="look.home.ui.manage.pages.daccueil.par.public"/></summary>
-            <c:set var="homepagePreviewPath" value="${homepageKind == 'spaces' ? '/look/jsp/spaceHomePage.jsp' : '/look/jsp/Main.jsp'}"/>
             <form class="homepage-audience-form" action="<c:url value='/AuroraHomepageContent'/>" method="post">
               <input type="hidden" name="action" value="saveGroupVariants">
               <input type="hidden" name="kind" value="${homepageKind}">
