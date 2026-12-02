@@ -469,6 +469,11 @@ class HomepageContentServletTest {
       assertEquals("<p>Bienvenue</p>", store.read(target, "intro", "fr").html());
       servlet.doPost(request, response);
       verify(response).sendError(409);
+      when(request.getParameter("replaceTemplate")).thenReturn("true");
+      when(request.getParameter("layoutRevision")).thenReturn(store.layoutRevision(target));
+      servlet.doPost(request, response);
+      verify(response, times(2)).sendRedirect(contains("templateResult=applyPageTemplate"));
+
 
       when(user.isAccessAdmin()).thenReturn(true);
       when(request.getParameter("action")).thenReturn("templateLibrary");

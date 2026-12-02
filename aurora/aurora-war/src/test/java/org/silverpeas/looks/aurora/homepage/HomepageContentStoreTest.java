@@ -431,6 +431,20 @@ class HomepageContentStoreTest {
     var intro = store.read(target, "intro", "fr");
     store.saveConfigured(target, "intro", "fr", intro.title(), "<p>Autre espace</p>",
         intro.revision(), intro.layout());
+    assertThrows(ConcurrentModificationException.class,
+        () -> store.applyPageTemplate(target, template.id(), "stale"));
+    assertEquals("<p>Autre espace</p>", store.read(target, "intro", "fr").html());
+    store.saveAsset(target, "intro", "10000000-0000-0000-0000-000000000001.png", new byte[]{1});
+    store.applyPageTemplate(target, template.id(), store.layoutRevision(target));
+    assertEquals("<p>Bienvenue</p>", store.read(target, "intro", "fr").html());
+    assertEquals("<p>Welcome</p>", store.read(target, "intro", "en").html());
+    assertEquals(targetCss, store.readAppearance(target).css());
+    assertEquals(1400, store.readContentMaxWidth(target));
+    assertThrows(java.nio.file.NoSuchFileException.class,
+        () -> store.readAsset(target, "intro", "10000000-0000-0000-0000-000000000001.png"));
+    intro = store.read(target, "intro", "fr");
+    store.saveConfigured(target, "intro", "fr", intro.title(), "<p>Autre espace</p>",
+        intro.revision(), intro.layout());
     store.deletePageTemplate(template.id());
     assertTrue(store.pageTemplates().isEmpty());
     assertEquals("<p>Autre espace</p>", store.read(target, "intro", "fr").html());

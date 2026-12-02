@@ -348,45 +348,57 @@
             <p role="status"><fmt:message key="look.home.template.apply.success"/></p>
           </c:if>
           <div data-management-tabs
-               data-default-tab="${not empty param.appearanceResult ? 'appearance' : ''}" hidden>
+               data-default-tab="${not empty param.appearanceResult ? 'appearance' : (homepageConfigured ? 'layout' : '')}" hidden>
             <fmt:message key="look.home.template.apply.label" var="templateTabLabel"/>
             <fmt:message key="look.home.ui.manage.disposition" var="layoutTabLabel"/>
             <fmt:message key="look.home.ui.manage.apparence" var="appearanceTabLabel"/>
             <view:tabs>
-              <c:if test="${canApplyPageTemplate and not empty pageTemplates}">
-                <view:tab name="homepage-template-tab" label="${templateTabLabel}"
-                          action="#homepage-template-panel" selected="false"/>
-              </c:if>
+              <view:tab name="homepage-template-tab" label="${templateTabLabel}"
+                        action="#homepage-template-panel" selected="false"/>
               <view:tab name="homepage-layout-tab" label="${layoutTabLabel}"
                         action="#homepage-layout-panel" selected="false"/>
               <view:tab name="homepage-appearance-tab" label="${appearanceTabLabel}"
                         action="#homepage-appearance-panel" selected="false"/>
             </view:tabs>
           </div>
-          <c:if test="${canApplyPageTemplate and not empty pageTemplates}">
-            <section class="homepage-layout-panel" id="homepage-template-panel" aria-labelledby="homepage-template-title">
-              <h2 id="homepage-template-title"><fmt:message key="look.home.template.apply.title"/></h2>
-              <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
-                <input type="hidden" name="kind" value="${homepageKind}">
-                <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
-                <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
-                <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
-                <input type="hidden" name="action" value="applyPageTemplate">
-                <div class="homepage-layout-field">
-                  <label for="homepage-template-choice"><fmt:message key="look.home.template.apply.label"/></label>
-                  <div class="homepage-layout-select">
-                    <select id="homepage-template-choice" name="template" required>
-                      <option value=""><fmt:message key="look.home.template.apply.choose"/></option>
-                      <c:forEach items="${pageTemplates}" var="template">
-                        <option value="<c:out value='${template.id}'/>"><c:out value="${template.name}"/></option>
-                      </c:forEach>
-                    </select>
+          <section class="homepage-layout-panel" id="homepage-template-panel" aria-labelledby="homepage-template-title">
+            <h2 id="homepage-template-title"><fmt:message key="look.home.template.apply.title"/></h2>
+            <c:choose>
+              <c:when test="${empty pageTemplates}">
+                <p><fmt:message key="look.home.template.library.empty"/></p>
+              </c:when>
+              <c:otherwise>
+                <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
+                  <input type="hidden" name="kind" value="${homepageKind}">
+                  <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
+                  <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
+                  <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
+                  <input type="hidden" name="action" value="applyPageTemplate">
+                  <div class="homepage-layout-field">
+                    <label for="homepage-template-choice"><fmt:message key="look.home.template.apply.label"/></label>
+                    <div class="homepage-layout-select">
+                      <select id="homepage-template-choice" name="template" required>
+                        <option value=""><fmt:message key="look.home.template.apply.choose"/></option>
+                        <c:forEach items="${pageTemplates}" var="template">
+                          <option value="<c:out value='${template.id}'/>"><c:out value="${template.name}"/></option>
+                        </c:forEach>
+                      </select>
+                    </div>
                   </div>
-                </div>
-                <button class="homepage-management-action" type="submit"><fmt:message key="look.home.template.apply.action"/></button>
-              </form>
-            </section>
-          </c:if>
+                  <c:if test="${homepageConfigured}">
+                    <input type="hidden" name="layoutRevision" value="<c:out value='${homepageLayoutRevision}'/>">
+                    <div>
+                      <label>
+                        <input type="checkbox" name="replaceTemplate" value="true" required>
+                        <fmt:message key="look.home.template.apply.confirmReplacement"/>
+                      </label>
+                    </div>
+                  </c:if>
+                  <button class="homepage-management-action" type="submit"><fmt:message key="look.home.template.apply.action"/></button>
+                </form>
+              </c:otherwise>
+            </c:choose>
+          </section>
           <section class="homepage-layout-panel" id="homepage-layout-panel" aria-labelledby="homepage-layout-title">
             <div class="homepage-catalog-header">
               <h2 id="homepage-layout-title"><fmt:message key="look.home.ui.manage.disposition.de.la.page"/></h2>
