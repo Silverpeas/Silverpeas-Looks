@@ -38,6 +38,7 @@ import org.silverpeas.core.util.JSONCodec;
 import org.silverpeas.core.web.mvc.controller.MainSessionController;
 import org.silverpeas.core.web.util.viewgenerator.html.GraphicElementFactory;
 import java.net.URLEncoder;
+import org.silverpeas.kernel.bundle.ResourceLocator;
 import org.silverpeas.kernel.logging.SilverLogger;
 
 import javax.imageio.ImageIO;
@@ -48,6 +49,8 @@ import java.nio.file.NoSuchFileException;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.ConcurrentModificationException;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /** Management and protected delivery of homepage HTML widgets. */
@@ -116,17 +119,37 @@ public class HomepageContentServlet extends HttpServlet {
               ? "templatePreviewFragment.jsp" : "templatePreview.jsp";
           request.getRequestDispatcher("/WEB-INF/homepage/" + view).forward(request, response);
         } else if (!write) {
-          request.setAttribute("pageTemplates", store.pageTemplates());
+          var templates = store.pageTemplates();
+          request.setAttribute("pageTemplates", templates);
+          if (templates.stream().anyMatch(template -> "skins".equals(template.kind()))) {
+            Map<String, String> defaults = new TreeMap<>();
+            for (String skin : homepageSkins(session)) {
+              defaults.put(skin, store.defaultSkinTemplate(skin));
+            }
+            request.setAttribute("skinTemplateDefaults", defaults);
+          }
+          request.setAttribute("defaultSpaceTemplate", store.defaultSpaceTemplate());
           request.setAttribute("homepageCsrf", csrfToken(session));
           request.getRequestDispatcher("/WEB-INF/homepage/templateLibrary.jsp")
               .forward(request, response);
         } else if (validToken(csrfToken(session), request.getParameter("csrf"))) {
-          if (!"delete".equals(request.getParameter("operation"))) {
+          String operation = request.getParameter("operation");
+          String template = request.getParameter("template");
+          if ("delete".equals(operation)) {
+            store.deletePageTemplate(template);
+          } else if ("default".equals(operation) && template != null) {
+            store.setDefaultSpaceTemplate(template);
+          } else if ("defaultSkin".equals(operation) && template != null) {
+            String skin = request.getParameter("skin");
+            if (skin == null || !homepageSkins(session).contains(skin)) {
+              throw new IllegalArgumentException("Unknown homepage skin");
+            }
+            store.setDefaultSkinTemplate(skin, template);
+          } else {
             throw new IllegalArgumentException("Invalid template operation");
           }
-          store.deletePageTemplate(request.getParameter("template"));
           response.sendRedirect(request.getContextPath() +
-              "/AuroraHomepageContent?action=templateLibrary&result=delete");
+              "/AuroraHomepageContent?action=templateLibrary&result=" + operation);
         } else {
           response.sendError(HttpServletResponse.SC_FORBIDDEN);
         }
@@ -515,8 +538,28 @@ public class HomepageContentServlet extends HttpServlet {
     return organization.isSpaceAvailable(page.owner(), user.getId());
   }
 
+  private java.util.Set<String> homepageSkins(HttpSession session) {
+    var factory = (GraphicElementFactory) session.getAttribute(
+        GraphicElementFactory.GE_FACTORY_SESSION_ATT);
+    var skins = new java.util.TreeSet<String>();
+    if (factory != null) {
+      skins.add(skinId(factory));
+      for (String look : factory.getAvailableLooks()) {
+        String bundle = factory.getLookSettings().getString(look, "");
+        if (!bundle.isBlank() && ResourceLocator.getSettingBundle(bundle)
+            .getString("loginHomepage", "").endsWith("/look/jsp/Main.jsp")) {
+          skins.add(skinId(bundle));
+        }
+      }
+    }
+    return skins;
+  }
+
   public static String skinId(GraphicElementFactory factory) {
-    String bundle = factory.getFavoriteLookSettings().getBaseBundleName();
+    return skinId(factory.getFavoriteLookSettings().getBaseBundleName());
+  }
+
+  private static String skinId(String bundle) {
     String id = bundle.substring(bundle.lastIndexOf('.') + 1);
     HomepagePage.validateIdentifier(id);
     return id;

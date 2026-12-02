@@ -259,6 +259,81 @@ class HomepageContentStoreTest {
   }
 
   @Test
+  void usesTheSelectedSpaceTemplateOnlyWhenInitializingNewSpaceHomepages() throws Exception {
+    var store = new HomepageContentStore(root);
+    var source = new HomepagePage("spaces", "WA1");
+    var existing = new HomepagePage("spaces", "WA2");
+    var created = new HomepagePage("spaces", "WA3");
+    var layout = new HomepageContentStore.Layout("main", 20, true);
+    store.saveConfigured(source, "intro", "fr", "Bienvenue", "<p>Bienvenue</p>", "", layout);
+    store.saveConfigured(existing, "intro", "fr", "Existant", "", "", layout);
+    store.savePageTemplate(source, "Accueil des espaces");
+    var template = store.pageTemplates().getFirst().id();
+
+    store.initializeSpaceHomepage("WA4");
+    assertFalse(Files.exists(root.resolve("spaces/WA4.properties")));
+    store.setDefaultSpaceTemplate(template);
+    var reopened = new HomepageContentStore(root);
+    assertEquals(template, reopened.defaultSpaceTemplate());
+    var space = new org.silverpeas.core.admin.space.SpaceInst();
+    space.setLocalId(3);
+    var listener = new HomepageSpaceCreationListener();
+    try (var installation = org.mockito.Mockito.mockStatic(HomepageContentStore.class)) {
+      installation.when(HomepageContentStore::forInstallation).thenReturn(reopened);
+      listener.onSpaceEvent(new org.silverpeas.core.admin.space.notification.SpaceEvent(
+          org.silverpeas.core.notification.system.ResourceEvent.Type.CREATION, space));
+    }
+    assertEquals("<p>Bienvenue</p>", reopened.read(created, "intro", "fr").html());
+    reopened.initializeSpaceHomepage("WA2");
+    assertEquals("Existant", reopened.readWidget(existing, "intro", "fr").getTitle());
+    assertFalse(Files.exists(root.resolve("spaces/WA4.properties")));
+
+    reopened.setDefaultSpaceTemplate("");
+    assertNull(reopened.defaultSpaceTemplate());
+    reopened.setDefaultSpaceTemplate(template);
+    reopened.deletePageTemplate(template);
+    assertNull(reopened.defaultSpaceTemplate());
+    assertEquals("<p>Bienvenue</p>", reopened.read(created, "intro", "fr").html());
+  }
+
+  @Test
+  void initializesOnlyTheUnconfiguredHomepageOfTheSelectedSkin() throws Exception {
+    var store = new HomepageContentStore(root);
+    var source = new HomepagePage("skins", "source");
+    var waves = new HomepagePage("skins", "waves");
+    var daylight = new HomepagePage("skins", "daylight");
+    var space = new HomepagePage("spaces", "WA9");
+    var layout = new HomepageContentStore.Layout("main", 4, true);
+    store.saveConfigured(source, "intro", "fr", "Intro", "<p>Bienvenue</p>", "", layout);
+    store.saveConfigured(space, "intro", "fr", "Intro", "<p>Espace</p>", "", layout);
+    store.savePageTemplate(source, "General homepage");
+    store.savePageTemplate(space, "Space homepage");
+    String skinTemplate = store.pageTemplates().stream()
+        .filter(template -> "skins".equals(template.kind())).findFirst().orElseThrow().id();
+    String spaceTemplate = store.pageTemplates().stream()
+        .filter(template -> "spaces".equals(template.kind())).findFirst().orElseThrow().id();
+    assertThrows(IllegalArgumentException.class,
+        () -> store.setDefaultSkinTemplate("waves", spaceTemplate));
+
+    store.setDefaultSkinTemplate("waves", skinTemplate);
+    store.setDefaultSkinTemplate("daylight", skinTemplate);
+    store.setDefaultSpaceTemplate(spaceTemplate);
+    store.setDefaultSkinTemplate("daylight", "");
+    assertEquals(spaceTemplate, store.defaultSpaceTemplate());
+    assertEquals(skinTemplate, store.defaultSkinTemplate("waves"));
+    assertNull(store.defaultSkinTemplate("daylight"));
+
+    store.initializeSkinHomepage("waves");
+    store.initializeSkinHomepage("daylight");
+    assertEquals("<p>Bienvenue</p>", store.read(waves, "intro", "fr").html());
+    assertTrue(store.canApplyPageTemplate(daylight));
+    store.save(waves, "intro", "fr", "Intro", "<p>Personnalisé</p>",
+        store.read(waves, "intro", "fr").revision());
+    store.initializeSkinHomepage("waves");
+    assertEquals("<p>Personnalisé</p>", store.read(waves, "intro", "fr").html());
+  }
+
+  @Test
   void generalHomepageTemplatesOnlyApplyToGeneralHomepages() throws Exception {
     var store = new HomepageContentStore(root);
     var source = new HomepagePage("skins", "waves");
@@ -270,6 +345,7 @@ class HomepageContentStoreTest {
 
     var template = store.pageTemplates().getFirst();
     assertEquals("skins", template.kind());
+    assertThrows(IllegalArgumentException.class, () -> store.setDefaultSpaceTemplate(template.id()));
     assertThrows(IllegalArgumentException.class, () -> store.applyPageTemplate(space, template.id()));
     store.applyPageTemplate(target, template.id());
     assertEquals("Introduction", store.readWidget(target, "intro", "fr").getTitle());
