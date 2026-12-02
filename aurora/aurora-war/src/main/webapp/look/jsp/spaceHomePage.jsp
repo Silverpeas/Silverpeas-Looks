@@ -56,18 +56,33 @@
   boolean homepageAdmin = controller.getCurrentUserDetail().isAccessAdmin() ||
       java.util.Arrays.stream(organization.getUserManageableSpaceIds(controller.getUserId()))
           .anyMatch(id -> new HomepagePage("spaces", id).owner().equals(basePage.owner()));
+  String widgetPreviewToken = request.getParameter("auroraWidgetPreview");
+  HomepageContentServlet.WidgetPreview widgetPreview = (homepageAdmin && controller.getCurrentUserDetail().isActivatedState())
+      ? HomepageContentServlet.widgetPreview(session, widgetPreviewToken, basePage) : null;
+  if (widgetPreviewToken != null && widgetPreview == null) {
+    response.sendError(404);
+    return;
+  }
+  if (widgetPreview != null) {
+    store = widgetPreview.store();
+    request.setAttribute("auroraWidgetPreview", widgetPreview.token());
+    request.setAttribute("auroraPreviewWidgetId", widgetPreview.widget());
+  }
+  String homepageLanguage = widgetPreview == null ? controller.getFavoriteLanguage()
+      : widgetPreview.language();
   String previewReference = request.getParameter("auroraHomepagePreview");
-  HomepagePage homepagePage = previewReference != null && homepageAdmin &&
+  HomepagePage homepagePage = widgetPreview != null ? widgetPreview.page()
+      : previewReference != null && homepageAdmin &&
       controller.getCurrentUserDetail().isActivatedState()
       ? store.pageForPreview(basePage, previewReference)
       : store.pageForUser(basePage,
           controller.getCurrentUserDetail().isAnonymous() ? null : controller.getUserId());
-  java.util.List<HomepageContentStore.Widget> widgets = HomepageWidgets.all(store, homepagePage, controller.getFavoriteLanguage(), helper);
+  java.util.List<HomepageContentStore.Widget> widgets = HomepageWidgets.all(store, homepagePage, homepageLanguage, helper);
   request.setAttribute("homepageKind", homepagePage.kind());
   response.setHeader("Cache-Control", "private, no-store");
   request.setAttribute("homepageOwner", homepagePage.reference());
   request.setAttribute("homepageBaseOwner", homepagePage.owner());
-  request.setAttribute("homepageLanguage", controller.getFavoriteLanguage());
+  request.setAttribute("homepageLanguage", homepageLanguage);
   request.setAttribute("homepageContentWidth", store.readContentWidth(homepagePage));
   request.setAttribute("homepageContentMaxWidth", store.readContentMaxWidth(homepagePage));
   request.setAttribute("homepageLayout", store.readLayout(homepagePage));
@@ -133,20 +148,27 @@
     <view:script src="/look/jsp/js/homepage-feeds.js"/>
     <view:script src="/look/jsp/js/homepage-search.js"/>
     <view:script src="/look/jsp/js/homepage-space.js?version=15592-width-v1"/>
+    <c:if test="${not empty auroraWidgetPreview}">
+      <view:link href="/look/jsp/css/homepage-widget-preview.css?v=15592-v2"/>
+    </c:if>
+    <c:if test="${not empty auroraWidgetPreview or not empty param.auroraHomepagePreview}">
+      <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v3"/>
+    </c:if>
     <link rel="stylesheet" data-homepage-appearance href="<c:out value='${appearanceCssUrl}'/>">
   </view:sp-head-part>
   <view:sp-body-part cssClass="spaceHome">
     <view:browseBar spaceId="${homepageBaseOwner}"/>
     <view:operationPane type="<%=OperationPaneType.space%>">
-      <c:if test="${homepageAdmin}">
+      <c:if test="${homepageAdmin and empty auroraWidgetPreview}">
         <view:operation action="${manageHomepageUrl}" altText="Modifier la page d’accueil"/>
       </c:if>
-      <c:if test="${not empty advancedAppearanceUrl}">
+      <c:if test="${not empty advancedAppearanceUrl and empty auroraWidgetPreview}">
         <view:operation action="${advancedAppearanceUrl}" altText="Modifier l’apparence"/>
         <view:operation action="${saveTemplateUrl}" altText="${saveTemplateLabel}"/>
       </c:if>
     </view:operationPane>
     <view:window>
+      <%@ include file="/WEB-INF/homepage/widgetPreviewBanner.jspf" %>
       <div class="main-home-page homepage-space-columns"
            data-homepage-content-width="<c:out value='${homepageContentWidth}'/>"
            data-homepage-content-max-width="<c:out value='${homepageContentMaxWidth}'/>">

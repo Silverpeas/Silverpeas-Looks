@@ -53,6 +53,7 @@ public class HomepageContentStore {
       java.util.regex.Pattern.compile("^/\\* aurora-library:([0-9a-f-]{36}|local) \\*/\\n");
   private static HomepageContentStore installationStore;
   private final Path root;
+  private final java.util.Map<Path, byte[]> previewFiles;
   private final int contentMaxWidth;
   private final int cssLimit;
   private final int templateNameLimit;
@@ -77,10 +78,21 @@ public class HomepageContentStore {
   }
 
   HomepageContentStore(Path root, int contentMaxWidth, int cssLimit, int templateNameLimit) {
+    this(root, contentMaxWidth, cssLimit, templateNameLimit, null);
+  }
+
+  private HomepageContentStore(Path root, int contentMaxWidth, int cssLimit, int templateNameLimit,
+      java.util.Map<Path, byte[]> previewFiles) {
     this.root = root.toAbsolutePath().normalize();
+    this.previewFiles = previewFiles;
     this.contentMaxWidth = positiveOrDefault(contentMaxWidth, DEFAULT_CONTENT_MAX_WIDTH);
     this.cssLimit = positiveOrDefault(cssLimit, DEFAULT_CSS_LIMIT);
     this.templateNameLimit = positiveOrDefault(templateNameLimit, DEFAULT_TEMPLATE_NAME_LIMIT);
+  }
+
+  HomepageContentStore forWidgetPreview() {
+    return new HomepageContentStore(root, contentMaxWidth, cssLimit, templateNameLimit,
+        new java.util.HashMap<>());
   }
 
   private static int positiveOrDefault(int value, int fallback) {
@@ -1038,7 +1050,9 @@ public class HomepageContentStore {
     Path file = contentPath(page, widget, language);
     Properties properties = properties(page);
     String title = properties.getProperty("widget." + widget + ".title", "");
-    String html = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8)
+    byte[] draft = previewFiles == null ? null : previewFiles.get(file);
+    String html = draft != null ? new String(draft, StandardCharsets.UTF_8)
+        : Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8)
         : properties.getProperty(templateContentKey(widget, file.getFileName().toString()), "");
     String prefix = "widget." + widget;
     var layout = widgetLayout(properties, prefix);
@@ -1982,7 +1996,10 @@ public class HomepageContentStore {
 
   private Properties readProperties(Path file) throws IOException {
     Properties properties = new Properties();
-    if (Files.exists(file)) {
+    byte[] draft = previewFiles == null ? null : previewFiles.get(file);
+    if (draft != null) {
+      properties.load(new java.io.StringReader(new String(draft, StandardCharsets.UTF_8)));
+    } else if (Files.exists(file)) {
       try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
         properties.load(reader);
       }
@@ -2015,6 +2032,10 @@ public class HomepageContentStore {
   }
 
   private void atomicWrite(Path target, byte[] bytes) throws IOException {
+    if (previewFiles != null) {
+      previewFiles.put(target, bytes);
+      return;
+    }
     Files.createDirectories(target.getParent());
     Path temporary = Files.createTempFile(target.getParent(), ".homepage-", ".tmp");
     try {

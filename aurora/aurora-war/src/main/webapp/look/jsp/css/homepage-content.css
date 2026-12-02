@@ -303,6 +303,11 @@
 .homepage-management-header .homepage-introduction {
   margin: 0;
 }
+.homepage-management-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .homepage-management-header .homepage-return {
   flex-shrink: 0;
   white-space: nowrap;

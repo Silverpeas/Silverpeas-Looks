@@ -154,12 +154,128 @@ class HomepageContentServletTest {
     when(request.getParameter("zone")).thenReturn("main");
     when(request.getParameter("setting.label")).thenReturn("Guide");
     when(request.getParameter("setting.extra")).thenReturn("Ignored");
+
+    var page = new HomepagePage("skins", "waves");
+    when(request.getParameter("previewWidget")).thenReturn("true");
+    var preview = postWidgetPreview(page, "/look/jsp/Main.jsp?");
+    assertEquals("", store.readWidget(page, id, "fr").getRevision());
+    assertEquals(java.util.Map.of("label", "Guide"),
+        preview.store().readWidget(page, id, "fr").getExtensionSettings());
+
+    when(request.getParameter("previewWidget")).thenReturn(null);
     servlet.doPost(request, response);
 
     var widget = store.readWidget(new HomepagePage("skins", "waves"), id, "fr");
     assertEquals("Documentation", widget.getTitle());
     assertEquals(java.util.Map.of("label", "Guide"), widget.getExtensionSettings());
     verify(response).sendRedirect("/AuroraHomepageContent?action=manage&kind=skins&owner=waves&language=fr");
+  }
+
+  @Test
+  void layoutPreviewMovesWidgetWithoutPublishingTheLayout() throws Exception {
+    var page = new HomepagePage("skins", "waves");
+    var layout = new HomepageContentStore.Layout("main", 10, true);
+    store.saveConfigured(page, "welcome", "fr", "Publié", "<p>Public</p>", "", layout);
+    var published = store.read(page, "welcome", "fr");
+    var layoutRevision = store.layoutRevision(page);
+    when(user.isAccessAdmin()).thenReturn(true);
+    when(request.getContextPath()).thenReturn("");
+    when(request.getParameter("action")).thenReturn("updateLayouts");
+    when(request.getParameter("previewLayout")).thenReturn("true");
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    when(request.getParameter("preset")).thenReturn("BANNER_TWO");
+    when(request.getParameter("layoutRevision")).thenReturn(layoutRevision);
+    when(request.getParameterValues("widgets")).thenReturn(new String[]{"welcome"});
+    when(request.getParameterValues("revisions")).thenReturn(new String[]{published.revision()});
+    when(request.getParameterValues("enabled")).thenReturn(new String[]{"true"});
+    when(request.getParameterValues("zones")).thenReturn(new String[]{"right"});
+
+    var preview = postWidgetPreview(page, "/look/jsp/Main.jsp?");
+
+    assertEquals("right", preview.store().read(page, "welcome", "fr").layout().zone());
+    assertEquals("main", store.read(page, "welcome", "fr").layout().zone());
+    assertEquals(layoutRevision, store.layoutRevision(page));
+  }
+
+  @Test
+  void widgetPreviewUsesTheSubmittedVariantWithoutPublishingHtml() throws Exception {
+    var page = new HomepagePage("skins", "waves~12");
+    store.saveGroupVariants(page, java.util.List.of("12"));
+    var layout = new HomepageContentStore.Layout("main", 10, true);
+    store.saveConfigured(page, "welcome", "fr", "Publié", "<p>Public</p>", "", layout);
+    var published = store.read(page, "welcome", "fr");
+    when(user.isAccessAdmin()).thenReturn(true);
+    when(request.getContextPath()).thenReturn("");
+    when(request.getParameter("owner")).thenReturn(page.reference());
+    when(request.getParameter("action")).thenReturn("save");
+    when(request.getParameter("previewWidget")).thenReturn("true");
+    when(request.getParameter("title")).thenReturn("Brouillon");
+    when(request.getParameter("html")).thenReturn("<p>Aperçu<script>alert(1)</script></p>");
+    when(request.getParameter("revision")).thenReturn(published.revision());
+
+    servlet.doPost(request, response);
+    verify(response).sendError(403);
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    var preview = postWidgetPreview(page, "/look/jsp/Main.jsp?");
+    assertEquals("Brouillon", preview.store().read(page, "welcome", "fr").title());
+    assertEquals("<p>Aperçu</p>", preview.store().read(page, "welcome", "fr").html());
+    assertEquals(published, store.read(page, "welcome", "fr"));
+    assertNull(HomepageContentServlet.widgetPreview(session, preview.token(),
+        new HomepagePage("skins", "daylight")));
+    assertNull(HomepageContentServlet.widgetPreview(mock(HttpSession.class), preview.token(), page));
+  }
+
+  @Test
+  void widgetPreviewCanRenderANewSearchWidgetAndRechecksPermissions() throws Exception {
+    var page = new HomepagePage("skins", "waves");
+    when(user.isAccessAdmin()).thenReturn(true);
+    when(request.getContextPath()).thenReturn("");
+    when(request.getParameter("widget")).thenReturn("search-new");
+    when(request.getParameter("action")).thenReturn("saveSearch");
+    when(request.getParameter("previewWidget")).thenReturn("true");
+    when(request.getParameter("csrf")).thenReturn("test-token");
+    when(request.getParameter("title")).thenReturn("Recherche interne");
+    when(request.getParameter("mode")).thenReturn("taxonomy");
+    when(request.getParameter("template")).thenReturn("");
+    when(request.getParameter("revision")).thenReturn("");
+    when(request.getParameter("zone")).thenReturn("main");
+    when(request.getParameter("order")).thenReturn("10");
+    when(request.getParameter("enabled")).thenReturn("true");
+
+    var preview = postWidgetPreview(page, "/look/jsp/Main.jsp?");
+    assertEquals("", store.readWidget(page, "search-new", "fr").getRevision());
+    assertEquals("Recherche interne", preview.store().readWidget(page, "search-new", "fr").getTitle());
+
+    var dispatcher = mock(RequestDispatcher.class);
+    when(request.getRequestDispatcher("/WEB-INF/homepage/searchWidget.jsp")).thenReturn(dispatcher);
+    when(request.getParameter("action")).thenReturn("renderSearch");
+    when(request.getParameter("auroraWidgetPreview")).thenReturn(preview.token());
+    servlet.doGet(request, response);
+    verify(dispatcher).forward(request, response);
+    when(user.isAccessAdmin()).thenReturn(false);
+    servlet.doGet(request, response);
+    verify(response).sendError(403);
+  }
+
+  private HomepageContentServlet.WidgetPreview postWidgetPreview(HomepagePage page, String home)
+      throws Exception {
+    String sessionKey = "AuroraHomepageContent.widgetPreview";
+    doAnswer(call -> {
+      Object draft = call.getArgument(1);
+      when(session.getAttribute(sessionKey)).thenReturn(draft);
+      return null;
+    }).when(session).setAttribute(eq(sessionKey), any());
+    when(response.getStatus()).thenReturn(200);
+    servlet.doPost(request, response);
+    var location = org.mockito.ArgumentCaptor.forClass(String.class);
+    verify(response).sendRedirect(location.capture());
+    String prefix = home + "auroraWidgetPreview=";
+    assertTrue(location.getValue().startsWith(prefix));
+    var preview = HomepageContentServlet.widgetPreview(session,
+        location.getValue().substring(prefix.length()), page);
+    assertNotNull(preview);
+    assertEquals(page, preview.page());
+    return preview;
   }
 
   @Test
@@ -553,7 +669,18 @@ class HomepageContentServletTest {
       when(request.getParameter("action")).thenReturn("save");
       servlet.doPost(request, response);
       verify(response).sendError(403);
-      assertTrue(store.widgets(new HomepagePage("spaces", "WA1"), "fr").isEmpty());
+      var page = new HomepagePage("spaces", "WA1");
+      assertTrue(store.widgets(page, "fr").isEmpty());
+
+      when(request.getContextPath()).thenReturn("");
+      when(request.getParameter("previewWidget")).thenReturn("true");
+      when(request.getParameter("csrf")).thenReturn("test-token");
+      when(request.getParameter("title")).thenReturn("Accueil de l’espace");
+      when(request.getParameter("html")).thenReturn("<p>Bienvenue</p>");
+      when(request.getParameter("revision")).thenReturn("");
+      var preview = postWidgetPreview(page, "/look/jsp/spaceHomePage.jsp?SpaceId=WA1&");
+      assertEquals("<p>Bienvenue</p>", preview.store().read(page, "welcome", "fr").html());
+      assertTrue(store.widgets(page, "fr").isEmpty());
     }
   }
 
