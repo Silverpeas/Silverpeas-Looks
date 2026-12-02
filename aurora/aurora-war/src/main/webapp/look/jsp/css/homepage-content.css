@@ -300,8 +300,8 @@
 .homepage-management-header h1 {
   margin-bottom: 6px;
 }
-.homepage-management-header .homepage-introduction {
-  margin: 0;
+.homepage-content-management [role="tabpanel"][hidden] {
+  display: none;
 }
 .homepage-management-header-actions {
   display: flex;

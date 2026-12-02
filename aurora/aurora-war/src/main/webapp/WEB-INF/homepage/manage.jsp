@@ -187,10 +187,10 @@
 <view:sp-page>
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
-    <view:script src="/look/jsp/js/homepage-management.js?v=15592-draft-preview-4"/>
+    <view:script src="/look/jsp/js/homepage-management.js?v=15592-management-tabs-2"/>
     <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout.css?version=15592-drop-v2'/>">
     <title><fmt:message key="look.home.ui.manage.modifier.la.page.daccueil"/></title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v13"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v15"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="management"/>
@@ -204,8 +204,7 @@
         <main class="homepage-content-editor homepage-content-management" data-kind="${param.kind}" data-base-owner="<c:out value='${homepageBaseOwner}'/>" data-owner="<c:out value='${param.owner}'/>" data-language="${homepageLanguage}" data-csrf="<c:out value='${homepageCsrf}'/>" data-layout-revision="${homepageLayoutRevision}" data-endpoint="<c:url value='/AuroraHomepageContent'/>">
           <header class="homepage-management-header">
             <div>
-              <h1><fmt:message key="look.home.ui.manage.modifier.la.page.daccueil"/></h1>
-              <p class="homepage-introduction"><fmt:message key="look.home.ui.manage.glissez.les.widgets.pour.les.reordonner.ou.les"/></p>
+              <h1 id="homepage-management-title"><fmt:message key="look.home.ui.manage.modifier.la.page.daccueil"/></h1>
             </div>
             <div class="homepage-management-header-actions">
               <a class="homepage-management-action" href="<c:out value='${homepagePreviewUrl}'/>"
@@ -348,7 +347,83 @@
           <c:if test="${param.templateResult == 'applyPageTemplate'}">
             <p role="status"><fmt:message key="look.home.template.apply.success"/></p>
           </c:if>
-          <section class="homepage-layout-panel" aria-labelledby="homepage-appearance-title">
+          <div data-management-tabs
+               data-default-tab="${not empty param.appearanceResult ? 'appearance' : ''}" hidden>
+            <fmt:message key="look.home.template.apply.label" var="templateTabLabel"/>
+            <fmt:message key="look.home.ui.manage.disposition" var="layoutTabLabel"/>
+            <fmt:message key="look.home.ui.manage.apparence" var="appearanceTabLabel"/>
+            <view:tabs>
+              <c:if test="${canApplyPageTemplate and not empty pageTemplates}">
+                <view:tab name="homepage-template-tab" label="${templateTabLabel}"
+                          action="#homepage-template-panel" selected="false"/>
+              </c:if>
+              <view:tab name="homepage-layout-tab" label="${layoutTabLabel}"
+                        action="#homepage-layout-panel" selected="false"/>
+              <view:tab name="homepage-appearance-tab" label="${appearanceTabLabel}"
+                        action="#homepage-appearance-panel" selected="false"/>
+            </view:tabs>
+          </div>
+          <c:if test="${canApplyPageTemplate and not empty pageTemplates}">
+            <section class="homepage-layout-panel" id="homepage-template-panel" aria-labelledby="homepage-template-title">
+              <h2 id="homepage-template-title"><fmt:message key="look.home.template.apply.title"/></h2>
+              <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
+                <input type="hidden" name="kind" value="${homepageKind}">
+                <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
+                <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
+                <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
+                <input type="hidden" name="action" value="applyPageTemplate">
+                <div class="homepage-layout-field">
+                  <label for="homepage-template-choice"><fmt:message key="look.home.template.apply.label"/></label>
+                  <div class="homepage-layout-select">
+                    <select id="homepage-template-choice" name="template" required>
+                      <option value=""><fmt:message key="look.home.template.apply.choose"/></option>
+                      <c:forEach items="${pageTemplates}" var="template">
+                        <option value="<c:out value='${template.id}'/>"><c:out value="${template.name}"/></option>
+                      </c:forEach>
+                    </select>
+                  </div>
+                </div>
+                <button class="homepage-management-action" type="submit"><fmt:message key="look.home.template.apply.action"/></button>
+              </form>
+            </section>
+          </c:if>
+          <section class="homepage-layout-panel" id="homepage-layout-panel" aria-labelledby="homepage-layout-title">
+            <div class="homepage-catalog-header">
+              <h2 id="homepage-layout-title"><fmt:message key="look.home.ui.manage.disposition.de.la.page"/></h2>
+              <button type="button" class="homepage-management-action" data-open-catalog
+                      aria-haspopup="dialog" aria-controls="homepage-widget-catalog"><fmt:message key="look.home.ui.manage.catalogue.de.widgets"/></button>
+            </div>
+            <p class="homepage-introduction"><fmt:message key="look.home.ui.manage.glissez.les.widgets.pour.les.reordonner.ou.les"/></p>
+            <form class="homepage-layout-form" data-active-preset="${homepageActiveLayoutPreset}">
+              <div class="homepage-layout-field">
+                <label for="homepage-layout-preset"><fmt:message key="look.home.ui.manage.disposition"/></label>
+                <div class="homepage-layout-select">
+                  <select id="homepage-layout-preset">
+                    <c:if test="${empty homepageActiveLayoutPreset}"><option value="" disabled><fmt:message key="look.home.ui.manage.choisir.une.disposition"/></option></c:if>
+                    <c:forEach items="${homepageLayoutPresets}" var="preset">
+                      <option value="${preset.id}" ${preset.id eq homepageActiveLayoutPreset ? 'selected' : ''}><c:out value="${preset.label}"/></option>
+                    </c:forEach>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="homepage-management-action homepage-management-action-primary" disabled><fmt:message key="look.home.ui.common.save"/></button>
+              <button type="button" class="homepage-management-action" data-layout-reset disabled><fmt:message key="look.home.ui.common.cancel"/></button>
+            </form>
+            <div class="homepage-layout homepage-layout-preview" role="region" aria-label="<c:out value='${auroraLabel10}'/>"></div>
+            <c:forEach items="${homepageLayoutPresets}" var="preset">
+              <template data-layout-preset="${preset.id}" data-layout-definition="${preset.definition}"
+                  data-row-gap="${preset.layout.rowGap}" data-column-gap="${preset.layout.columnGap}">
+                <c:forEach items="${preset.layout.rows}" var="row">
+                  <div class="homepage-layout-row" style="--homepage-layout-tracks: ${row.tracks}">
+                    <c:forEach items="${row.zones}" var="zone">
+                      <div class="homepage-layout-zone" data-preview-zone="${zone.id}"></div>
+                    </c:forEach>
+                  </div>
+                </c:forEach>
+              </template>
+            </c:forEach>
+          </section>
+          <section class="homepage-layout-panel" id="homepage-appearance-panel" aria-labelledby="homepage-appearance-title">
             <h2 id="homepage-appearance-title"><fmt:message key="look.home.ui.manage.apparence"/></h2>
             <c:if test="${param.appearanceResult == 'applied'}">
               <p role="status"><fmt:message key="look.home.ui.manage.lapparence.a.ete.appliquee"/></p>
@@ -405,72 +480,6 @@
               <button class="homepage-management-action" type="submit"><fmt:message key="look.home.ui.manage.appliquer.la.largeur"/></button>
             </form>
           </section>
-          <section class="homepage-layout-panel" aria-labelledby="homepage-layout-title">
-            <div class="homepage-catalog-header">
-              <h2 id="homepage-layout-title"><fmt:message key="look.home.ui.manage.disposition.de.la.page"/></h2>
-              <button type="button" class="homepage-management-action" data-open-catalog
-                      aria-haspopup="dialog" aria-controls="homepage-widget-catalog"><fmt:message key="look.home.ui.manage.catalogue.de.widgets"/></button>
-            </div>
-            <form class="homepage-layout-form" data-active-preset="${homepageActiveLayoutPreset}">
-              <div class="homepage-layout-field">
-                <label for="homepage-layout-preset"><fmt:message key="look.home.ui.manage.disposition"/></label>
-                <div class="homepage-layout-select">
-                  <select id="homepage-layout-preset">
-                    <c:if test="${empty homepageActiveLayoutPreset}"><option value="" disabled><fmt:message key="look.home.ui.manage.choisir.une.disposition"/></option></c:if>
-                    <c:forEach items="${homepageLayoutPresets}" var="preset">
-                      <option value="${preset.id}" ${preset.id eq homepageActiveLayoutPreset ? 'selected' : ''}><c:out value="${preset.label}"/></option>
-                    </c:forEach>
-                  </select>
-                </div>
-              </div>
-              <button type="submit" class="homepage-management-action homepage-management-action-primary" disabled><fmt:message key="look.home.ui.common.save"/></button>
-              <button type="button" class="homepage-management-action" data-layout-reset disabled><fmt:message key="look.home.ui.common.cancel"/></button>
-            </form>
-            <div class="homepage-layout homepage-layout-preview" role="region" aria-label="<c:out value='${auroraLabel10}'/>"></div>
-            <c:forEach items="${homepageLayoutPresets}" var="preset">
-              <template data-layout-preset="${preset.id}" data-layout-definition="${preset.definition}"
-                  data-row-gap="${preset.layout.rowGap}" data-column-gap="${preset.layout.columnGap}">
-                <c:forEach items="${preset.layout.rows}" var="row">
-                  <div class="homepage-layout-row" style="--homepage-layout-tracks: ${row.tracks}">
-                    <c:forEach items="${row.zones}" var="zone">
-                      <div class="homepage-layout-zone" data-preview-zone="${zone.id}"></div>
-                    </c:forEach>
-                  </div>
-                </c:forEach>
-              </template>
-            </c:forEach>
-          </section>
-          <c:if test="${not empty pageTemplates}">
-            <section class="homepage-layout-panel" aria-labelledby="homepage-template-title">
-              <h2 id="homepage-template-title"><fmt:message key="look.home.template.apply.title"/></h2>
-              <c:choose>
-                <c:when test="${canApplyPageTemplate}">
-                  <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
-                    <input type="hidden" name="kind" value="${homepageKind}">
-                    <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
-                    <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
-                    <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
-                    <input type="hidden" name="action" value="applyPageTemplate">
-                    <div class="homepage-layout-field">
-                      <label for="homepage-template-choice"><fmt:message key="look.home.template.apply.label"/></label>
-                      <div class="homepage-layout-select">
-                        <select id="homepage-template-choice" name="template" required>
-                          <option value=""><fmt:message key="look.home.template.apply.choose"/></option>
-                          <c:forEach items="${pageTemplates}" var="template">
-                            <option value="<c:out value='${template.id}'/>"><c:out value="${template.name}"/></option>
-                          </c:forEach>
-                        </select>
-                      </div>
-                    </div>
-                    <button class="homepage-management-action" type="submit"><fmt:message key="look.home.template.apply.action"/></button>
-                  </form>
-                </c:when>
-                <c:otherwise>
-                  <p><fmt:message key="look.home.template.apply.unavailable"/></p>
-                </c:otherwise>
-              </c:choose>
-            </section>
-          </c:if>
           <template class="homepage-widget-source">
             <c:forEach items="${homepageWidgets}" var="widget">
               <c:url value="/AuroraHomepageContent" var="editUrl">
