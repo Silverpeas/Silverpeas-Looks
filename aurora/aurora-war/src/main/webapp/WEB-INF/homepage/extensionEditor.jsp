@@ -57,7 +57,7 @@
                 <label for="extension-title"><fmt:message key="look.home.ui.imageEditor.nom.du.widget"/></label>
                 <input id="extension-title" name="title" maxlength="200" value="<c:out value='${auroraWidgetTitle}'/>">
               </div>
-              <div class="homepage-field">
+              <div hidden>
                 <label for="extension-zone"><fmt:message key="look.home.ui.common.column"/></label>
                 <select id="extension-zone" name="zone">
                   <c:forEach items="${auroraWidgetZones}" var="zone">

@@ -58,7 +58,7 @@
                 <label for="news-title"><fmt:message key="look.home.ui.common.title"/></label>
                 <input id="news-title" type="text" maxlength="200">
               </div>
-              <div class="homepage-placement-fields">
+              <div hidden>
                 <div class="homepage-field">
                   <label for="news-zone"><fmt:message key="look.home.ui.common.column"/></label>
                   <select id="news-zone"><%@ include file="layout-zone-options.jspf" %></select>

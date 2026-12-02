@@ -70,12 +70,6 @@
   min-height: 2.25rem;
   max-width: 100%;
 }
-.homepage-placement-fields {
-  display: grid;
-  grid-template-columns: minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(12rem, 2fr);
-  gap: 1.5rem;
-  margin-top: 1.5rem;
-}
 .homepage-enabled-field input {
   margin: 0 0.5rem 0 0;
   vertical-align: middle;
@@ -149,10 +143,6 @@
   color: #555;
 }
 @media (max-width: 700px) {
-  .homepage-placement-fields {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
   .homepage-content-page .homepage-content-editor {
     padding: 0.5rem;
   }
