@@ -429,6 +429,11 @@ public final class HomepageWidgets {
 
   public static List<HomepageContentStore.Widget> all(HomepageContentStore store,
       HomepagePage page, String language, LookAuroraHelper helper) throws IOException {
+    return all(store, page, language);
+  }
+
+  static List<HomepageContentStore.Widget> all(HomepageContentStore store,
+      HomepagePage page, String language) throws IOException {
     var widgets = new ArrayList<>(store.widgets(page, language));
     var deleted = store.deletedWidgets(page);
     widgets.removeIf(widget -> deleted.contains(widget.id()));
