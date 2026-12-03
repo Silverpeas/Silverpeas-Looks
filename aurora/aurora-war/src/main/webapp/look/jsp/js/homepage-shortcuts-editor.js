@@ -25,6 +25,7 @@
 window.AuroraHomeShortcuts = (() => {
   const keys = ['label', 'url', 'iconUrl', 'target'];
   let rows = [];
+  let groupPicker;
   const values = () => rows.map(row => Object.fromEntries(keys.map(key => [key, row.inputs[key].value.trim()])));
   let uploadImage;
   let draggedIndex = null;
@@ -214,8 +215,17 @@ window.AuroraHomeShortcuts = (() => {
   };
   const serialize = body => {
     const entries = values();
+    body.set('visibilityGroups', groupPicker.getSelectedGroupIds().join(','));
     body.set('count', entries.length);
     entries.forEach((entry, index) => keys.forEach(key => body.set('entry.' + index + '.' + key, entry[key])));
   };
-  return {load, serialize};
+  const initializeVisibility = groups => {
+    groupPicker = new window.UserGroupSelect({
+      rootContainerId: 'shortcut-visibility-groups',
+      selectionType: 'GROUP',
+      multiple: true,
+      initialGroupIds: groups ? groups.split(',') : []
+    });
+  };
+  return {load, serialize, initializeVisibility};
 })();

@@ -287,20 +287,7 @@ public class HomepageContentServlet extends HttpServlet {
         var groups = value.isBlank() ? java.util.List.<String>of()
             : Arrays.stream(value.split(",", -1)).map(String::strip).toList();
         var existing = store.groupVariants(page);
-        var organization = OrganizationController.get();
-        var user = controller.getCurrentUserDetail();
-        for (String id : groups) {
-          HomepagePage.validateGroupId(id);
-          if (existing.contains(id)) {
-            continue;
-          }
-          Group group = organization.getGroup(id);
-          if (group == null || user.isDomainRestricted()
-              && !Domain.MIXED_DOMAIN_ID.equals(group.getDomainId())
-              && !user.getDomainId().equals(group.getDomainId())) {
-            throw new IllegalArgumentException("Unknown homepage group");
-          }
-        }
+        validateGroups(groups, existing, controller.getCurrentUserDetail());
         store.saveGroupVariants(page, groups);
         var editedPage = page.groupId() != null && groups.contains(page.groupId())
             ? page : page.defaultPage();
@@ -791,12 +778,20 @@ public class HomepageContentServlet extends HttpServlet {
             request.getParameter(prefix + ".url"), request.getParameter(prefix + ".iconUrl"),
             request.getParameter(prefix + ".target"));
       }).toList();
+      var existingGroups = HomepageWidgets.shortcutsWidget(store, page, widget, language,
+          (org.silverpeas.looks.aurora.LookAuroraHelper)
+              request.getSession(false).getAttribute("Silverpeas_LookHelper")).visibilityGroups();
+      String submittedGroups = request.getParameter("visibilityGroups");
+      var visibilityGroups = submittedGroups == null ? existingGroups
+          : HomepageContentStore.parseVisibilityGroups(submittedGroups);
+      var user = MainSessionController.getInstance(request.getSession(false)).getCurrentUserDetail();
+      validateGroups(visibilityGroups, existingGroups, user);
       store.saveShortcutsWidget(page, widget, language, request.getParameter("title"),
           new HomepageContentStore.Layout(request.getParameter("zone"),
               Integer.parseInt(request.getParameter("order")),
               Boolean.parseBoolean(request.getParameter("enabled"))),
           new HomepageContentStore.ShortcutsConfiguration(entries,
-              Boolean.parseBoolean(request.getParameter("tiles"))),
+              Boolean.parseBoolean(request.getParameter("tiles")), visibilityGroups),
           request.getParameter("revision"));
       if (!preview) {
         shortcutsResponse(request, response, page, widget, language, "");
@@ -1293,6 +1288,26 @@ public class HomepageContentServlet extends HttpServlet {
         .put("space", configuration.space())));
   }
 
+  private static void validateGroups(java.util.List<String> groups,
+      java.util.List<String> existing, org.silverpeas.core.admin.user.model.UserDetail user) {
+    if (groups.isEmpty()) {
+      return;
+    }
+    var organization = OrganizationController.get();
+    for (String id : groups) {
+      HomepagePage.validateGroupId(id);
+      if (existing.contains(id)) {
+        continue;
+      }
+      Group group = organization.getGroup(id);
+      if (group == null || user.isDomainRestricted()
+          && !Domain.MIXED_DOMAIN_ID.equals(group.getDomainId())
+          && !user.getDomainId().equals(group.getDomainId())) {
+        throw new IllegalArgumentException("Unknown homepage group");
+      }
+    }
+  }
+
   private void shortcutsResponse(HttpServletRequest request, HttpServletResponse response,
       HomepagePage page, String widget, String language, String csrf) throws IOException {
     var model = HomepageWidgets.shortcutsWidget(store, page, widget, language,
@@ -1305,6 +1320,7 @@ public class HomepageContentServlet extends HttpServlet {
         .put("zone", displayedZone).put("order", content.layout().order())
         .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
         .put("tiles", model.shortcutsConfiguration().tiles())
+        .put("visibilityGroups", String.join(",", model.visibilityGroups()))
         .putJSONArray("entries", array -> {
           model.shortcutsConfiguration().entries().forEach(entry -> array.addJSONObject(link -> link
               .put("label", entry.label()).put("url", entry.url())

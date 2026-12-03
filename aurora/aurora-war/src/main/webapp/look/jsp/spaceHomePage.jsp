@@ -77,7 +77,9 @@
       ? store.pageForPreview(basePage, previewReference)
       : store.pageForUser(basePage,
           controller.getCurrentUserDetail().isAnonymous() ? null : controller.getUserId());
-  java.util.List<HomepageContentStore.Widget> widgets = HomepageWidgets.all(store, homepagePage, homepageLanguage, helper);
+  java.util.List<HomepageContentStore.Widget> widgets = HomepageWidgets.visibleTo(
+      HomepageWidgets.all(store, homepagePage, homepageLanguage, helper),
+      controller.getCurrentUserDetail().isAnonymous() ? null : controller.getUserId());
   request.setAttribute("homepageKind", homepagePage.kind());
   response.setHeader("Cache-Control", "private, no-store");
   request.setAttribute("homepageOwner", homepagePage.reference());
