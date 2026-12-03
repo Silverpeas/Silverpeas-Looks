@@ -437,6 +437,19 @@ public final class HomepageWidgets {
     return List.copyOf(widgets);
   }
 
+  public static List<HomepageContentStore.Widget> visibleTo(
+      List<HomepageContentStore.Widget> widgets, String userId) {
+    if (widgets.stream().allMatch(widget -> widget.visibilityGroups().isEmpty())) {
+      return widgets;
+    }
+    var groups = userId == null ? java.util.Set.<String>of()
+        : new java.util.HashSet<>(java.util.Arrays.asList(
+            org.silverpeas.core.admin.service.OrganizationController.get()
+                .getAllGroupIdsOfUser(userId)));
+    return widgets.stream().filter(widget -> widget.visibilityGroups().isEmpty()
+        || widget.visibilityGroups().stream().anyMatch(groups::contains)).toList();
+  }
+
   public static Map<String, NewsList> news(HomepageContentStore store, HomepagePage page,
       List<HomepageContentStore.Widget> widgets, LookAuroraHelper helper) throws IOException {
     Map<String, NewsList> news = new LinkedHashMap<>();

@@ -38,8 +38,9 @@
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="look.home.ui.shortcutsEditor.configurer.les.raccourcis.de.la.page.daccueil"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-shortcut-stripes-v1"/>
-    <view:script src="/look/jsp/js/homepage-shortcuts-editor.js?v=15592-labels"/>
-    <view:script src="/look/jsp/js/homepage-news.js?v=15592-labels"/>
+    <view:includePlugin name="listOfUsersAndGroups"/>
+    <view:script src="/look/jsp/js/homepage-shortcuts-editor.js?v=15592-visibility"/>
+    <view:script src="/look/jsp/js/homepage-news.js?v=15592-shortcut-visibility"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="news,shortcuts-editor"/>
@@ -73,6 +74,11 @@
                   <option value="true"><fmt:message key="look.home.ui.shortcutsEditor.tuiles"/></option>
                 </select>
               </div>
+              <fieldset class="homepage-field">
+                <legend><fmt:message key="look.home.ui.shortcutsEditor.visibilityGroups"/></legend>
+                <p><fmt:message key="look.home.ui.shortcutsEditor.visibilityHelp"/></p>
+                <div id="shortcut-visibility-groups"></div>
+              </fieldset>
               <p><fmt:message key="look.home.ui.shortcutsEditor.ajoutez.vos.liens.et.glissez.la.poignee.pour"/></p>
               <div class="homepage-shortcuts-table-wrapper">
                 <table class="homepage-shortcuts-table">
