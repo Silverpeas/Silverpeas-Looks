@@ -28,7 +28,7 @@
 <view:setBundle bundle="${sessionScope['Silverpeas_LookHelper'].localizedBundle}"/>
 <fmt:message var="auroraLabel1" key="look.home.ui.manage.page.daccueil"/>
 <fmt:message var="auroraLabel2" key="look.home.ui.manage.configuration.de.laccueil"/>
-<fmt:message var="auroraLabel3" key="look.home.ui.manage.groupes.disponibles"/>
+<fmt:message var="auroraLabel3" key="look.home.ui.manage.rechercher.et.ajouter.un.groupe"/>
 <fmt:message var="auroraLabel4" key="look.home.ui.manage.pages.daccueil"/>
 <fmt:message var="auroraLabel5" key="look.home.ui.manage.previsualiser.laccueil.par.defaut.dans.un.nouvel.onglet"/>
 <fmt:message var="auroraLabel6" key="look.home.ui.manage.previsualiser.dans.un.nouvel.onglet"/>
@@ -187,10 +187,11 @@
 <view:sp-page>
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
-    <view:script src="/look/jsp/js/homepage-management.js?v=15592-management-tabs-2"/>
+    <view:includePlugin name="listOfUsersAndGroups"/>
+    <view:script src="/look/jsp/js/homepage-management.js?v=15592-group-picker"/>
     <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout.css?version=15592-drop-v2'/>">
     <title><fmt:message key="look.home.ui.manage.modifier.la.page.daccueil"/></title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v15"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v16"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="management"/>
@@ -225,20 +226,14 @@
                 <p role="status" class="homepage-audience-help"><fmt:message key="look.home.ui.manage.groupes.enregistres"/></p>
               </c:if>
               <p id="homepage-group-help" class="homepage-audience-help"><fmt:message key="look.home.ui.manage.la.liste.definit.la.priorite.si.un.utilisateur"/></p>
-              <div class="homepage-audience-picker">
-                <label for="homepage-group-search"><fmt:message key="look.home.ui.manage.rechercher.et.ajouter.un.groupe"/></label>
-                <input type="search" id="homepage-group-search" autocomplete="off"
-                       role="combobox" aria-autocomplete="list" aria-expanded="false"
-                       aria-controls="homepage-group-suggestions">
-                <ul id="homepage-group-suggestions" role="listbox" aria-label="<c:out value='${auroraLabel3}'/>" hidden>
-                  <c:forEach items="${homepageAvailableGroups}" var="group" varStatus="option">
-                    <li id="homepage-group-option-${option.index}" role="option" aria-selected="false"
-                        data-group-id="<c:out value='${group.id}'/>" data-name="<c:out value='${group.name}'/>" hidden>
-                      <c:out value="${group.name}"/> <small>(<c:out value="${group.id}"/>)</small>
-                    </li>
-                  </c:forEach>
-                </ul>
-              </div>
+              <div class="homepage-audience-picker" id="homepage-group-picker"
+                   data-label="<c:out value='${auroraLabel3}'/>" role="group"
+                   aria-label="<c:out value='${auroraLabel3}'/>"></div>
+              <template data-available-groups>
+                <c:forEach items="${homepageAvailableGroups}" var="group">
+                  <span data-group-id="<c:out value='${group.id}'/>"><c:out value="${group.name}"/></span>
+                </c:forEach>
+              </template>
               <span id="homepage-group-reorder-help" hidden><fmt:message key="look.home.ui.manage.utilisez.les.fleches.haut.et.bas.pour.modifier"/></span>
               <ol class="homepage-audience-priorities" role="list" aria-label="<c:out value='${auroraLabel4}'/>" aria-describedby="homepage-group-help">
                 <c:url value="/AuroraHomepageContent" var="defaultHomepageEditor">

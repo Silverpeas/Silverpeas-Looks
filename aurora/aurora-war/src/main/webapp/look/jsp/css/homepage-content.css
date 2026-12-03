@@ -433,38 +433,7 @@ a.homepage-audience-page {
   box-shadow: 0 3px #0f6567;
 }
 .homepage-audience-picker {
-  position: relative;
-  display: grid;
-  gap: 6px;
   width: min(100%, 360px);
-}
-.homepage-audience-picker input {
-  box-sizing: border-box;
-  width: 100%;
-}
-#homepage-group-suggestions {
-  position: absolute;
-  z-index: 2;
-  inset: 100% 0 auto;
-  max-height: 14rem;
-  overflow-y: auto;
-  margin: 4px 0 0;
-  padding: 4px;
-  border: 1px solid #8ca9a7;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 6px 18px #123b3824;
-  list-style: none;
-}
-#homepage-group-suggestions li {
-  padding: 7px 10px;
-  border-radius: 4px;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-#homepage-group-suggestions li:hover,
-#homepage-group-suggestions [aria-selected="true"] {
-  background: #e9f2f1;
 }
 html:has(#homepage-widget-catalog[open]),
 body:has(#homepage-widget-catalog[open]) {

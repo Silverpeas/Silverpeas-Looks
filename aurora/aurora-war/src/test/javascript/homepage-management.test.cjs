@@ -340,7 +340,7 @@ test('restores the audience panel state across variants independently for each s
   assert.equal(load('WA1', 'WA1').open, false);
 });
 
-test('suggests available groups and saves the order set by keyboard or pointer', () => {
+test('adds groups from the standard picker and saves the order set by keyboard or pointer', () => {
   function control() {
     return {
       addEventListener(name, callback) { this[name] = callback; },
@@ -349,14 +349,12 @@ test('suggests available groups and saves the order set by keyboard or pointer',
       focus() {}
     };
   }
-  const option = (id, name) => ({
-    ...control(), id: `option-${id}`, dataset: {groupId: id, name}, scrollIntoView() {}
-  });
-  const agents = option('1', 'Agents');
-  const schools = option('2', 'Écoles');
-  const humanResources = option('3', 'RH');
-  const suggestions = {...control(), hidden: true, children: [agents, schools, humanResources]};
-  const search = {...control(), value: ''};
+  const picker = {id: 'homepage-group-picker', dataset: {label: 'Ajouter des groupes'}};
+  const availableGroups = [
+    {dataset: {groupId: '1'}, textContent: 'Agents'},
+    {dataset: {groupId: '2'}, textContent: 'Écoles'}
+  ];
+  let pickerOptions;
   const status = {};
   const save = {};
   const input = {};
@@ -389,8 +387,8 @@ test('suggests available groups and saves the order set by keyboard or pointer',
   const form = {
     elements: {groups: input},
     querySelector: selector => ({
-      '.homepage-audience-priorities': list, '#homepage-group-suggestions': suggestions,
-      '#homepage-group-search': search,
+      '.homepage-audience-priorities': list, '#homepage-group-picker': picker,
+      '[data-available-groups]': {content: {children: availableGroups}},
       '[data-group-status]': status, '[type="submit"]': save,
       '[data-group-row]': {content: {firstElementChild: {cloneNode: () => row('', '')}}}
     })[selector]
@@ -405,30 +403,28 @@ test('suggests available groups and saves the order set by keyboard or pointer',
   vm.runInNewContext(source, {
     whenSilverpeasReady: callback => callback(),
     document: {querySelector: () => management, elementFromPoint: () => first},
-    window: {auroraHomepageMessage}
+    window: {
+      auroraHomepageMessage,
+      UserGroupSelect: function(options) { pickerOptions = options; }
+    }
   });
 
   const key = (key, target) => ({key, target, preventDefault() {}});
-  const visible = () => suggestions.children.filter(item => !item.hidden);
+  let cleared = 0;
+  const selectGroups = ids => pickerOptions.onChange({
+    getSelectedGroupIds: () => ids, removeAll: () => { cleared++; }
+  });
+  assert.equal(pickerOptions.rootContainerId, picker.id);
+  assert.equal(pickerOptions.selectionType, 'GROUP');
+  assert.equal(pickerOptions.multiple, true);
   assert.equal(input.value, '1');
   assert.equal(save.disabled, true);
-  search.value = 'ecol';
-  search.input();
-  assert.equal(suggestions.hidden, false);
-  assert.deepEqual(visible(), [schools]);
-  search.keydown(key('ArrowDown'));
-  assert.equal(search['aria-activedescendant'], schools.id);
-  search.keydown(key('Escape'));
-  assert.equal(suggestions.hidden, true);
-  assert.equal(search['aria-activedescendant'], undefined);
-  search.keydown(key('ArrowDown'));
-  search.keydown(key('Enter'));
+  selectGroups([]);
+  selectGroups([1, 2, 2, 3]);
+  assert.equal(cleared, 1);
   assert.equal(input.value, '1,2');
+  assert.equal(list.children[2].querySelector('[data-group-name]').textContent, 'Écoles');
   assert.equal(save.disabled, false);
-  search.value = 'ecol';
-  search.input();
-  assert.equal(suggestions.hidden, true);
-  assert.equal(status.textContent, "management.aucun-groupe-disponible");
 
   const added = list.children[2];
   const handle = {closest: selector => added.querySelector(selector)};
@@ -448,9 +444,7 @@ test('suggests available groups and saves the order set by keyboard or pointer',
   list.click({target: handle});
   assert.equal(input.value, '1');
   assert.equal(save.disabled, true);
-  search.input();
-  assert.deepEqual(visible(), [schools]);
-  suggestions.click({target: {closest: () => schools}});
+  selectGroups(['2']);
   assert.equal(input.value, '1,2');
 });
 
