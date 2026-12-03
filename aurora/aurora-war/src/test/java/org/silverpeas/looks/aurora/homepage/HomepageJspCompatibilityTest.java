@@ -256,12 +256,11 @@ class HomepageJspCompatibilityTest {
     assertTrue(panel.contains("${groupHomepageEditor}"));
     assertFalse(panel.contains("homepage-audience-list"));
     assertTrue(panel.contains("value=\"saveGroupVariants\""));
-    assertTrue(panel.contains("type=\"search\" id=\"homepage-group-search\""));
-    assertTrue(panel.contains("aria-controls=\"homepage-group-suggestions\""));
-    assertTrue(panel.contains("role=\"listbox\""));
+    assertTrue(view.contains("<view:includePlugin name=\"listOfUsersAndGroups\"/>"));
+    assertTrue(panel.contains("<template data-available-groups>"));
     assertTrue(panel.contains("data-group-action=\"move\""));
     assertTrue(panel.contains("data-group-action=\"remove\""));
-    int search = panel.indexOf("id=\"homepage-group-search\"");
+    int search = panel.indexOf("id=\"homepage-group-picker\"");
     int pages = panel.indexOf("<ol class=\"homepage-audience-priorities\"");
     assertTrue(search >= 0 && search < pages);
     assertTrue(panel.indexOf("data-group-action=\"move\"", pages)

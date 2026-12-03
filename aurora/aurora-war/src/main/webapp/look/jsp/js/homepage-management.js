@@ -108,16 +108,15 @@ whenSilverpeasReady(function() {
   const groupForm = management.querySelector('.homepage-audience-form');
   if (groupForm) {
     const priorities = groupForm.querySelector('.homepage-audience-priorities');
-    const groupSearch = groupForm.querySelector('#homepage-group-search');
-    const suggestions = groupForm.querySelector('#homepage-group-suggestions');
-    const options = Array.from(suggestions.children);
+    const picker = groupForm.querySelector('#homepage-group-picker');
+    const groupNames = new Map(Array.from(
+        groupForm.querySelector('[data-available-groups]').content.children,
+        group => [group.dataset.groupId, group.textContent]));
     const groupStatus = groupForm.querySelector('[data-group-status]');
     const submission = groupForm.elements.groups;
     const save = groupForm.querySelector('[type="submit"]');
     const getOrder = () => Array.from(priorities.children, row => row.dataset.groupId).filter(Boolean).join(',');
     const initialOrder = getOrder();
-    let matches = [];
-    let activeOption;
     let dragged;
 
     function refreshGroups(message = '') {
@@ -126,81 +125,33 @@ whenSilverpeasReady(function() {
       groupStatus.textContent = message;
     }
 
-    function selectSuggestion(option) {
-      activeOption?.setAttribute('aria-selected', 'false');
-      activeOption = option;
-      if (option) {
-        option.setAttribute('aria-selected', 'true');
-        groupSearch.setAttribute('aria-activedescendant', option.id);
-        option.scrollIntoView({block: 'nearest'});
-      } else {
-        groupSearch.removeAttribute('aria-activedescendant');
-      }
-    }
-
-    function showSuggestions(open) {
-      suggestions.hidden = !open;
-      groupSearch.setAttribute('aria-expanded', String(open));
-      if (!open) { selectSuggestion(); }
-    }
-
-    function filterGroups() {
-      const query = normalize(groupSearch.value.trim());
-      const selected = new Set(submission.value.split(','));
-      selectSuggestion();
-      matches = options.filter(option => {
-        option.hidden = selected.has(option.dataset.groupId)
-            || !normalize(option.dataset.name).includes(query);
-        return !option.hidden;
-      });
-      showSuggestions(matches.length > 0);
-      groupStatus.textContent = matches.length === 0 ? window.auroraHomepageMessage("management.aucun-groupe-disponible") : '';
-    }
-
-    function addGroup(option) {
-      const {groupId, name} = option.dataset;
-      const nextLength = submission.value.length + (submission.value ? 1 : 0) + groupId.length;
-      if (nextLength > 4096) {
-        showSuggestions(false);
-        groupStatus.textContent = window.auroraHomepageMessage("management.le-nombre-maximal-de-groupes-a-ete");
-        return;
-      }
-      const row = groupForm.querySelector('[data-group-row]').content.firstElementChild.cloneNode(true);
-      row.dataset.groupId = groupId;
-      row.querySelector('[data-group-name]').textContent = name;
-      priorities.append(row);
-      groupSearch.value = '';
-      showSuggestions(false);
-      refreshGroups(window.auroraHomepageMessage("management.groupe-ajoute-0", name));
-    }
-
-    groupSearch.addEventListener('focus', filterGroups);
-    groupSearch.addEventListener('click', () => { if (suggestions.hidden) { filterGroups(); } });
-    groupSearch.addEventListener('input', filterGroups);
-    groupSearch.addEventListener('blur', () => showSuggestions(false));
-    groupSearch.addEventListener('keydown', event => {
-      if (event.isComposing) { return; }
-      if (event.key === 'Escape' && !suggestions.hidden) {
-        event.preventDefault();
-        showSuggestions(false);
-      } else if (event.key === 'Enter') {
-        event.preventDefault();
-        if (activeOption) { addGroup(activeOption); }
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        if (suggestions.hidden) { filterGroups(); }
-        const direction = event.key === 'ArrowDown' ? 1 : -1;
-        const index = activeOption ? matches.indexOf(activeOption) + direction
-            : direction === 1 ? 0 : matches.length - 1;
-        selectSuggestion(matches[Math.max(0, Math.min(index, matches.length - 1))]);
-      }
-    });
-    suggestions.addEventListener('mousedown', event => event.preventDefault());
-    suggestions.addEventListener('click', event => {
-      const option = event.target.closest('[role="option"]');
-      if (option && !option.hidden) {
-        groupSearch.focus();
-        addGroup(option);
+    const groupPicker = new window.UserGroupSelect({
+      rootContainerId: picker.id,
+      selectionType: 'GROUP',
+      multiple: true,
+      noSelectionClear: true,
+      userPanelButtonLabel: picker.dataset.label,
+      onChange(selection) {
+        const selected = new Set(getOrder().split(','));
+        const ids = selection.getSelectedGroupIds();
+        if (!ids.length) { return; }
+        for (const id of ids) {
+          const groupId = String(id);
+          if (!groupNames.has(groupId) || selected.has(groupId)) { continue; }
+          const length = submission.value.length + (submission.value ? 1 : 0) + groupId.length;
+          if (length > 4096) {
+            groupStatus.textContent = window.auroraHomepageMessage("management.le-nombre-maximal-de-groupes-a-ete");
+            break;
+          }
+          const name = groupNames.get(groupId);
+          const row = groupForm.querySelector('[data-group-row]').content.firstElementChild.cloneNode(true);
+          row.dataset.groupId = groupId;
+          row.querySelector('[data-group-name]').textContent = name;
+          priorities.append(row);
+          selected.add(groupId);
+          refreshGroups(window.auroraHomepageMessage("management.groupe-ajoute-0", name));
+        }
+        selection.removeAll();
       }
     });
 
@@ -267,7 +218,12 @@ whenSilverpeasReady(function() {
       const neighbor = row.nextElementSibling || row.previousElementSibling;
       row.remove();
       refreshGroups();
-      (neighbor?.querySelector('[data-group-action="remove"]') || groupSearch).focus();
+      const nextButton = neighbor?.querySelector('[data-group-action="remove"]');
+      if (nextButton) {
+        nextButton.focus();
+      } else {
+        groupPicker.focus();
+      }
       groupStatus.textContent = window.auroraHomepageMessage("management.groupe-retire-0", name);
     });
     refreshGroups();
