@@ -475,6 +475,43 @@ class HomepageContentStoreTest {
   }
 
   @Test
+  void filtersShortcutWidgetsByAnySelectedGroup() throws Exception {
+    var store = new HomepageContentStore(root);
+    var page = new HomepagePage("spaces", "WA12");
+    var layout = new HomepageContentStore.Layout("main", 0, true);
+    var entries = List.of(new HomepageContentStore.HomeShortcut("Formation", "/training", "", ""));
+    store.saveShortcutsWidget(page, "links", "fr", "Raccourcis", layout,
+        new HomepageContentStore.ShortcutsConfiguration(entries), "");
+    var original = store.readWidget(page, "links", "fr");
+    store.saveShortcutsWidget(page, "links", "fr", "Raccourcis", layout,
+        new HomepageContentStore.ShortcutsConfiguration(entries, false, List.of("12", "34")),
+        original.content().revision());
+
+    var restricted = new HomepageContentStore(root).readWidget(page, "links", "fr");
+    var widgets = List.of(original, restricted);
+    assertEquals(List.of("12", "34"), restricted.visibilityGroups());
+    assertNotEquals(original.content().revision(), restricted.content().revision());
+    assertEquals(List.of(original), HomepageWidgets.visibleTo(widgets, null));
+    var organization = org.mockito.Mockito.mock(
+        org.silverpeas.core.admin.service.OrganizationController.class);
+    try (var services = org.mockito.Mockito.mockStatic(
+        org.silverpeas.core.admin.service.OrganizationController.class)) {
+      services.when(org.silverpeas.core.admin.service.OrganizationController::get)
+          .thenReturn(organization);
+      org.mockito.Mockito.when(organization.getAllGroupIdsOfUser("member"))
+          .thenReturn(new String[]{"34"});
+      org.mockito.Mockito.when(organization.getAllGroupIdsOfUser("other"))
+          .thenReturn(new String[]{"56"});
+      assertEquals(widgets, HomepageWidgets.visibleTo(widgets, "member"));
+      assertEquals(List.of(original), HomepageWidgets.visibleTo(widgets, "other"));
+    }
+
+    store.saveShortcutsWidget(page, "links", "fr", "Raccourcis", layout,
+        new HomepageContentStore.ShortcutsConfiguration(entries), restricted.content().revision());
+    assertTrue(store.readWidget(page, "links", "fr").visibilityGroups().isEmpty());
+  }
+
+  @Test
   void readsDefaultAndExplicitLayoutPerPage() throws Exception {
     var store = new HomepageContentStore(root);
     var space = new HomepagePage("spaces", "WA12");

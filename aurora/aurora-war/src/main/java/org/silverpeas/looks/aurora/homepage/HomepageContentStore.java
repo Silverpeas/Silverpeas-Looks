@@ -971,6 +971,11 @@ public class HomepageContentStore {
     public FaqConfiguration getFaqConfiguration() { return faqConfiguration; }
     public UsersConfiguration getUsersConfiguration() { return usersConfiguration; }
     public SubscriptionsConfiguration getSubscriptionsConfiguration() { return subscriptionsConfiguration; }
+    public java.util.List<String> visibilityGroups() {
+      return shortcutsConfiguration == null ? java.util.List.of()
+          : shortcutsConfiguration.visibilityGroups();
+    }
+
     public ShortcutsConfiguration getShortcutsConfiguration() { return shortcutsConfiguration; }
     public BookmarksConfiguration getBookmarksConfiguration() { return bookmarksConfiguration; }
     public SearchConfiguration getSearchConfiguration() { return searchConfiguration; }
@@ -1101,7 +1106,10 @@ public class HomepageContentStore {
           + properties.getProperty(prefix + ".showMore", "true");
     }
     if ("shortcuts".equals(properties.getProperty(prefix + ".type"))) {
-      configurationVersion = readShortcuts(properties, prefix).entries().stream()
+      var shortcuts = readShortcuts(properties, prefix);
+      configurationVersion = shortcuts.tiles() + "\u0000"
+          + String.join(",", shortcuts.visibilityGroups()) + "\u0000"
+          + shortcuts.entries().stream()
           .map(entry -> String.join("\u0000", entry.label(), entry.url(), entry.iconUrl(), entry.target()))
           .collect(Collectors.joining("\u0000"));
     }
@@ -1409,7 +1417,11 @@ public class HomepageContentStore {
         url.matches(image ? "(?i)https?://.+" : "(?i)(?:https?://.+|mailto:.+)");
   }
 
-  public record ShortcutsConfiguration(java.util.List<HomeShortcut> entries, boolean tiles) {
+  public record ShortcutsConfiguration(java.util.List<HomeShortcut> entries, boolean tiles,
+      java.util.List<String> visibilityGroups) {
+    public ShortcutsConfiguration(java.util.List<HomeShortcut> entries, boolean tiles) {
+      this(entries, tiles, java.util.List.of());
+    }
     public ShortcutsConfiguration(java.util.List<HomeShortcut> entries) {
       this(entries, false);
     }
@@ -1421,8 +1433,20 @@ public class HomepageContentStore {
         throw new IllegalArgumentException("Invalid home shortcuts configuration");
       }
       entries = java.util.List.copyOf(entries);
+      visibilityGroups.forEach(HomepagePage::validateGroupId);
+      visibilityGroups = visibilityGroups.stream().distinct().toList();
+      if (String.join(",", visibilityGroups).length() > 4096) {
+        throw new IllegalArgumentException("Invalid widget visibility groups");
+      }
     }
     public java.util.List<HomeShortcut> getEntries() { return entries; }
+  }
+
+  static java.util.List<String> parseVisibilityGroups(String value) {
+    if (value.length() > 4096) {
+      throw new IllegalArgumentException("Invalid widget visibility groups");
+    }
+    return value.isEmpty() ? java.util.List.of() : java.util.List.of(value.split(",", -1));
   }
 
   private ShortcutsConfiguration readShortcuts(Properties properties, String prefix) {
@@ -1435,7 +1459,8 @@ public class HomepageContentStore {
       return new HomeShortcut(properties.getProperty(key + ".label", ""),
           properties.getProperty(key + ".url", ""), properties.getProperty(key + ".iconUrl", ""),
           properties.getProperty(key + ".target", ""));
-    }).toList(), Boolean.parseBoolean(properties.getProperty(prefix + ".tiles")));
+    }).toList(), Boolean.parseBoolean(properties.getProperty(prefix + ".tiles")),
+        parseVisibilityGroups(properties.getProperty(prefix + ".visibilityGroups", "")));
   }
 
   public synchronized void saveShortcutsWidget(HomepagePage page, String widget, String language,
@@ -1457,6 +1482,12 @@ public class HomepageContentStore {
     configureLayout(properties, prefix, title, layout);
     properties.setProperty(prefix + ".type", "shortcuts");
     properties.setProperty(prefix + ".tiles", String.valueOf(configuration.tiles()));
+    if (configuration.visibilityGroups().isEmpty()) {
+      properties.remove(prefix + ".visibilityGroups");
+    } else {
+      properties.setProperty(prefix + ".visibilityGroups",
+          String.join(",", configuration.visibilityGroups()));
+    }
     properties.keySet().removeIf(key -> key.toString().startsWith(prefix + ".entry."));
     properties.setProperty(prefix + ".count", String.valueOf(configuration.entries().size()));
     for (int index = 0; index < configuration.entries().size(); index++) {

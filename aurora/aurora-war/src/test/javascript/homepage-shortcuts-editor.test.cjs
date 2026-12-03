@@ -45,9 +45,15 @@ function editor() {
   const document = {createElementNS: (ns, tag) => new Element(tag), createElement: tag => new Element(tag), getElementById: id => elements[id]};
   const container = document.createElement('tbody'); container.id = 'shortcut-entries';
   const add = document.createElement('button'); add.id = 'shortcut-add';
-  const window = {};
+  let picker;
+  const window = {auroraHomepageMessage: key => key, UserGroupSelect: function(options) {
+    picker = {options, ids: options.initialGroupIds};
+    this.getSelectedGroupIds = () => picker.ids;
+  }};
   vm.runInNewContext(source, {window, document});
-  return {api: window.AuroraHomeShortcuts, elements, container, add};
+  const api = window.AuroraHomeShortcuts;
+  api.initializeVisibility('');
+  return {api, elements, container, add, getPicker: () => picker};
 }
 const link = label => ({label, url: '/docs/' + label, iconUrl: '', target: 'bottomFrame'});
 
@@ -92,7 +98,7 @@ test('home editor handles empty lists and enforces the maximum of one hundred li
   assert.equal(add.disabled, true);
 });
 
- test('uploaded shortcut image is previewed and serialized, errors preserve the previous image', async () => {
+test('uploaded shortcut image is previewed and serialized, errors preserve the previous image', async () => {
   const {api, elements} = editor();
   let reject = false;
   api.load([link('Image')], async file => {
@@ -143,4 +149,20 @@ test('drag handle reorders rows and preserves unsaved values and icon URLs', () 
   assert.equal(body.get('entry.2.label'), 'Edited A');
   assert.equal(body.get('entry.2.iconUrl'), '/a.png');
   assert.equal(container.children[2].children[0].children[0].focused, true);
+});
+
+test('uses the standard group picker and submits the current visibility groups', () => {
+  const {api, getPicker} = editor();
+  api.initializeVisibility('12,34');
+  const picker = getPicker();
+  assert.equal(picker.options.selectionType, 'GROUP');
+  assert.equal(picker.options.multiple, true);
+  assert.equal(picker.ids.join(','), '12,34');
+  const body = new URLSearchParams();
+  picker.ids = ['56'];
+  api.serialize(body);
+  assert.equal(body.get('visibilityGroups'), '56');
+  picker.ids = [];
+  api.serialize(body);
+  assert.equal(body.get('visibilityGroups'), '');
 });

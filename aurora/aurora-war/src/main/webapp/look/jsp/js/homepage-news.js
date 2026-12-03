@@ -95,15 +95,18 @@ window.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('news-context').textContent = window.auroraHomepageMessage("news.choisissez-le-contenu-et-lemplacement-de-ce");
   try {
     const data = await request(community ? configurationAction('load') : feed ? (widgetType === 'events' ? 'loadEvents' : 'loadRss') : ephemeris ? 'loadEphemeris' : publications ? 'loadPublications' : 'loadNews');
-    if (widgetType === 'shortcuts') { window.AuroraHomeShortcuts.load(data.entries, async file => {
-      if (file.size > 5242880) { throw new Error(window.auroraHomepageMessage("news.uploadTooLarge")); }
-      save.disabled = true;
-      try {
-        const body = new FormData();
-        body.append('image', file);
-        return (await request('upload', body, data.csrf)).url;
-      } finally { save.disabled = false; }
-    }); }
+    if (widgetType === 'shortcuts') {
+      window.AuroraHomeShortcuts.initializeVisibility(data.visibilityGroups);
+      window.AuroraHomeShortcuts.load(data.entries, async file => {
+        if (file.size > 5242880) { throw new Error(window.auroraHomepageMessage("news.uploadTooLarge")); }
+        save.disabled = true;
+        try {
+          const body = new FormData();
+          body.append('image', file);
+          return (await request('upload', body, data.csrf)).url;
+        } finally { save.disabled = false; }
+      });
+    }
     revision = data.revision;
     csrf = data.csrf;
     Object.keys(fields).forEach(key => {

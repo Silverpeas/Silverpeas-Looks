@@ -79,8 +79,10 @@
   request.setAttribute("homepageBaseOwner", homepagePage.owner());
   request.setAttribute("homepageOwner", homepagePage.reference());
   LookAuroraHelper homepageHelper = (LookAuroraHelper) session.getAttribute("Silverpeas_LookHelper");
-  java.util.List<HomepageContentStore.Widget> homepageWidgets = HomepageWidgets.all(
-      homepageStore, homepagePage, homepageLanguage, homepageHelper);
+  java.util.List<HomepageContentStore.Widget> homepageWidgets = HomepageWidgets.visibleTo(
+      HomepageWidgets.all(
+      homepageStore, homepagePage, homepageLanguage, homepageHelper),
+      homepageController.getCurrentUserDetail().isAnonymous() ? null : homepageController.getUserId());
   java.util.Map<String, NewsList> homepageNews = HomepageWidgets.news(
       homepageStore, homepagePage, homepageWidgets, homepageHelper);
   request.setAttribute("homepageContentWidth", homepageStore.readContentWidth(homepagePage));
