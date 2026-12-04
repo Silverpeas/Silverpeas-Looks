@@ -152,12 +152,11 @@
     <script type="text/javascript" src="js/responsiveslides.min.js"></script>
     <view:script src="/look/jsp/js/homepage-feeds.js?version=15592-weather-v2"/>
     <script type="text/javascript" src="js/jquery.cookie.js"></script>
-    <script type="text/javascript" src="js/ephemeris.min.js"></script>
     <c:if test="${not empty extraJavascript}">
       <script type="text/javascript" src="${extraJavascript}"></script>
     </c:if>
     <view:script src="/look/jsp/js/homepage-search.js?version=15592-weather-v2"/>
-    <view:script src="/look/jsp/js/homepage-main.js?version=15592-weather-v2"/>
+    <view:script src="/look/jsp/js/homepage-main.js?version=15592-ephemeris-v1"/>
     <c:if test="${not empty auroraWidgetPreview}">
       <view:link href="/look/jsp/css/homepage-widget-preview.css?v=15592-v2"/>
     </c:if>

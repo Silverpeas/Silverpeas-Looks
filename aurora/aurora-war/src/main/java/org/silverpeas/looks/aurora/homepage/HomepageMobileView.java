@@ -30,6 +30,8 @@ import org.owasp.html.Sanitizers;
 import org.silverpeas.components.gallery.constant.MediaResolution;
 import org.silverpeas.core.admin.service.OrganizationController;
 import org.silverpeas.core.admin.user.model.User;
+import org.silverpeas.core.admin.user.model.UserDetailsSearchCriteria;
+import org.silverpeas.looks.aurora.NewsList;
 import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.contribution.publication.dao.PublicationCriteria;
 import org.silverpeas.core.contribution.publication.model.PublicationDetail;
@@ -39,7 +41,10 @@ import org.silverpeas.looks.aurora.LookAuroraHelper;
 
 import java.io.IOException;
 import java.text.DateFormat;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -91,15 +96,17 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
       if ("medias".equals(widget.type())) {
         return medias(widget, user);
       }
-      if (!"spaces".equals(page.kind())) {
-        return staticFragment(widget);
-      }
+      boolean space = "spaces".equals(page.kind());
+      String spaceId = space ? page.owner() : "";
       return switch (widget.type()) {
-        case "news" -> news(widget, page.owner(), user.getId());
-        case "events" -> events(widget, page.owner(), user.getId(), language);
-        case "publications" -> publications(widget, page.owner(), user.getId());
-        case "users" -> users(widget, page.owner(), user, language);
-        case "navigation" -> navigation(widget, page.owner(), user.getId(), language);
+        case "news" -> news(widget, spaceId, user.getId());
+        case "events" -> space ? events(widget, spaceId, user.getId(), language) : "";
+        case "publications" -> publications(widget, spaceId, user.getId());
+        case "users" -> users(widget, spaceId, user, language);
+        case "navigation" -> space ? navigation(widget, spaceId, user.getId(), language) : "";
+        case "faq" -> faq(widget, user.getId());
+        case "rss" -> rss(widget, user.getId());
+        case "ephemeris" -> ephemeris(language);
         default -> staticFragment(widget);
       };
     }, widget -> fragmentPolicy((element, attribute, url) -> localImage(store, page, widget, url)));
@@ -158,8 +165,9 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
 
   private static String news(HomepageContentStore.Widget widget, String spaceId, String userId) {
     var config = widget.newsConfiguration();
-    var news = LookAuroraHelper.getNewsOfSpace(spaceId, userId, false, config.importantOnly(),
-        config.size());
+    NewsList news = spaceId.isEmpty() ? LookAuroraHelper.readNewsFromSources(config, userId)
+        : LookAuroraHelper.getNewsOfSpace(spaceId, userId, false, config.importantOnly(),
+            config.size());
     if (news.isEmpty()) {
       return "";
     }
@@ -186,9 +194,14 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
   private static String publications(HomepageContentStore.Widget widget, String spaceId,
       String userId) {
     var organization = OrganizationController.get();
-    var components = Arrays.stream(organization.getAvailCompoIds(spaceId, userId))
-        .filter(id -> id.startsWith("kmelia") || id.startsWith("toolbox") || id.startsWith("kmax"))
-        .toList();
+    String scope = spaceId.isEmpty() ? widget.publicationsConfiguration().spaceId() : spaceId;
+    var components = scope.isBlank() || "-1".equals(scope)
+        ? Stream.of("kmelia", "toolbox", "kmax")
+            .flatMap(type -> Arrays.stream(organization.getComponentIdsForUser(userId, type)))
+            .distinct().toList()
+        : Arrays.stream(organization.getAvailCompoIds(scope, userId))
+            .filter(id -> id.startsWith("kmelia") || id.startsWith("toolbox") || id.startsWith("kmax"))
+            .toList();
     int size = widget.publicationsConfiguration().size();
     if (components.isEmpty() || size <= 0) {
       return "";
@@ -209,9 +222,16 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
     var fields = configuration.fields().isBlank() ? List.<String>of() :
         List.of(configuration.fields().trim().split("\\s+"));
     var organization = OrganizationController.get();
-    return list(Arrays.stream(organization.getAvailCompoIds(spaceId, viewer.getId()))
-        .flatMap(id -> Arrays.stream(organization.getAllUsers(id)))
-        .map(User.class::cast)
+    var criteria = new UserDetailsSearchCriteria().onUserStatesToExclude(BLOCKED, DEACTIVATED, REMOVED);
+    if (!configuration.group().isBlank() && !"-1".equals(configuration.group())) {
+      criteria.onGroupIds(configuration.group());
+    }
+    Stream<User> members = spaceId.isEmpty() ? organization.searchUsers(criteria).stream()
+        : Arrays.stream(organization.getAvailCompoIds(spaceId, viewer.getId()))
+            .flatMap(id -> Arrays.stream(organization.getAllUsers(id))).map(User.class::cast);
+    return list(members
+        .filter(member -> !spaceId.isEmpty() || !viewer.isDomainRestricted()
+            || member.isAccessAdmin() || viewer.getDomainId().equals(member.getDomainId()))
         .filter(member -> !List.of(BLOCKED, DEACTIVATED, REMOVED).contains(member.getState()))
         .distinct().sorted(new UserDetail.OnCreationDate().reversed()).limit(configuration.size())
         .map(member -> {
@@ -253,6 +273,27 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
             + escape(media.getTitle()) + "</a></li>"));
   }
 
+  private static String faq(HomepageContentStore.Widget widget, String userId) {
+    var questions = LookAuroraHelper.readConfiguredQuestions(widget.faqConfiguration(), userId);
+    return questions == null ? "" : list(questions.getList().stream()
+        .map(question -> listItem(URLUtil.getApplicationURL() + question.getPermalink(),
+            question.getTitle())));
+  }
+
+  private static String rss(HomepageContentStore.Widget widget, String userId) {
+    var feeds = LookAuroraHelper.readConfiguredRSSFeeds(widget.rssConfiguration(), userId);
+    return feeds == null ? "" : list(feeds.getAggregatedItems().stream()
+        .map(item -> listItem(item.getItemLink(), item.getItemTitle())));
+  }
+
+  private static String ephemeris(String language) {
+    var date = LocalDate.now();
+    var format = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
+        .withLocale(Locale.forLanguageTag(language));
+    return "<p>" + escape(date.format(format)) + "</p><p>Nous fêtons les "
+        + escape(HomepageEphemeris.nameOn(date)) + "</p>";
+  }
+
   private static String navigation(HomepageContentStore.Widget widget, String spaceId,
       String userId, String language) {
     var items = HomepageWidgets.navigationItems(spaceId, widget.navigationConfiguration(), userId,
@@ -275,7 +316,7 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
   }
 
   private static String escape(String text) {
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return text == null ? "" : text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         .replace("\"", "&quot;");
   }
 

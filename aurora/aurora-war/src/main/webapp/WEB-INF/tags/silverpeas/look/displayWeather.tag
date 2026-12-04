@@ -21,6 +21,7 @@
   ~ You should have received a copy of the GNU Affero General Public License
   ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
   --%>
+<%@ tag import="java.time.LocalDate,org.silverpeas.looks.aurora.homepage.HomepageEphemeris" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <%@ taglib uri="silverpeas.tags.silverFunctions" prefix="silfn" %>
@@ -54,7 +55,7 @@
 <c:if test="${showEphemeris or (weatherOnly and showWeather)}">
   <div class="secteur-container weather" id="weather-home">
     <h4><span class="title">${labelWeather}</span><span class="date-today"> <fmt:formatDate value="${now}" pattern="${settings.dateFormat}"/></span></h4>
-    <c:if test="${showEphemeris}"><div id="ephemeride"></div></c:if>
+    <c:if test="${showEphemeris}"><div id="ephemeride"><c:out value="<%=HomepageEphemeris.nameOn(LocalDate.now())%>"/></div></c:if>
     <c:if test="${showWeather}">
       <div id="localisation-weather">
         <c:set var="firstCity" value="true"/>
@@ -75,7 +76,6 @@
     </c:if>
   </div>
 
-  <script type="text/javascript" src="js/ephemeris.min.js"></script>
   <script type="text/javascript" src="js/silverpeas-weather.js"></script>
   <script type="text/javascript" src="js/silverpeas-weather-yahoo.js"></script>
   <script type="text/javascript" src="js/silverpeas-weather-openweathermap.js"></script>
@@ -123,10 +123,6 @@
     }
 
     whenSilverpeasReady(function() {
-      <c:if test="${showEphemeris}">
-      $("#ephemeride").html(ephemeris.getTodayEphemerisName());
-      </c:if>
-
       <c:if test="${showWeather}">
       // init weather
        var cities = [];
