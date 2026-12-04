@@ -23,29 +23,109 @@
  */
 package org.silverpeas.looks.aurora.homepage;
 
+import org.owasp.html.AttributePolicy;
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
 import org.owasp.html.Sanitizers;
+import org.silverpeas.components.gallery.constant.MediaResolution;
+import org.silverpeas.core.admin.service.OrganizationController;
+import org.silverpeas.core.admin.user.model.User;
+import org.silverpeas.core.admin.user.model.UserDetail;
+import org.silverpeas.core.contribution.publication.dao.PublicationCriteria;
+import org.silverpeas.core.contribution.publication.model.PublicationDetail;
+import org.silverpeas.core.contribution.publication.service.PublicationService;
+import org.silverpeas.core.util.URLUtil;
+import org.silverpeas.looks.aurora.LookAuroraHelper;
 
+import java.io.IOException;
+import java.text.DateFormat;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static org.silverpeas.core.admin.user.constant.UserState.BLOCKED;
+import static org.silverpeas.core.admin.user.constant.UserState.DEACTIVATED;
+import static org.silverpeas.core.admin.user.constant.UserState.REMOVED;
 
 /** Read-only HTML fragments that can be displayed independently of Aurora's desktop scripts. */
 public record HomepageMobileView(String kind, String owner, List<Row> rows) {
 
-  private static final PolicyFactory FRAGMENT_POLICY = Sanitizers.FORMATTING
-      .and(Sanitizers.BLOCKS)
-      .and(new HtmlPolicyBuilder()
-          .allowUrlProtocols("http", "https", "mailto")
-          .allowElements("a", "img", "table", "thead", "tbody", "tfoot", "tr", "th", "td")
-          .allowAttributes("href").onElements("a")
-          .allowAttributes("src", "alt").onElements("img")
-          .toFactory());
+  private static final String INLINE_IMAGE = "data:image/png;base64,";
+  private static final PolicyFactory FRAGMENT_POLICY = fragmentPolicy(
+      (element, attribute, url) -> imageSource(url));
+
+  private static PolicyFactory fragmentPolicy(AttributePolicy imageSource) {
+    return Sanitizers.FORMATTING.and(Sanitizers.BLOCKS)
+        .and(new HtmlPolicyBuilder()
+            .allowUrlProtocols("http", "https", "mailto", "data")
+            .allowElements("a", "img", "table", "thead", "tbody", "tfoot", "tr", "th", "td")
+            .allowAttributes("href").matching((element, attribute, url) -> imageSource(url))
+            .onElements("a")
+            .allowAttributes("src").matching(imageSource).onElements("img")
+            .allowAttributes("alt").onElements("img")
+            .toFactory());
+  }
+
+  private static String imageSource(String url) {
+    return url.regionMatches(true, 0, "data:", 0, 5) ? null : url;
+  }
 
   static HomepageMobileView render(HomepagePage page, HomepageLayout layout,
       List<HomepageContentStore.Widget> widgets) {
+    return render(layout, page, widgets, HomepageMobileView::staticFragment,
+        widget -> FRAGMENT_POLICY);
+  }
+
+  static HomepageMobileView render(HomepagePage page, HomepageLayout layout,
+      List<HomepageContentStore.Widget> widgets, User user, String language,
+      HomepageContentStore store) {
+    return render(layout, page, widgets, widget -> {
+      if ("medias".equals(widget.type())) {
+        return medias(widget, user);
+      }
+      if (!"spaces".equals(page.kind())) {
+        return staticFragment(widget);
+      }
+      return switch (widget.type()) {
+        case "news" -> news(widget, page.owner(), user.getId());
+        case "events" -> events(widget, page.owner(), user.getId(), language);
+        case "publications" -> publications(widget, page.owner(), user.getId());
+        case "users" -> users(widget, page.owner(), user, language);
+        case "navigation" -> navigation(widget, page.owner(), user.getId(), language);
+        default -> staticFragment(widget);
+      };
+    }, widget -> fragmentPolicy((element, attribute, url) -> localImage(store, page, widget, url)));
+  }
+
+  private static String localImage(HomepageContentStore store, HomepagePage page,
+      HomepageContentStore.Widget widget, String url) {
+    String query = "?kind=" + page.kind() + "&owner=" + page.reference() + "&widget="
+        + widget.id() + "&action=asset&name=";
+    var asset = Pattern.compile("(?:/[^/?#]+)*/AuroraHomepageContent" + Pattern.quote(query)
+        + "([a-f0-9-]{36}\\.png)").matcher(url);
+    if (!asset.matches() || url.startsWith("//")) {
+      return imageSource(url);
+    }
+    try {
+      return INLINE_IMAGE + Base64.getEncoder().encodeToString(
+          store.readAsset(page, widget.id(), asset.group(1)));
+    } catch (IOException e) {
+      return imageSource(url);
+    }
+  }
+
+  private static HomepageMobileView render(HomepageLayout layout, HomepagePage page,
+      List<HomepageContentStore.Widget> widgets,
+      Function<HomepageContentStore.Widget, String> fragments,
+      Function<HomepageContentStore.Widget, PolicyFactory> policies) {
     var byZone = new LinkedHashMap<String, List<Widget>>();
     layout.getOrderedZoneIds().forEach(zone -> byZone.put(zone, new ArrayList<>()));
     var firstZone = byZone.firstEntry().getValue();
@@ -53,7 +133,7 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
       if (!widget.isEnabled()) {
         continue;
       }
-      String html = renderFragment(widget);
+      String html = policies.apply(widget).sanitize(fragments.apply(widget));
       if (!html.isBlank()) {
         byZone.getOrDefault(widget.getZone(), firstZone)
             .add(new Widget(widget.id(), widget.type(), widget.getTitle(), html));
@@ -65,16 +145,133 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
     return new HomepageMobileView(page.kind(), page.owner(), rows);
   }
 
-  private static String renderFragment(HomepageContentStore.Widget widget) {
-    String html = switch (widget.type()) {
+  private static String staticFragment(HomepageContentStore.Widget widget) {
+    return switch (widget.type()) {
       case "html" -> widget.getHtml();
       case "shortcuts" -> widget.shortcutsConfiguration().entries().stream()
           .map(link -> "<li><a href=\"" + escape(link.url()) + "\">"
-              + escape(link.label()) + "</a></li>")
+              + illustration(link.iconUrl()) + escape(link.label()) + "</a></li>")
           .collect(Collectors.joining("", "<ul>", "</ul>"));
       default -> "";
     };
-    return FRAGMENT_POLICY.sanitize(html);
+  }
+
+  private static String news(HomepageContentStore.Widget widget, String spaceId, String userId) {
+    var config = widget.newsConfiguration();
+    var news = LookAuroraHelper.getNewsOfSpace(spaceId, userId, false, config.importantOnly(),
+        config.size());
+    if (news.isEmpty()) {
+      return "";
+    }
+    return news.getNews().stream().map(item -> {
+      return "<li><a href=\"" + escape(item.getPermalink()) + "\">"
+          + illustration(item.getThumbnailURL()) + escape(item.getTitle()) + "</a></li>";
+    }).collect(Collectors.joining("", "<ul>", "</ul>"));
+  }
+
+  private static String events(HomepageContentStore.Widget widget, String spaceId, String userId,
+      String language) {
+    var config = widget.eventsConfiguration();
+    var events = LookAuroraHelper.readNextEvents(HomepageWidgets.spaceCalendars(spaceId, userId),
+        config.includeToday(), config.maxDays(), config.importantOnly());
+    var format = DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.forLanguageTag(language));
+    return events.getNextEventsDates().stream().map(day -> day.getEvents().stream()
+        .map(event -> listItem(event.getDetail().getOccurrencePermalinkUrl().toString(),
+            event.getDetail().getTitle()))
+        .collect(Collectors.joining("", "<p>" + escape(format.format(day.getDate())) + "</p><ul>",
+            "</ul>")))
+        .collect(Collectors.joining());
+  }
+
+  private static String publications(HomepageContentStore.Widget widget, String spaceId,
+      String userId) {
+    var organization = OrganizationController.get();
+    var components = Arrays.stream(organization.getAvailCompoIds(spaceId, userId))
+        .filter(id -> id.startsWith("kmelia") || id.startsWith("toolbox") || id.startsWith("kmax"))
+        .toList();
+    int size = widget.publicationsConfiguration().size();
+    if (components.isEmpty() || size <= 0) {
+      return "";
+    }
+    var criteria = PublicationCriteria.excludingTrashNodeOnComponentInstanceIds(components)
+        .ofStatus(PublicationDetail.VALID_STATUS)
+        .visibleAt(OffsetDateTime.now())
+        .takingAliasesIntoAccount()
+        .orderByDescendingBeginDate()
+        .limitTo(size);
+    return list(PublicationService.get().getAuthorizedPublicationsForUserByCriteria(userId, criteria)
+        .stream().map(publication -> listItem(publication.getPermalink(), publication.getName())));
+  }
+
+  private static String users(HomepageContentStore.Widget widget, String spaceId, User viewer,
+      String language) {
+    var configuration = widget.usersConfiguration();
+    var fields = configuration.fields().isBlank() ? List.<String>of() :
+        List.of(configuration.fields().trim().split("\\s+"));
+    var organization = OrganizationController.get();
+    return list(Arrays.stream(organization.getAvailCompoIds(spaceId, viewer.getId()))
+        .flatMap(id -> Arrays.stream(organization.getAllUsers(id)))
+        .map(User.class::cast)
+        .filter(member -> !List.of(BLOCKED, DEACTIVATED, REMOVED).contains(member.getState()))
+        .distinct().sorted(new UserDetail.OnCreationDate().reversed()).limit(configuration.size())
+        .map(member -> {
+          String avatar = configuration.avatar() ? member.getSmallAvatar() : "";
+          String image = avatar == null || avatar.isBlank() ? "" :
+              illustration(URLUtil.getApplicationURL() + avatar);
+          String details = userDetails(organization, viewer, member, fields, language);
+          return "<li>" + image + escape(member.getDisplayedName()) + details + "</li>";
+        }));
+  }
+
+  private static String userDetails(OrganizationController organization, User viewer, User member,
+      List<String> fields, String language) {
+    if (fields.isEmpty() || viewer.isAccessGuest() ||
+        (viewer.isDomainRestricted() && !member.isAccessAdmin() &&
+            !viewer.getDomainId().equals(member.getDomainId()))) {
+      return "";
+    }
+    var profile = organization.getUserFull(member.getId());
+    if (profile == null) {
+      return "";
+    }
+    var values = new LinkedHashMap<String, String>();
+    values.put("emailAddress", profile.getEmailAddress());
+    Arrays.stream(profile.getPropertiesNames())
+        .forEach(field -> values.put(field, profile.getValue(field)));
+    values.putAll(profile.getDefinedExtraFormValues(language));
+    return fields.stream()
+        .map(values::get)
+        .filter(value -> value != null && !value.isBlank())
+        .map(value -> "<br>" + escape(value))
+        .collect(Collectors.joining());
+  }
+
+  private static String medias(HomepageContentStore.Widget widget, User user) {
+    return list(LookAuroraHelper.readConfiguredMedias(widget.mediaConfiguration(), user).stream()
+        .map(media -> "<li><a href=\"" + escape(media.getPermalink()) + "\">"
+            + illustration(media.getApplicationThumbnailUrl(MediaResolution.PREVIEW))
+            + escape(media.getTitle()) + "</a></li>"));
+  }
+
+  private static String navigation(HomepageContentStore.Widget widget, String spaceId,
+      String userId, String language) {
+    var items = HomepageWidgets.navigationItems(spaceId, widget.navigationConfiguration(), userId,
+        language);
+    return list(items.stream().map(item -> listItem(URLUtil.getApplicationURL()
+        + (item.space() ? "/Space/" : "/Component/") + item.id(), item.label())));
+  }
+
+  private static String list(Stream<String> items) {
+    String content = items.collect(Collectors.joining());
+    return content.isEmpty() ? "" : "<ul>" + content + "</ul>";
+  }
+
+  private static String illustration(String url) {
+    return url == null || url.isBlank() ? "" : "<img src=\"" + escape(url) + "\" alt=\"\"><br>";
+  }
+
+  private static String listItem(String url, String title) {
+    return "<li><a href=\"" + escape(url) + "\">" + escape(title) + "</a></li>";
   }
 
   private static String escape(String text) {

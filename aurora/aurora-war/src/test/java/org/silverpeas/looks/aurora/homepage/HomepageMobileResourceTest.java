@@ -26,16 +26,23 @@ package org.silverpeas.looks.aurora.homepage;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.silverpeas.core.admin.service.OrganizationController;
 import org.silverpeas.core.admin.user.model.User;
+import org.silverpeas.core.admin.user.model.UserFull;
+import org.silverpeas.core.util.URLUtil;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -104,6 +111,115 @@ class HomepageMobileResourceTest {
     assertTrue(links.contains("RH &lt;équipe&gt;"));
     assertTrue(links.contains("/silverpeas/Publication/12"));
     assertFalse(links.contains("target="));
+  }
+
+  @Test
+  void embedsOnlyUploadedImagesBelongingToTheRenderedWidget(@TempDir Path directory)
+      throws IOException {
+    var page = new HomepagePage("spaces", "WA6");
+    var store = new HomepageContentStore(directory);
+    String filename = "f6f282f6-03ad-442d-8042-d27cbb6abdcc.png";
+    var asset = "/silverpeas/AuroraHomepageContent?kind=spaces&owner=WA6&widget=";
+    var suffix = "&action=asset&name=" + filename;
+    byte[] image = {1, 2, 3};
+    store.saveAsset(page, "html-1", filename, image);
+    store.saveAsset(page, "shortcuts-1", filename, image);
+    var html = new HomepageContentStore.Widget("html-1", content("Texte",
+        "<img src='" + asset + "html-1" + suffix + "' alt='Logo'>"
+            + "<img src='" + asset + "shortcuts-1" + suffix + "'>"
+            + "<img src='data:image/png;base64,AAAA'>", "main", true));
+    var shortcut = new HomepageContentStore.HomeShortcut("Lien", "/silverpeas/Publication/12",
+        asset + "shortcuts-1" + suffix, "");
+    var shortcuts = new HomepageContentStore.Widget("shortcuts-1",
+        content("Raccourcis", "", "main", true), "shortcuts", null, 0, null, null, null, null,
+        null, null, new HomepageContentStore.ShortcutsConfiguration(List.of(shortcut)));
+
+    var view = HomepageMobileView.render(page, HomepageLayout.Preset.BANNER_TWO.getLayout(),
+        List.of(html, shortcuts), mock(User.class), "fr", store);
+
+    var rendered = view.rows().get(1).zones().getFirst().widgets();
+    String freeZone = rendered.getFirst().html();
+    assertEquals(1, freeZone.split("data:image/png;base64,", -1).length - 1);
+    assertTrue(freeZone.contains("data:image/png;base64,AQID"));
+    assertTrue(rendered.get(1).html().contains("data:image/png;base64,AQID"));
+  }
+
+  @Test
+  void rendersOnlyAvailableNavigationEntries(@TempDir Path directory) {
+    var organization = mock(OrganizationController.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+    var user = mock(User.class);
+    when(user.getId()).thenReturn("4");
+    when(organization.getAllowedSubSpaceIds("4", "WA1")).thenReturn(new String[]{"WA2"});
+    when(organization.getSpaceInstLightById("WA2").getId()).thenReturn("WA2");
+    when(organization.getSpaceInstLightById("WA2").getName("fr")).thenReturn("Ressources");
+    when(organization.getAvailCompoIdsAtRoot("WA1", "4"))
+        .thenReturn(new String[]{"kmelia1", "kmelia2"});
+    when(organization.getComponentInstLight("kmelia1").getId()).thenReturn("kmelia1");
+    when(organization.getComponentInstLight("kmelia1").getLabel("fr")).thenReturn("Documents");
+    when(organization.getComponentInstLight("kmelia2").isHidden()).thenReturn(true);
+    var widget = mock(HomepageContentStore.Widget.class);
+    when(widget.id()).thenReturn("navigation-1");
+    when(widget.type()).thenReturn("navigation");
+    when(widget.getTitle()).thenReturn("Navigation");
+    when(widget.getZone()).thenReturn("main");
+    when(widget.isEnabled()).thenReturn(true);
+    when(widget.navigationConfiguration())
+        .thenReturn(new HomepageContentStore.NavigationConfiguration(true, true, false, false));
+
+    try (var organizationLookup = mockStatic(OrganizationController.class);
+         var urls = mockStatic(URLUtil.class)) {
+      organizationLookup.when(OrganizationController::get).thenReturn(organization);
+      urls.when(URLUtil::getApplicationURL).thenReturn("/silverpeas");
+      var view = HomepageMobileView.render(new HomepagePage("spaces", "WA1"),
+          HomepageLayout.Preset.BANNER_TWO.getLayout(), List.of(widget), user, "fr",
+          new HomepageContentStore(directory));
+      var html = view.rows().get(1).zones().getFirst().widgets().getFirst().html();
+      assertTrue(html.contains("/silverpeas/Space/WA2"));
+      assertTrue(html.contains("/silverpeas/Component/kmelia1"));
+      assertFalse(html.contains("kmelia2"));
+    }
+  }
+
+  @Test
+  void rendersAvatarAndOnlyConfiguredProfileFields(@TempDir Path directory) {
+    var organization = mock(OrganizationController.class);
+    var viewer = mock(User.class);
+    var member = mock(User.class);
+    var profile = mock(UserFull.class);
+    when(viewer.getId()).thenReturn("4");
+    when(member.getId()).thenReturn("7");
+    when(member.getState()).thenReturn(org.silverpeas.core.admin.user.constant.UserState.VALID);
+    when(member.getDisplayedName()).thenReturn("Camille Martin");
+    when(member.getSmallAvatar()).thenReturn("/display/avatar/camille.jpg");
+    when(organization.getAvailCompoIds("WA1", "4")).thenReturn(new String[]{"kmelia1"});
+    when(organization.getAllUsers("kmelia1")).thenReturn(new User[]{member});
+    when(organization.getUserFull("7")).thenReturn(profile);
+    when(profile.getPropertiesNames()).thenReturn(new String[]{"phone", "mobile"});
+    when(profile.getValue("phone")).thenReturn("01 23 45 67 89");
+    when(profile.getValue("mobile")).thenReturn("unselected");
+    when(profile.getDefinedExtraFormValues("fr")).thenReturn(Map.of("fonction", "R&D"));
+
+    var widget = mock(HomepageContentStore.Widget.class);
+    when(widget.id()).thenReturn("users-1");
+    when(widget.type()).thenReturn("users");
+    when(widget.getTitle()).thenReturn("Nouveaux utilisateurs");
+    when(widget.getZone()).thenReturn("main");
+    when(widget.isEnabled()).thenReturn(true);
+    when(widget.usersConfiguration())
+        .thenReturn(new HomepageContentStore.UsersConfiguration("", 5, true, "fonction phone"));
+
+    try (var organizationLookup = mockStatic(OrganizationController.class);
+         var urls = mockStatic(URLUtil.class)) {
+      organizationLookup.when(OrganizationController::get).thenReturn(organization);
+      urls.when(URLUtil::getApplicationURL).thenReturn("/silverpeas");
+      var view = HomepageMobileView.render(new HomepagePage("spaces", "WA1"),
+          HomepageLayout.Preset.BANNER_TWO.getLayout(), List.of(widget), viewer, "fr",
+          new HomepageContentStore(directory));
+      var html = view.rows().get(1).zones().getFirst().widgets().getFirst().html();
+      assertTrue(html.contains("/silverpeas/display/avatar/camille.jpg"));
+      assertTrue(html.contains("Camille Martin<br />R&amp;D<br />01 23 45 67 89"));
+      assertFalse(html.contains("unselected"));
+    }
   }
 
   private static HomepageContentStore.Content content(String title, String html, String zone,
