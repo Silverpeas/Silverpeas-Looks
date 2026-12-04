@@ -26,6 +26,7 @@ package org.silverpeas.looks.aurora.matomo;
 import org.silverpeas.core.web.look.LookHelper;
 import org.silverpeas.kernel.bundle.ResourceLocator;
 import org.silverpeas.kernel.bundle.SettingBundle;
+import org.silverpeas.kernel.logging.SilverLogger;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.*;
@@ -33,6 +34,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 /**
  * Servlet {@link Filter} responsible for injecting the Matomo tracking script into generated JSP
@@ -52,12 +55,19 @@ public class MatomoInjectionFilter implements Filter {
 
   // Configuration settings related to Matomo integration.
   private SettingBundle settings;
+  private String matomoUrl;
 
   @Override
   public void init(FilterConfig filterConfig) throws ServletException {
     Filter.super.init(filterConfig);
     this.settings =
         ResourceLocator.getSettingBundle("org.silverpeas.statistics.settings.matomo");
+    if (settings.getBoolean("matomo.enable")) {
+      matomoUrl = normalizeMatomoUrl(settings.getString("matomo.url", ""));
+      if (matomoUrl == null) {
+        SilverLogger.getLogger(this).warn("Invalid matomo.url configuration; Matomo tracking disabled");
+      }
+    }
   }
 
   @Override
@@ -65,7 +75,7 @@ public class MatomoInjectionFilter implements Filter {
       throws IOException, ServletException {
 
     // If Matomo tracking is disabled, continue without wrapping the response.
-    if (!settings.getBoolean("matomo.enable")) {
+    if (matomoUrl == null) {
       chain.doFilter(request, response);
       return;
     }
@@ -93,7 +103,7 @@ public class MatomoInjectionFilter implements Filter {
     String originalContent = responseWrapper.toString();
     if (originalContent.contains(MatomoInjectionPoints.END_TAG_SCRIPT)) {
       String matomoScript = MatomoScriptBuilder.build((HttpServletRequest) request, content,
-          getCurrentUserId((HttpServletRequest) request), settings.getString("matomo.url"),
+          getCurrentUserId((HttpServletRequest) request), matomoUrl,
           settings.getString("matomo.siteId"));
       originalContent = originalContent.replace(MatomoInjectionPoints.END_TAG_SCRIPT,
           MatomoInjectionPoints.END_TAG_SCRIPT + matomoScript);
@@ -103,6 +113,26 @@ public class MatomoInjectionFilter implements Filter {
     byte[] bytes = originalContent.getBytes(response.getCharacterEncoding());
     response.setContentLength(bytes.length);
     response.getOutputStream().write(bytes);
+  }
+
+  static String normalizeMatomoUrl(String url) {
+    if (url == null || url.isBlank()) {
+      return null;
+    }
+    String normalized = url.trim();
+    try {
+      URI uri = new URI(normalized);
+      String scheme = uri.getScheme();
+      if (uri.getHost() == null || uri.getRawUserInfo() != null ||
+          uri.getRawQuery() != null || uri.getRawFragment() != null ||
+          (scheme == null ? !normalized.startsWith("//") :
+              !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)))) {
+        return null;
+      }
+      return normalized.endsWith("/") ? normalized : normalized + "/";
+    } catch (URISyntaxException e) {
+      return null;
+    }
   }
 
   public String getCurrentUserId(HttpServletRequest request) {
