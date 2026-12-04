@@ -23,11 +23,14 @@
  --%>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <%@ attribute name="widget" required="true" type="org.silverpeas.looks.aurora.homepage.HomepageContentStore.Widget" %>
+<c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
+<view:setBundle bundle="${lookHelper.localizedBundle}"/>
 <fmt:message var="weatherToday" key="look.home.weather.today"/>
 <fmt:message var="weatherTomorrow" key="look.home.weather.tomorrow"/>
 <fmt:message var="weatherUnavailable" key="look.message.weatherUnvailable"/>
-<c:set var="configuredWeatherCities" value="${sessionScope['Silverpeas_LookHelper'].configuredWeatherCities}"/>
+<c:set var="configuredWeatherCities" value="${lookHelper.configuredWeatherCities}"/>
 <c:if test="${not empty configuredWeatherCities}">
   <div id="homepage-widget-${widget.id}" class="secteur-container weather homepage-weather"
       data-widget-id="<c:out value='${widget.id}'/>" data-unavailable="<c:out value='${weatherUnavailable}'/>">
@@ -41,9 +44,15 @@
     <div class="homepage-weather-days">
       <c:forEach begin="0" end="1" var="day">
         <div class="homepage-weather-day" hidden>
+          <div class="homepage-weather-day-label">
+            <span><c:out value="${day == 0 ? weatherToday : weatherTomorrow}"/></span>
+            <span class="hour"></span>
+          </div>
+          <div class="homepage-weather-temperatures">
+            <span class="min"></span>
+            <span class="max"></span>
+          </div>
           <img alt="">
-          <div class="temperature"><span class="min"></span><br><span class="max"></span></div>
-          <div class="label"><span><c:out value="${day == 0 ? weatherToday : weatherTomorrow}"/></span><span class="hour"></span></div>
         </div>
       </c:forEach>
     </div>
