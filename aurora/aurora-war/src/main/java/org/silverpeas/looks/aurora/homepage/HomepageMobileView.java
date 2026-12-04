@@ -23,6 +23,7 @@
  */
 package org.silverpeas.looks.aurora.homepage;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.owasp.html.AttributePolicy;
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
@@ -38,6 +39,7 @@ import org.silverpeas.core.contribution.publication.model.PublicationDetail;
 import org.silverpeas.core.contribution.publication.service.PublicationService;
 import org.silverpeas.core.util.URLUtil;
 import org.silverpeas.looks.aurora.LookAuroraHelper;
+import org.silverpeas.looks.aurora.service.weather.City;
 
 import java.io.IOException;
 import java.text.DateFormat;
@@ -86,12 +88,18 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
   static HomepageMobileView render(HomepagePage page, HomepageLayout layout,
       List<HomepageContentStore.Widget> widgets) {
     return render(layout, page, widgets, HomepageMobileView::staticFragment,
-        widget -> FRAGMENT_POLICY);
+        widget -> FRAGMENT_POLICY, null);
   }
 
   static HomepageMobileView render(HomepagePage page, HomepageLayout layout,
       List<HomepageContentStore.Widget> widgets, User user, String language,
       HomepageContentStore store) {
+    return render(page, layout, widgets, user, language, store, null);
+  }
+
+  static HomepageMobileView render(HomepagePage page, HomepageLayout layout,
+      List<HomepageContentStore.Widget> widgets, User user, String language,
+      HomepageContentStore store, Weather weather) {
     return render(layout, page, widgets, widget -> {
       if ("medias".equals(widget.type())) {
         return medias(widget, user);
@@ -110,7 +118,8 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
         case "ephemeris" -> ephemeris(language);
         default -> staticFragment(widget);
       };
-    }, widget -> fragmentPolicy((element, attribute, url) -> localImage(store, page, widget, url)));
+    }, widget -> fragmentPolicy((element, attribute, url) -> localImage(store, page, widget, url)),
+        weather);
   }
 
   private static String localImage(HomepageContentStore store, HomepagePage page,
@@ -161,7 +170,7 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
   private static HomepageMobileView render(HomepageLayout layout, HomepagePage page,
       List<HomepageContentStore.Widget> widgets,
       Function<HomepageContentStore.Widget, String> fragments,
-      Function<HomepageContentStore.Widget, PolicyFactory> policies) {
+      Function<HomepageContentStore.Widget, PolicyFactory> policies, Weather weather) {
     var byZone = new LinkedHashMap<String, List<Widget>>();
     layout.getOrderedZoneIds().forEach(zone -> byZone.put(zone, new ArrayList<>()));
     var firstZone = byZone.firstEntry().getValue();
@@ -170,9 +179,10 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
         continue;
       }
       String html = policies.apply(widget).sanitize(fragments.apply(widget));
-      if (!html.isBlank()) {
+      Weather widgetWeather = "weather".equals(widget.type()) ? weather : null;
+      if (!html.isBlank() || widgetWeather != null) {
         byZone.getOrDefault(widget.getZone(), firstZone)
-            .add(new Widget(widget.id(), widget.type(), widget.getTitle(), html));
+            .add(new Widget(widget.id(), widget.type(), widget.getTitle(), html, widgetWeather));
       }
     }
     var rows = layout.rows().stream().map(row -> new Row(row.zones().stream()
@@ -371,6 +381,14 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
   public record Zone(String id, int width, List<Widget> widgets) {
   }
 
-  public record Widget(String id, String type, String title, String html) {
+  public record Weather(List<City> cities, String today, String tomorrow, String unavailable) {
+  }
+
+  public record Widget(String id, String type, String title, String html,
+                       @JsonInclude(JsonInclude.Include.NON_NULL)
+                       Weather weather) {
+    public Widget(String id, String type, String title, String html) {
+      this(id, type, title, html, null);
+    }
   }
 }

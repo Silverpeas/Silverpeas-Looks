@@ -330,6 +330,26 @@ class HomepageMobileResourceTest {
   }
 
   @Test
+  void exposesConfiguredCitiesOnlyForEnabledWeatherWidgets(@TempDir Path directory) {
+    var enabled = new HomepageContentStore.Widget("weather-1",
+        content("Météo", "", "main", true), "weather", null, 0);
+    var disabled = new HomepageContentStore.Widget("weather-2",
+        content("Masqué", "", "main", false), "weather", null, 0);
+    var page = new HomepagePage("skins", "waves");
+    var layout = HomepageLayout.Preset.BANNER_TWO.getLayout();
+    var cities = List.of(new org.silverpeas.looks.aurora.service.weather.City("1", "Grenoble"));
+    var weather = new HomepageMobileView.Weather(cities, "Aujourd’hui", "Demain", "Indisponible");
+
+    var view = HomepageMobileView.render(page, layout, List.of(enabled, disabled),
+        mock(User.class), "fr", new HomepageContentStore(directory), weather);
+
+    assertEquals(List.of(new HomepageMobileView.Widget("weather-1", "weather", "Météo", "",
+        weather)), view.rows().get(1).zones().getFirst().widgets());
+    assertTrue(HomepageMobileView.render(page, layout, List.of(enabled))
+        .rows().get(1).zones().getFirst().widgets().isEmpty());
+  }
+
+  @Test
   void rendersConfiguredNewsAndEphemerisOnTheGeneralHomepage(@TempDir Path directory) {
     var viewer = mock(User.class);
     when(viewer.getId()).thenReturn("4");
