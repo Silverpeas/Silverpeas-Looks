@@ -102,8 +102,9 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
         case "news" -> news(widget, spaceId, user.getId());
         case "events" -> space ? events(widget, spaceId, user.getId(), language) : "";
         case "publications" -> publications(widget, spaceId, user.getId());
-        case "users" -> users(widget, spaceId, user, language);
+        case "users", "selectedUsers" -> users(widget, spaceId, user, language);
         case "navigation" -> space ? navigation(widget, spaceId, user.getId(), language) : "";
+        case "image" -> image(store, page, widget);
         case "faq" -> faq(widget, user.getId());
         case "rss" -> rss(widget, user.getId());
         case "ephemeris" -> ephemeris(language);
@@ -114,6 +115,9 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
 
   private static String localImage(HomepageContentStore store, HomepagePage page,
       HomepageContentStore.Widget widget, String url) {
+    if ("image".equals(widget.type()) && url.startsWith(INLINE_IMAGE)) {
+      return url;
+    }
     String query = "?kind=" + page.kind() + "&owner=" + page.reference() + "&widget="
         + widget.id() + "&action=asset&name=";
     var asset = Pattern.compile("(?:/[^/?#]+)*/AuroraHomepageContent" + Pattern.quote(query)
@@ -122,11 +126,36 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
       return imageSource(url);
     }
     try {
-      return INLINE_IMAGE + Base64.getEncoder().encodeToString(
-          store.readAsset(page, widget.id(), asset.group(1)));
+      return embeddedImage(store, page, widget, asset.group(1));
     } catch (IOException e) {
       return imageSource(url);
     }
+  }
+
+  private static String image(HomepageContentStore store, HomepagePage page,
+      HomepageContentStore.Widget widget) {
+    var config = widget.imageConfiguration();
+    if (config.fileName().isEmpty()) {
+      return "";
+    }
+    String src;
+    try {
+      src = embeddedImage(store, page, widget, config.fileName());
+    } catch (IOException e) {
+      return "";
+    }
+    String alt = config.alt();
+    if (config.url().isEmpty()) {
+      return "<img src=\"" + src + "\" alt=\"" + escape(alt) + "\">";
+    }
+    return "<a href=\"" + escape(config.url()) + "\"><img src=\"" + src + "\" alt=\""
+        + escape(alt.isEmpty() ? widget.getTitle() : alt) + "\"></a>";
+  }
+
+  private static String embeddedImage(HomepageContentStore store, HomepagePage page,
+      HomepageContentStore.Widget widget, String filename) throws IOException {
+    return INLINE_IMAGE + Base64.getEncoder().encodeToString(
+        store.readAsset(page, widget.id(), filename));
   }
 
   private static HomepageMobileView render(HomepageLayout layout, HomepagePage page,
@@ -222,18 +251,33 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
     var fields = configuration.fields().isBlank() ? List.<String>of() :
         List.of(configuration.fields().trim().split("\\s+"));
     var organization = OrganizationController.get();
+    boolean selected = "selectedUsers".equals(widget.type());
+    String[] selectedIds = configuration.userIds().split(" ");
+    if (selected && configuration.userIds().isEmpty()) {
+      return "";
+    }
     var criteria = new UserDetailsSearchCriteria().onUserStatesToExclude(BLOCKED, DEACTIVATED, REMOVED);
-    if (!configuration.group().isBlank() && !"-1".equals(configuration.group())) {
+    if (selected) {
+      criteria.onUserIds(selectedIds);
+    } else if (!configuration.group().isBlank() && !"-1".equals(configuration.group())) {
       criteria.onGroupIds(configuration.group());
     }
     Stream<User> members = spaceId.isEmpty() ? organization.searchUsers(criteria).stream()
         : Arrays.stream(organization.getAvailCompoIds(spaceId, viewer.getId()))
             .flatMap(id -> Arrays.stream(organization.getAllUsers(id))).map(User.class::cast);
-    return list(members
-        .filter(member -> !spaceId.isEmpty() || !viewer.isDomainRestricted()
+    members = members
+        .filter(member -> (!selected && !spaceId.isEmpty()) || !viewer.isDomainRestricted()
             || member.isAccessAdmin() || viewer.getDomainId().equals(member.getDomainId()))
-        .filter(member -> !List.of(BLOCKED, DEACTIVATED, REMOVED).contains(member.getState()))
-        .distinct().sorted(new UserDetail.OnCreationDate().reversed()).limit(configuration.size())
+        .filter(member -> !List.of(BLOCKED, DEACTIVATED, REMOVED).contains(member.getState()));
+    if (selected) {
+      var byId = members.collect(Collectors.toMap(User::getId, Function.identity(),
+          (first, duplicate) -> first));
+      members = Arrays.stream(selectedIds).distinct().filter(byId::containsKey).map(byId::get);
+    } else {
+      members = members.distinct().sorted(new UserDetail.OnCreationDate().reversed())
+          .limit(configuration.size());
+    }
+    return list(members
         .map(member -> {
           String avatar = configuration.avatar() ? member.getSmallAvatar() : "";
           String image = avatar == null || avatar.isBlank() ? "" :

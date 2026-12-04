@@ -148,6 +148,44 @@ class HomepageMobileResourceTest {
   }
 
   @Test
+  void rendersUploadedImageWidgetsWithOptionalLinks(@TempDir Path directory) throws IOException {
+    var page = new HomepagePage("spaces", "WA6~17");
+    var store = new HomepageContentStore(directory);
+    String filename = "f6f282f6-03ad-442d-8042-d27cbb6abdcc.png";
+    var linked = imageWidget("image-1", filename, "Élus & mairie", "/silverpeas/Publication/12");
+    var standalone = imageWidget("image-2", filename, "Mairie", "");
+    var missing = imageWidget("image-3", filename, "", "");
+    var empty = imageWidget("image-4", "", "", "");
+    store.saveAsset(page, linked.id(), filename, new byte[]{1, 2, 3});
+    store.saveAsset(page, standalone.id(), filename, new byte[]{4, 5, 6});
+
+    var view = HomepageMobileView.render(page, HomepageLayout.Preset.BANNER_TWO.getLayout(),
+        List.of(linked, standalone, missing, empty), mock(User.class), "fr", store);
+
+    var widgets = view.rows().get(1).zones().getFirst().widgets();
+    assertEquals(List.of("image-1", "image-2"),
+        widgets.stream().map(HomepageMobileView.Widget::id).toList());
+    assertTrue(widgets.getFirst().html().startsWith("<a href=\"/silverpeas/Publication/12\">"));
+    assertTrue(widgets.getFirst().html().contains("data:image/png;base64,AQID"));
+    assertTrue(widgets.getFirst().html().contains("alt=\"Élus &amp; mairie\""));
+    assertTrue(widgets.getLast().html().startsWith("<img "));
+    assertTrue(widgets.getLast().html().contains("data:image/png;base64,BAUG"));
+  }
+
+  private static HomepageContentStore.Widget imageWidget(String id, String filename, String alt,
+      String url) {
+    var widget = mock(HomepageContentStore.Widget.class);
+    when(widget.id()).thenReturn(id);
+    when(widget.type()).thenReturn("image");
+    when(widget.getTitle()).thenReturn("Image");
+    when(widget.getZone()).thenReturn("main");
+    when(widget.isEnabled()).thenReturn(true);
+    when(widget.imageConfiguration())
+        .thenReturn(new HomepageContentStore.ImageConfiguration(filename, alt, url, "_self"));
+    return widget;
+  }
+
+  @Test
   void linksToTheQuestionDirectlyWithoutTheDesktopPermalinkRedirect(@TempDir Path directory) {
     var widget = mock(HomepageContentStore.Widget.class);
     when(widget.type()).thenReturn("faq");
@@ -250,6 +288,44 @@ class HomepageMobileResourceTest {
       assertTrue(html.contains("/silverpeas/display/avatar/camille.jpg"));
       assertTrue(html.contains("Camille Martin<br />R&amp;D<br />01 23 45 67 89"));
       assertFalse(html.contains("unselected"));
+    }
+  }
+
+  @Test
+  void rendersOnlyAvailableSelectedUsersInConfiguredOrder(@TempDir Path directory) {
+    var organization = mock(OrganizationController.class);
+    var viewer = mock(User.class);
+    var first = mock(User.class);
+    var second = mock(User.class);
+    var other = mock(User.class);
+    when(viewer.getId()).thenReturn("4");
+    when(first.getId()).thenReturn("7");
+    when(first.getDisplayedName()).thenReturn("Camille");
+    when(first.getState()).thenReturn(org.silverpeas.core.admin.user.constant.UserState.VALID);
+    when(second.getId()).thenReturn("8");
+    when(second.getDisplayedName()).thenReturn("Dominique");
+    when(second.getState()).thenReturn(org.silverpeas.core.admin.user.constant.UserState.VALID);
+    when(other.getId()).thenReturn("9");
+    when(other.getDisplayedName()).thenReturn("Morgan");
+    when(other.getState()).thenReturn(org.silverpeas.core.admin.user.constant.UserState.VALID);
+    when(organization.getAvailCompoIds("WA1", "4")).thenReturn(new String[]{"kmelia1"});
+    when(organization.getAllUsers("kmelia1")).thenReturn(new User[]{first, other, second, first});
+    var widget = mock(HomepageContentStore.Widget.class);
+    when(widget.id()).thenReturn("selected-users-1");
+    when(widget.type()).thenReturn("selectedUsers");
+    when(widget.getZone()).thenReturn("main");
+    when(widget.isEnabled()).thenReturn(true);
+    when(widget.usersConfiguration())
+        .thenReturn(new HomepageContentStore.UsersConfiguration("", 0, false, "", "8 10 7 8"));
+
+    try (var organizationLookup = mockStatic(OrganizationController.class)) {
+      organizationLookup.when(OrganizationController::get).thenReturn(organization);
+      var view = HomepageMobileView.render(new HomepagePage("spaces", "WA1"),
+          HomepageLayout.Preset.BANNER_TWO.getLayout(), List.of(widget), viewer, "fr",
+          new HomepageContentStore(directory));
+      var rendered = view.rows().get(1).zones().getFirst().widgets().getFirst();
+      assertEquals("selectedUsers", rendered.type());
+      assertEquals("<ul><li>Dominique</li><li>Camille</li></ul>", rendered.html());
     }
   }
 
