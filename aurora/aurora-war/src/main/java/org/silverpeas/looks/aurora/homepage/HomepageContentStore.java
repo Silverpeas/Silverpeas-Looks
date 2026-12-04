@@ -35,6 +35,7 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.ConcurrentModificationException;
 import java.util.HexFormat;
 import java.util.Properties;
@@ -556,10 +557,58 @@ public class HomepageContentStore {
           }
         }
       }
-      // Uploaded assets are owned by the source homepage.
+      if ("shortcuts".equals(snapshot.getProperty("widget." + id + ".type"))) {
+        saveTemplateShortcutImages(source, id, snapshot);
+      }
+      // The standalone image widget keeps its existing template behavior.
       snapshot.remove("widget." + id + ".image");
     }
     saveProperties(templatePath(java.util.UUID.randomUUID().toString()), snapshot);
+  }
+
+  private void saveTemplateShortcutImages(HomepagePage source, String widget, Properties snapshot)
+      throws IOException {
+    String suffix = "&action=asset&name=";
+    String owner = "&owner=" + source.reference() + "&widget=" + widget;
+    String prefix = "widget." + widget + ".entry.";
+    for (String key : snapshot.stringPropertyNames()) {
+      if (!key.startsWith(prefix) || !key.endsWith(".iconUrl")) {
+        continue;
+      }
+      String url = snapshot.getProperty(key);
+      var image = java.util.regex.Pattern.compile("(?:/[^/?#]+)*/AuroraHomepageContent"
+          + java.util.regex.Pattern.quote("?kind=" + source.kind() + owner + suffix)
+          + "([a-f0-9-]{36}\\.png)").matcher(url);
+      if (!url.startsWith("//") && image.matches()) {
+        try {
+          snapshot.setProperty("asset." + key, Base64.getEncoder().encodeToString(
+              readAsset(source, widget, image.group(1))));
+        } catch (NoSuchFileException e) {
+          snapshot.setProperty(key, "");
+        }
+      }
+    }
+  }
+
+  private void restoreTemplateShortcutImages(HomepagePage target, Properties snapshot)
+      throws IOException {
+    for (String key : snapshot.stringPropertyNames()) {
+      if (!key.startsWith("asset.widget.") || !key.endsWith(".iconUrl")) {
+        continue;
+      }
+      String property = key.substring("asset.".length());
+      String widget = property.split("\\.", 4)[1];
+      HomepagePage.validateIdentifier(widget);
+      String url = snapshot.getProperty(property, "");
+      String name = url.substring(url.lastIndexOf('=') + 1);
+      validateAssetName(name);
+      Path file = widgetDirectory(target, widget, snapshot.getProperty("widgets.storage"))
+          .resolve("assets").resolve(name);
+      atomicWrite(file, Base64.getDecoder().decode(snapshot.getProperty(key)));
+      snapshot.setProperty(property, url.replaceFirst("([?&]owner=)[^&]+",
+          "$1" + target.reference()));
+      snapshot.remove(key);
+    }
   }
 
   public synchronized void applyPageTemplate(HomepagePage target, String id) throws IOException {
@@ -599,6 +648,7 @@ public class HomepageContentStore {
       // A replacement must not pick up files from an earlier widget with the same ID.
       snapshot.setProperty("widgets.storage", java.util.UUID.randomUUID().toString());
     }
+    restoreTemplateShortcutImages(target, snapshot);
     snapshot.setProperty("page.configuration.version", "1");
     saveProperties(target, snapshot);
   }
@@ -2059,7 +2109,10 @@ public class HomepageContentStore {
   }
 
   private Path widgetDirectory(HomepagePage page, String widget) throws IOException {
-    String storage = properties(page).getProperty("widgets.storage");
+    return widgetDirectory(page, widget, properties(page).getProperty("widgets.storage"));
+  }
+
+  private Path widgetDirectory(HomepagePage page, String widget, String storage) throws IOException {
     if (storage == null) {
       return path(page.kind(), page.reference(), "widgets", widget);
     }
