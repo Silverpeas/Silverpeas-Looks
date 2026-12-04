@@ -88,10 +88,12 @@ public class HomepageMobileResource extends RESTWebService {
 
   private Response readHomepage(HomepagePage basePage, HomepageContentStore store)
       throws IOException {
-    String userId = getUser().isAnonymous() ? null : getUser().getId();
+    var user = getUser();
+    String userId = user.isAnonymous() ? null : user.getId();
     var page = store.pageForUser(basePage, userId);
     var widgets = HomepageWidgets.visibleTo(HomepageWidgets.all(store, page, getLanguage()), userId);
-    return Response.ok(HomepageMobileView.render(basePage, store.readLayout(page), widgets))
+    return Response.ok(HomepageMobileView.render(page, store.readLayout(page), widgets,
+        user, getLanguage(), store))
         .header("Cache-Control", "private, no-store")
         .build();
   }

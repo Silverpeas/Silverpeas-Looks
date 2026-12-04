@@ -54,6 +54,7 @@ class HomepageFeedRenderingTest {
     var helper = helper(organization);
     var user = mock(org.silverpeas.core.admin.user.model.UserDetail.class);
     when(helper.getUserDetail()).thenReturn(user);
+    when(user.getId()).thenReturn("42");
     when(organization.getComponentIdsForUser("42", "gallery")).thenReturn(new String[]{"gallery1", "gallery2", "gallery4"});
     when(organization.getAllComponentIdsRecur("WA1")).thenReturn(new String[]{"gallery1", "gallery2", "gallery3", "gallery4", "quickinfo1"});
     for (String id : List.of("gallery1", "gallery2", "gallery4")) {
