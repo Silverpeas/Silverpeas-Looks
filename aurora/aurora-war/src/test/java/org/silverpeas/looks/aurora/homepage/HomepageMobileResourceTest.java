@@ -222,6 +222,43 @@ class HomepageMobileResourceTest {
     }
   }
 
+  @Test
+  void rendersConfiguredNewsAndEphemerisOnTheGeneralHomepage(@TempDir Path directory) {
+    var viewer = mock(User.class);
+    when(viewer.getId()).thenReturn("4");
+    var news = new HomepageContentStore.Widget("news-1", content("Actualités", "", "main", true),
+        "news", new HomepageContentStore.NewsConfiguration("quickinfo3", 5, false, "LIST", true, ""),
+        0);
+    var ephemeris = new HomepageContentStore.Widget("ephemeris-1",
+        content("Éphémérides", "", "main", true), "ephemeris", null, 0);
+    var item = mock(org.silverpeas.looks.aurora.AuroraNews.class);
+    when(item.getPermalink()).thenReturn("/silverpeas/Publication/12");
+    when(item.getTitle()).thenReturn("Actualité du jour");
+    var newsList = mock(org.silverpeas.looks.aurora.NewsList.class);
+    when(newsList.getNews()).thenReturn(List.of(item));
+
+    try (var helper = mockStatic(org.silverpeas.looks.aurora.LookAuroraHelper.class)) {
+      helper.when(() -> org.silverpeas.looks.aurora.LookAuroraHelper.readNewsFromSources(
+          news.newsConfiguration(), "4")).thenReturn(newsList);
+      var view = HomepageMobileView.render(new HomepagePage("skins", "waves"),
+          HomepageLayout.Preset.BANNER_TWO.getLayout(), List.of(news, ephemeris), viewer, "fr",
+          new HomepageContentStore(directory));
+      var rendered = view.rows().get(1).zones().getFirst().widgets();
+      assertEquals(List.of("news", "ephemeris"),
+          rendered.stream().map(HomepageMobileView.Widget::type).toList());
+      assertTrue(rendered.getFirst().html().contains("Actualité du jour"));
+      assertTrue(rendered.getLast().html().contains(java.time.Year.now().toString()));
+      assertTrue(rendered.getLast().html().contains(
+          "Nous fêtons les " + HomepageEphemeris.nameOn(java.time.LocalDate.now())));
+    }
+  }
+
+  @Test
+  void resolvesLeapDayAndChristmasFromTheEphemerisCalendar() {
+    assertEquals("Auguste", HomepageEphemeris.nameOn(java.time.LocalDate.of(2028, 2, 29)));
+    assertEquals("Noël", HomepageEphemeris.nameOn(java.time.LocalDate.of(2026, 12, 25)));
+  }
+
   private static HomepageContentStore.Content content(String title, String html, String zone,
       boolean enabled) {
     return new HomepageContentStore.Content(title, html, "",

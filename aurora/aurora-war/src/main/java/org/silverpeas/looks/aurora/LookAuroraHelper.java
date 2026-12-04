@@ -633,12 +633,22 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
   }
 
   public Questions getConfiguredQuestions(HomepageContentStore.FaqConfiguration configuration) {
+    return readConfiguredQuestions(configuration, getUserId(), getOrganisationController());
+  }
+
+  public static Questions readConfiguredQuestions(HomepageContentStore.FaqConfiguration configuration,
+      String userId) {
+    return readConfiguredQuestions(configuration, userId, OrganizationController.get());
+  }
+
+  private static Questions readConfiguredQuestions(HomepageContentStore.FaqConfiguration configuration,
+      String userId, OrganizationController organization) {
     Questions faqs = new Questions();
     String appId = configuration.source();
-    if (StringUtil.isDefined(appId) && isComponentAvailable(appId)) {
+    if (StringUtil.isDefined(appId) && organization.isComponentAvailableToUser(appId, userId)) {
       faqs.setAppId(appId);
       try {
-        String[] profiles = getOrganisationController().getUserProfiles(getUserId(), appId);
+        String[] profiles = organization.getUserProfiles(userId, appId);
         SilverpeasRole role = SilverpeasRole.getHighestFrom(SilverpeasRole.fromStrings(profiles));
         if (role != null) {
           faqs.setCanAskAQuestion(role.isGreaterThanOrEquals(SilverpeasRole.WRITER));
@@ -648,13 +658,13 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
           return filterFAQsMatchingQuestions(faqs, questions, configuration);
         }
       } catch (QuestionReplyException e) {
-        SilverLogger.getLogger(this).error(e);
+        SilverLogger.getLogger(LookAuroraHelper.class).error(e);
       }
     }
     return null;
   }
 
-  private Questions filterFAQsMatchingQuestions(final Questions faqs,
+  private static Questions filterFAQsMatchingQuestions(final Questions faqs,
       final List<Question> questions, HomepageContentStore.FaqConfiguration configuration) {
     var selected = new ArrayList<>(questions);
     if ("random".equals(configuration.selection())) {
@@ -858,8 +868,18 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
   }
 
   public RSSFeeds getConfiguredRSSFeeds(HomepageContentStore.RssConfiguration configuration) {
+    return readConfiguredRSSFeeds(configuration, getUserId(), getOrganisationController());
+  }
+
+  public static RSSFeeds readConfiguredRSSFeeds(HomepageContentStore.RssConfiguration configuration,
+      String userId) {
+    return readConfiguredRSSFeeds(configuration, userId, OrganizationController.get());
+  }
+
+  private static RSSFeeds readConfiguredRSSFeeds(HomepageContentStore.RssConfiguration configuration,
+      String userId, OrganizationController organization) {
     String componentId = configuration.source();
-    if (StringUtil.isDefined(componentId) && isComponentAvailable(componentId)) {
+    if (StringUtil.isDefined(componentId) && organization.isComponentAvailableToUser(componentId, userId)) {
       RSSService rssService = RSSServiceProvider.getRSSService();
       try {
         List<RSSItem> allItems = rssService.getApplicationItems(componentId, true);
@@ -868,7 +888,7 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
         rssFeeds.setDisplayer(configuration.rendering());
         return rssFeeds;
       } catch (Exception e) {
-        SilverLogger.getLogger(this).error(e);
+        SilverLogger.getLogger(LookAuroraHelper.class).error(e);
       }
     }
     return null;
@@ -1166,6 +1186,19 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
       }
     }
     return null;
+  }
+
+  public static NewsList readNewsFromSources(HomepageContentStore.NewsConfiguration configuration,
+      String userId) {
+    var organization = org.silverpeas.core.admin.service.OrganizationController.get();
+    var sources = List.of(configuration.source().split("\\s+"));
+    var allowed = Arrays.asList(organization.getComponentIdsForUser(userId, QUICKINFO));
+    var ids = sources.contains("*") ? allowed :
+        sources.stream().filter(allowed::contains).distinct().toList();
+    var news = configuration.enabled() ? getNewsByComponentIds(ids, configuration.importantOnly()) :
+        List.<News>of();
+    return new NewsList(configuration.size() >= 0 && news.size() > configuration.size()
+        ? news.subList(0, configuration.size()) : news, null);
   }
 
   public NewsList getNewsOfSpace(final String spaceId, final boolean includeSubSpaces,
