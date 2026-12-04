@@ -139,26 +139,29 @@ public final class HomepageWidgets {
       List<HomepageContentStore.Widget> widgets, LookAuroraHelper helper) {
     Map<String, List<NavigationItem>> result = new LinkedHashMap<>();
     if (!"spaces".equals(page.kind())) { return result; }
-    var organization = org.silverpeas.core.admin.service.OrganizationController.get();
-    for (var widget : widgets) {
-      if (!widget.isEnabled() || !"navigation".equals(widget.type())) { continue; }
-      var items = new ArrayList<NavigationItem>();
-      var configuration = widget.navigationConfiguration();
-      if (configuration.subspaces()) {
-        java.util.Arrays.stream(organization.getAllowedSubSpaceIds(helper.getUserId(), page.owner()))
-            .map(organization::getSpaceInstLightById).filter(java.util.Objects::nonNull)
-            .forEach(space -> items.add(new NavigationItem(space.getId(),
-                space.getName(helper.getLanguage()), space.getDescription(helper.getLanguage()), true, "")));
-      }
-      if (configuration.apps()) {
-        java.util.Arrays.stream(organization.getAvailCompoIdsAtRoot(page.owner(), helper.getUserId()))
-            .map(organization::getComponentInstLight).filter(java.util.Objects::nonNull)
-            .filter(app -> !app.isHidden()).forEach(app -> items.add(new NavigationItem(app.getId(),
-                app.getLabel(helper.getLanguage()), app.getDescription(helper.getLanguage()), false, app.getIcon(true))));
-      }
-      result.put(widget.id(), List.copyOf(items));
-    }
+    widgets.stream().filter(widget -> widget.isEnabled() && "navigation".equals(widget.type()))
+        .forEach(widget -> result.put(widget.id(), navigationItems(page.owner(),
+            widget.navigationConfiguration(), helper.getUserId(), helper.getLanguage())));
     return result;
+  }
+
+  static List<NavigationItem> navigationItems(String spaceId,
+      HomepageContentStore.NavigationConfiguration configuration, String userId, String language) {
+    var organization = org.silverpeas.core.admin.service.OrganizationController.get();
+    var items = new ArrayList<NavigationItem>();
+    if (configuration.subspaces()) {
+      java.util.Arrays.stream(organization.getAllowedSubSpaceIds(userId, spaceId))
+          .map(organization::getSpaceInstLightById).filter(java.util.Objects::nonNull)
+          .forEach(space -> items.add(new NavigationItem(space.getId(), space.getName(language),
+              space.getDescription(language), true, "")));
+    }
+    if (configuration.apps()) {
+      java.util.Arrays.stream(organization.getAvailCompoIdsAtRoot(spaceId, userId))
+          .map(organization::getComponentInstLight).filter(java.util.Objects::nonNull)
+          .filter(app -> !app.isHidden()).forEach(app -> items.add(new NavigationItem(app.getId(),
+              app.getLabel(language), app.getDescription(language), false, app.getIcon(true))));
+    }
+    return List.copyOf(items);
   }
 
   public static int legacyIndex(String id) {
@@ -221,18 +224,21 @@ public final class HomepageWidgets {
   public static org.silverpeas.looks.aurora.NextEvents events(HomepagePage page,
       HomepageContentStore.EventsConfiguration configuration, LookAuroraHelper helper) {
     if ("spaces".equals(page.kind())) {
-      var organization = org.silverpeas.core.admin.service.OrganizationController.get();
-      String sources = java.util.Arrays.stream(
-          organization.getAvailCompoIdsAtRoot(page.owner(), helper.getUserId()))
-          .filter(id -> {
-            var app = organization.getComponentInstLight(id);
-            return app != null && "almanach".equals(app.getName());
-          }).collect(java.util.stream.Collectors.joining(" "));
+      String sources = String.join(" ", spaceCalendars(page.owner(), helper.getUserId()));
       configuration = new HomepageContentStore.EventsConfiguration(sources,
           configuration.maxDays(), configuration.includeToday(), false,
           configuration.importantOnly(), configuration.showMore());
     }
     return helper.getConfiguredNextEvents(configuration);
+  }
+
+  static List<String> spaceCalendars(String spaceId, String userId) {
+    var organization = org.silverpeas.core.admin.service.OrganizationController.get();
+    return java.util.Arrays.stream(organization.getAvailCompoIdsAtRoot(spaceId, userId))
+        .filter(id -> {
+          var app = organization.getComponentInstLight(id);
+          return app != null && "almanach".equals(app.getName());
+        }).toList();
   }
 
   public static Map<String, List<PublicationDetail>>

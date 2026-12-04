@@ -81,10 +81,15 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
   /** Latest accessible media from a gallery or the galleries of a space and its descendants. */
   public List<org.silverpeas.components.gallery.model.Media> getConfiguredMedias(
       org.silverpeas.looks.aurora.homepage.HomepageContentStore.MediaConfiguration configuration) {
+    return readConfiguredMedias(configuration, getUserDetail());
+  }
+
+  public static List<org.silverpeas.components.gallery.model.Media> readConfiguredMedias(
+      HomepageContentStore.MediaConfiguration configuration, User user) {
     if (configuration.source().isEmpty()) { return List.of(); }
     var organization = org.silverpeas.core.admin.service.OrganizationController.get();
     var allowed = new java.util.HashSet<>(java.util.Arrays.asList(
-        organization.getComponentIdsForUser(getUserId(), "gallery")));
+        organization.getComponentIdsForUser(user.getId(), "gallery")));
     java.util.stream.Stream<String> sources = "gallery".equals(configuration.sourceType())
         ? java.util.stream.Stream.of(configuration.source())
         : java.util.Arrays.stream(organization.getAllComponentIdsRecur(configuration.source()));
@@ -94,7 +99,6 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     }).toList();
     if (galleries.isEmpty()) { return List.of(); }
     var service = org.silverpeas.components.gallery.service.MediaServiceProvider.getMediaService();
-    var user = getUserDetail();
     return galleries.stream().flatMap(id -> service.getLastRegisteredMedia(id).stream())
         .filter(media -> media.canBeAccessedBy(user))
         .sorted(java.util.Comparator.comparing(org.silverpeas.components.gallery.model.Media::getCreationDate,
@@ -442,7 +446,7 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return shortcut;
   }
 
-  private List<News> getNewsByComponentIds(List<String> allowedComponentIds,
+  private static List<News> getNewsByComponentIds(List<String> allowedComponentIds,
       boolean importantOnly) {
     if (CollectionUtil.isEmpty(allowedComponentIds)) {
       return Collections.emptyList();
@@ -460,9 +464,9 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return allNews;
   }
 
-  private List<News> getNewsByComponentId(String allowedComponentId, boolean importantOnly) {
+  private static List<News> getNewsByComponentId(String allowedComponentId, boolean importantOnly) {
     // getting news from allowed component
-    List<News> allNews = quickInfoService.getVisibleNews(allowedComponentId);
+    List<News> allNews = QuickInfoService.get().getVisibleNews(allowedComponentId);
     if (!importantOnly) {
       return allNews;
     }
@@ -532,6 +536,15 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
 
   protected NextEvents getNextEvents(List<String> allowedComponentIds, boolean includeToday,
       int nbDays, boolean onlyImportant) {
+    NextEvents nextEvents = readNextEvents(allowedComponentIds, includeToday, nbDays, onlyImportant);
+    if (allowedComponentIds.size() == 1) {
+      nextEvents.setApp(getAppById(allowedComponentIds.getFirst()));
+    }
+    return nextEvents;
+  }
+
+  public static NextEvents readNextEvents(List<String> allowedComponentIds, boolean includeToday,
+      int nbDays, boolean onlyImportant) {
     List<NextEventsDate> result = new ArrayList<>();
     if (!allowedComponentIds.isEmpty()) {
       final CalendarResourceURIs uri = CalendarResourceURIs.get();
@@ -549,14 +562,10 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
 
       result = filterNextEvents(events, nbDays, includeToday, onlyImportant);
     }
-    NextEvents nextEvents = new NextEvents(result);
-    if (allowedComponentIds.size() == 1) {
-      nextEvents.setApp(getAppById(allowedComponentIds.getFirst()));
-    }
-    return nextEvents;
+    return new NextEvents(result);
   }
 
-  private List<NextEventsDate> filterNextEvents(final List<CalendarEventOccurrenceEntity> events,
+  private static List<NextEventsDate> filterNextEvents(final List<CalendarEventOccurrenceEntity> events,
       final int nbDays, final boolean includeToday, final boolean onlyImportant) {
     Date date = null;
     Date today = new Date();
@@ -1161,12 +1170,17 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
 
   public NewsList getNewsOfSpace(final String spaceId, final boolean includeSubSpaces,
       final boolean importantOnly, final int limit) {
+    return getNewsOfSpace(spaceId, getUserId(), includeSubSpaces, importantOnly, limit);
+  }
+
+  public static NewsList getNewsOfSpace(String spaceId, String userId, boolean includeSubSpaces,
+      boolean importantOnly, int limit) {
     final String localSpaceId = spaceId.replace(SPACE_KEY_PREFIX, EMPTY);
     final List<String> appIds;
     try {
       final SpaceWithSubSpacesAndComponents.ComponentInstanceSelector componentInstanceSelector =
-          getOrganisationController()
-              .getFullTreeviewOnComponentName(getUserId(), QUICKINFO)
+          org.silverpeas.core.admin.service.OrganizationController.get()
+              .getFullTreeviewOnComponentName(userId, QUICKINFO)
               .componentInstanceSelector();
       appIds = componentInstanceSelector.fromSpaces(Set.of(localSpaceId))
           .select()
