@@ -22,40 +22,102 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 .homepage-weather {
+  --weather-accent: var(--color-flashy-principale, #5f9d15);
+  --weather-border: color-mix(in srgb, currentColor 18%, transparent);
   position: relative;
   width: auto;
 }
+
 .homepage-weather-cities {
   display: flex;
   flex-wrap: wrap;
-  gap: .5em;
+  gap: .5rem;
 }
-.homepage-weather-cities button {
+
+.homepage-weather .homepage-weather-cities button {
+  padding: .45em .85em;
+  border: 1px solid var(--weather-border);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
   font: inherit;
 }
-.homepage-weather-cities button[aria-pressed="true"] {
-  font-weight: bold;
-  text-decoration: underline;
+
+.homepage-weather .homepage-weather-cities button:hover,
+.homepage-weather .homepage-weather-cities button[aria-pressed="true"] {
+  border-color: var(--weather-accent);
+  background: color-mix(in srgb, var(--weather-accent) 15%, transparent);
 }
+
+.homepage-weather .homepage-weather-cities button[aria-pressed="true"] {
+  font-weight: 700;
+}
+
+.homepage-weather-cities button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.homepage-weather-status:empty {
+  margin: 0;
+}
+
 .homepage-weather-days {
   display: flex;
   flex-wrap: wrap;
-  gap: 1em;
+  gap: .75rem;
+  max-width: 34rem;
 }
-.homepage-weather-day img {
-  width: 48px;
-  height: 48px;
+
+.homepage-weather-day {
+  flex: 1 1 12rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4rem;
+  align-items: center;
+  gap: .5rem;
+  margin-block-start: 1rem;
+  padding: .8rem 1rem;
+  border: 1px solid var(--weather-border);
+  border-radius: .75rem;
+  background: color-mix(in srgb, var(--weather-accent) 7%, transparent);
 }
+
 .homepage-weather-day[hidden] {
   display: none;
 }
-.homepage-weather .min {
-  color: #1c94d4;
+
+.homepage-weather .homepage-weather-day img {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: block;
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
 }
-.homepage-weather .max {
-  color: #ec8601;
+
+.homepage-weather-day-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25em .6em;
+  font-weight: 700;
 }
-.homepage-weather .label {
-  font-size: .9em;
+
+.homepage-weather-day-label .hour {
+  font-size: .85em;
+  font-weight: 400;
+}
+
+.homepage-weather-temperatures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25em .65em;
+  font-variant-numeric: tabular-nums;
+}
+
+.homepage-weather-temperatures .max {
+  font-size: 1.2em;
+  font-weight: 700;
 }
