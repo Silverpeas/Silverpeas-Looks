@@ -23,6 +23,7 @@
  */
 package org.silverpeas.looks.aurora.homepage;
 
+import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
@@ -30,14 +31,21 @@ import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.silverpeas.core.annotation.WebService;
 import org.silverpeas.core.web.rs.RESTWebService;
 import org.silverpeas.core.web.rs.annotation.Authenticated;
+import org.silverpeas.core.web.util.viewgenerator.html.GraphicElementFactory;
 import org.silverpeas.kernel.bundle.ResourceLocator;
+import org.silverpeas.looks.aurora.service.weather.MobileWeatherForecast;
+import org.silverpeas.looks.aurora.service.weather.WeatherCache;
+import org.silverpeas.looks.aurora.service.weather.WeatherServiceRequester;
+import org.silverpeas.looks.aurora.service.weather.WeatherSettings;
 
 import java.io.IOException;
+import java.util.List;
 
 @WebService
 @Authenticated
@@ -46,6 +54,26 @@ import java.io.IOException;
 public class HomepageMobileResource extends RESTWebService {
 
   static final String RESOURCE_PATH = "aurora/homepages";
+
+  @Inject
+  private WeatherSettings weatherSettings;
+  @Inject
+  private WeatherCache weatherCache;
+
+  @GET
+  @Path("weather")
+  public Response weather(@QueryParam("city") String cityId) throws IOException {
+    configureWeather();
+    if (weatherSettings.getCities().stream().noneMatch(city -> city.getId().equals(cityId))) {
+      throw new NotFoundException();
+    }
+    String service = weatherSettings.getService();
+    var data = weatherCache.get(service + ":" + getLanguage() + ":" + cityId,
+        () -> WeatherServiceRequester.getForService(service).request(cityId));
+    return Response.ok(MobileWeatherForecast.days(data))
+        .header("Cache-Control", "private, no-store")
+        .build();
+  }
 
   @GET
   @Path("skins/{skinId}")
@@ -93,9 +121,33 @@ public class HomepageMobileResource extends RESTWebService {
     var page = store.pageForUser(basePage, userId);
     var widgets = HomepageWidgets.visibleTo(HomepageWidgets.all(store, page, getLanguage()), userId);
     return Response.ok(HomepageMobileView.render(page, store.readLayout(page), widgets,
-        user, getLanguage(), store))
+        user, getLanguage(), store, weatherDetails(widgets)))
         .header("Cache-Control", "private, no-store")
         .build();
+  }
+
+  private HomepageMobileView.Weather weatherDetails(
+      List<HomepageContentStore.Widget> widgets) {
+    if (widgets.stream().noneMatch(widget -> widget.isEnabled() && "weather".equals(widget.type()))) {
+      return null;
+    }
+    configureWeather();
+    var cities = weatherSettings.getCities();
+    if (cities.isEmpty()) {
+      return null;
+    }
+    var labels = ResourceLocator.getLocalizationBundle(
+        "org.silverpeas.looks.aurora.multilang.lookBundle", getLanguage());
+    return new HomepageMobileView.Weather(cities,
+        labels.getString("look.home.weather.today"),
+        labels.getString("look.home.weather.tomorrow"),
+        labels.getString("look.message.weatherUnvailable"));
+  }
+
+  private void configureWeather() {
+    var look = GraphicElementFactory.getLookSettings(getUser().getUserPreferences().getLook());
+    String file = look.getString("home.weather.settings", "");
+    weatherSettings.setSettingsFile(file.isBlank() ? WeatherSettings.DEFAULT_SETTINGS : file);
   }
 
   @Override
