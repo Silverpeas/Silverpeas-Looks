@@ -400,7 +400,13 @@ class HomepageContentStoreTest {
     store.saveConfigured(source, "intro", "fr", "Introduction", "<p>Bienvenue</p>", "", layout);
     store.saveConfigured(source, "intro", "en", "Introduction", "<p>Welcome</p>",
         store.read(source, "intro", "en").revision(), layout);
-    var entries = List.of(new HomepageContentStore.HomeShortcut("Formation", "/training", "", ""));
+    String filename = "10000000-0000-0000-0000-000000000002.png";
+    byte[] icon = {1, 2, 3};
+    store.saveAsset(source, "links", filename, icon);
+    String iconUrl = "/silverpeas/AuroraHomepageContent?kind=spaces&owner=WA1&widget=links"
+        + "&action=asset&name=" + filename;
+    var entries = List.of(
+        new HomepageContentStore.HomeShortcut("Formation", "/training", iconUrl, ""));
     store.saveShortcutsWidget(source, "links", "fr", "Démarches", layout,
         new HomepageContentStore.ShortcutsConfiguration(entries, true), "");
 
@@ -425,7 +431,10 @@ class HomepageContentStoreTest {
     assertEquals(1312, store.readContentMaxWidth(other));
     assertEquals("<p>Bienvenue</p>", store.read(target, "intro", "fr").html());
     assertEquals("<p>Welcome</p>", store.read(target, "intro", "en").html());
-    assertTrue(store.readWidget(target, "links", "fr").shortcutsConfiguration().tiles());
+    var shortcuts = store.readWidget(target, "links", "fr").shortcutsConfiguration();
+    assertTrue(shortcuts.tiles());
+    assertEquals(iconUrl.replace("owner=WA1", "owner=WA2"), shortcuts.entries().getFirst().iconUrl());
+    org.junit.jupiter.api.Assertions.assertArrayEquals(icon, store.readAsset(target, "links", filename));
     assertThrows(ConcurrentModificationException.class, () -> store.applyPageTemplate(target, template.id()));
 
     var intro = store.read(target, "intro", "fr");
@@ -436,6 +445,7 @@ class HomepageContentStoreTest {
     assertEquals("<p>Autre espace</p>", store.read(target, "intro", "fr").html());
     store.saveAsset(target, "intro", "10000000-0000-0000-0000-000000000001.png", new byte[]{1});
     store.applyPageTemplate(target, template.id(), store.layoutRevision(target));
+    org.junit.jupiter.api.Assertions.assertArrayEquals(icon, store.readAsset(target, "links", filename));
     assertEquals("<p>Bienvenue</p>", store.read(target, "intro", "fr").html());
     assertEquals("<p>Welcome</p>", store.read(target, "intro", "en").html());
     assertEquals(targetCss, store.readAppearance(target).css());

@@ -24,6 +24,7 @@
 package org.silverpeas.looks.aurora.homepage;
 
 import org.junit.jupiter.api.Test;
+import org.silverpeas.components.quickinfo.model.QuickInfoService;
 import org.silverpeas.looks.aurora.LookAuroraHelper;
 import org.silverpeas.looks.aurora.NewsList;
 import java.util.ArrayList;
@@ -58,15 +59,17 @@ class HomepageNewsRenderingTest {
   @Test
   void configuredApplicationsPassThroughUserAccessFiltering() throws Exception {
     var helper = helper();
-    var newsService = mock(org.silverpeas.components.quickinfo.model.QuickInfoService.class);
+    var newsService = mock(QuickInfoService.class);
     when(newsService.getVisibleNews("quickinfo12")).thenReturn(new ArrayList<>());
-    inject(helper, "quickInfoService", newsService);
     inject(helper, "admin", mock(org.silverpeas.core.admin.service.Administration.class));
-    var result = helper.getConfiguredNews(1, new HomepageContentStore.NewsConfiguration(
-        "quickinfo12 quickinfo34", 5, true, "LIST", true, ""));
-    assertEquals(NewsList.RenderingType.LIST, result.getRenderingType());
-    verify(newsService).getVisibleNews("quickinfo12");
-    verify(newsService, never()).getVisibleNews("quickinfo34");
+    try (var quickInfo = mockStatic(QuickInfoService.class)) {
+      quickInfo.when(QuickInfoService::get).thenReturn(newsService);
+      var result = helper.getConfiguredNews(1, new HomepageContentStore.NewsConfiguration(
+          "quickinfo12 quickinfo34", 5, true, "LIST", true, ""));
+      assertEquals(NewsList.RenderingType.LIST, result.getRenderingType());
+      verify(newsService).getVisibleNews("quickinfo12");
+      verify(newsService, never()).getVisibleNews("quickinfo34");
+    }
   }
 
   @Test

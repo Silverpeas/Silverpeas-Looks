@@ -27,10 +27,13 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.silverpeas.components.questionreply.model.Question;
 import org.silverpeas.core.admin.service.OrganizationController;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.admin.user.model.UserFull;
 import org.silverpeas.core.util.URLUtil;
+import org.silverpeas.looks.aurora.LookAuroraHelper;
+import org.silverpeas.looks.aurora.Questions;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -142,6 +145,34 @@ class HomepageMobileResourceTest {
     assertEquals(1, freeZone.split("data:image/png;base64,", -1).length - 1);
     assertTrue(freeZone.contains("data:image/png;base64,AQID"));
     assertTrue(rendered.get(1).html().contains("data:image/png;base64,AQID"));
+  }
+
+  @Test
+  void linksToTheQuestionDirectlyWithoutTheDesktopPermalinkRedirect(@TempDir Path directory) {
+    var widget = mock(HomepageContentStore.Widget.class);
+    when(widget.type()).thenReturn("faq");
+    when(widget.getZone()).thenReturn("main");
+    when(widget.isEnabled()).thenReturn(true);
+    var user = mock(User.class);
+    when(user.getId()).thenReturn("4");
+    var question = mock(Question.class);
+    when(question.getInstanceId()).thenReturn("questionReply7");
+    when(question.getURL()).thenReturn("searchResult?Type=Question&Id=42");
+    when(question.getTitle()).thenReturn("Congés");
+    var questions = new Questions();
+    questions.add(question);
+    try (var helper = mockStatic(LookAuroraHelper.class); var urls = mockStatic(URLUtil.class)) {
+      helper.when(() -> LookAuroraHelper.readConfiguredQuestions(null, "4")).thenReturn(questions);
+      urls.when(URLUtil::getApplicationURL).thenReturn("/silverpeas");
+      var view = HomepageMobileView.render(new HomepagePage("skins", "waves"),
+          HomepageLayout.Preset.BANNER_TWO.getLayout(), List.of(widget), user, "fr",
+          new HomepageContentStore(directory));
+      String fragment = view.rows().get(1).zones().getFirst().widgets().getFirst().html();
+      assertTrue(fragment.replace("&#61;", "=").contains(
+          "/silverpeas/RquestionReply/questionReply7/searchResult?Type=Question&amp;Id=42"),
+          fragment);
+      assertTrue(fragment.contains("Congés"));
+    }
   }
 
   @Test
