@@ -276,7 +276,8 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
   private static String faq(HomepageContentStore.Widget widget, String userId) {
     var questions = LookAuroraHelper.readConfiguredQuestions(widget.faqConfiguration(), userId);
     return questions == null ? "" : list(questions.getList().stream()
-        .map(question -> listItem(URLUtil.getApplicationURL() + question.getPermalink(),
+        .map(question -> listItem(URLUtil.getApplicationURL() + "/RquestionReply/"
+            + question.getInstanceId() + "/" + question.getURL(),
             question.getTitle())));
   }
 
