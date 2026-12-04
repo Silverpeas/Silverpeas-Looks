@@ -153,20 +153,3 @@ test('homepage loads configured asynchronous widgets independently and keeps nav
   context.changeBody('/example');
   assert.equal(link, '/silverpeas/example');
 });
-
-test('all ephemeris widgets render after DOM readiness using the existing calendar', () => {
-  const widgets = [{textContent: ''}, {textContent: ''}];
-  let ready;
-  const context = {whenSilverpeasReady: callback => callback(),
-    $: callback => { if (!ready) { ready = callback; } },
-    document: {querySelectorAll(selector) {
-      return selector === '.homepage-ephemeris-name' ? widgets : [];
-    }},
-    ephemeris: {getTodayEphemerisName: () => 'Élisabeth'},
-    sp: {ajaxRequest: () => ({loadTarget() {}})}};
-  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,
-    '../../main/webapp/look/jsp/js/homepage-main.js'), 'utf8'), context);
-  assert.equal(widgets[0].textContent, '');
-  ready();
-  assert.deepEqual(widgets.map(widget => widget.textContent), ['Élisabeth', 'Élisabeth']);
-});

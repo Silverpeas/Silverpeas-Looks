@@ -29,11 +29,6 @@ function changeBody(url) {
 
 whenSilverpeasReady(function() {
   $(function() {
-    document.querySelectorAll('.homepage-ephemeris-name').forEach(element => {
-      element.textContent = ephemeris.getTodayEphemerisName();
-    });
-  });
-  $(function() {
     document.querySelectorAll('.homepage-feed-part').forEach(element => {
       sp.ajaxRequest(element.dataset.feedUrl).loadTarget('#' + element.id);
     });
