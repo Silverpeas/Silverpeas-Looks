@@ -40,7 +40,8 @@
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="${param.kind == 'spaces' ? 'look.home.ui.usersEditor.spaceTitle' : 'look.home.ui.usersEditor.mainTitle'}"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
-    <view:script src="/look/jsp/js/homepage-news.js?v=15592-labels"/>
+    <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
+    <view:script src="/look/jsp/js/homepage-news.js?v=15592-widget-preview"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="news"/>

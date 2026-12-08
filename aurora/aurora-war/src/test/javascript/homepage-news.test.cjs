@@ -66,7 +66,7 @@ async function editor(status = 200, configured = false, publications = false, ep
   }
   vm.runInNewContext(source, {URL, URLSearchParams, FormData: Multipart, XMLHttpRequest: XHR,
     document: {getElementById(id) { return controls[id] || null; }},
-    window: {auroraHomepageMessage: key => key, AuroraSelectedUsers: {load(users) { controls.selectedUsers = users; }}, AuroraHomeShortcuts: {
+    window: {auroraHomepageMessage: key => key, AuroraWidgetPreview: {submit: () => false}, AuroraSelectedUsers: {load(users) { controls.selectedUsers = users; }}, AuroraHomeShortcuts: {
       initializeVisibility(groups) { controls.visibilityGroups = groups; },
       load(entries, upload) { controls.entries = entries; controls.upload = upload; },
       serialize(body) { body.set('count', controls.entries.length); controls.entries.forEach((entry, index) => Object.keys(entry).forEach(key => body.set('entry.' + index + '.' + key, entry[key]))); }

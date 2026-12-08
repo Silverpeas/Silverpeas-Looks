@@ -124,6 +124,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     try {
       const data = new URLSearchParams({html: editor.getData(), title: title.value, revision,
         zone: zone.value, order: order.value, enabled: String(enabled.checked)});
+      if (window.AuroraWidgetPreview.submit(event, url('save'), data, csrf)) { return; }
       const content = await request(url('save'), {
         method: 'POST', headers: {'X-Aurora-CSRF': csrf}, body: data
       });

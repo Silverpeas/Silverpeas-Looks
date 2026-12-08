@@ -90,7 +90,7 @@
       </c:when>
       <c:when test="${messageGroup == 'selected-users'}">
         <c:set var="messageIds">
-          retirer, 100-utilisateurs-maximum, aucun-autre-utilisateur-trouve
+          retirer, 100-utilisateurs-maximum, selection-ineligible
         </c:set>
       </c:when>
       <c:when test="${messageGroup == 'shortcuts-editor'}">

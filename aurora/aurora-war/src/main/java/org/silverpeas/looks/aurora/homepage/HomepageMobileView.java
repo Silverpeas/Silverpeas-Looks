@@ -118,6 +118,7 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
         case "events" -> space ? events(widget, spaceId, user.getId(), language) : "";
         case "publications" -> publications(widget, spaceId, user.getId());
         case "users", "selectedUsers" -> users(widget, spaceId, user, language);
+        case "spaceAdmins" -> spaceAdmins(page, widget, language);
         case "navigation" -> space ? navigation(widget, spaceId, user.getId(), language) : "";
         case "image" -> image(store, page, widget);
         case "faq" -> faq(widget, user.getId());
@@ -187,7 +188,7 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
       }
       String html = policies.apply(widget).sanitize(fragments.apply(widget));
       Weather widgetWeather = "weather".equals(widget.type()) ? weather : null;
-      if (!html.isBlank() || widgetWeather != null) {
+      if (!html.isBlank() || "search".equals(widget.type()) || widgetWeather != null) {
         byZone.getOrDefault(widget.getZone(), firstZone)
             .add(new Widget(widget.id(), widget.type(), widget.getTitle(), html, widgetWeather));
       }
@@ -302,6 +303,19 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
           String details = userDetails(organization, viewer, member, fields, language);
           return "<li>" + image + escape(member.getDisplayedName()) + details + "</li>";
         }));
+  }
+
+  private static String spaceAdmins(HomepagePage page, HomepageContentStore.Widget widget,
+      String language) {
+    if (!"spaces".equals(page.kind())) {
+      return "";
+    }
+    String html = list(HomepageWidgets.spaceAdmins(page, List.of(widget)).stream()
+        .map(admin -> "<li>" + illustration(URLUtil.getApplicationURL() + admin.getSmallAvatar())
+            + escape(admin.getDisplayedName()) + "</li>"));
+    return html.isEmpty()
+        ? "<p>" + escape(HomepageWidgets.label("look.home.widget.spaceAdmins.empty", language)) + "</p>"
+        : html;
   }
 
   private static String userDetails(OrganizationController organization, User viewer, User member,

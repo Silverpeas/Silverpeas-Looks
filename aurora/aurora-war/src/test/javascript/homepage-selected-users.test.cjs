@@ -27,42 +27,48 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-test('picker searches, adds and removes choices without duplicating users', async () => {
+test('standard picker adds eligible users in order and lets the editor remove them', async () => {
   class Element {
-    constructor() { this.children = []; this.handlers = {}; this.value = ''; this.attributes = {}; }
+    constructor() { this.children = []; this.handlers = {}; this.dataset = {}; }
     append(...items) { this.children.push(...items); }
     replaceChildren() { this.children = []; }
     addEventListener(type, callback) { this.handlers[type] = callback; }
-    setAttribute(key, value) { this.attributes[key] = value; }
-    get childElementCount() { return this.children.length; }
-    focus() {}
+    setAttribute() {}
+    querySelector() { return null; }
   }
   const elements = {};
-  for (const id of ['selected-users-search', 'selected-users-results', 'selected-users-list',
-    'news-user-ids', 'selected-users-status']) { elements[id] = new Element(); }
-  const document = {getElementById: id => elements[id], createElement: () => new Element(), addEventListener() {}};
-  let runTimer;
-  let query;
-  const window = {};
+  for (const id of ['selected-users-picker', 'selected-users-list', 'news-user-ids', 'selected-users-status']) {
+    elements[id] = new Element();
+    elements[id].id = id;
+  }
+  const document = {getElementById: id => elements[id], createElement: () => new Element()};
+  let options;
+  const window = {
+    UserGroupSelect: function(configuration) { options = configuration; },
+    auroraHomepageMessage: key => key
+  };
   vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,
-    '../../main/webapp/look/jsp/js/homepage-selected-users.js'), 'utf8'),
-  {window, document, clearTimeout() {}, setTimeout(callback) { runTimer = callback; }});
-  window.AuroraSelectedUsers.load([{id: '1', label: 'Alice'}], async (action, body, token, parameters) => {
-    assert.equal(action, 'selectableUsers');
-    query = parameters.q;
-    return {users: [{id: '1', label: 'Alice'}, {id: '2', label: '<Bob>'}]};
+    '../../main/webapp/look/jsp/js/homepage-selected-users.js'), 'utf8'), {window, document});
+  const waitForSelection = window.AuroraSelectedUsers.load([{id: '1', label: 'Alice'}],
+    async (action, body, token, parameters) => {
+      assert.equal(action, 'selectableUsers');
+      assert.equal(parameters.ids, '2 3');
+      return {users: [{id: '2', label: '<Bob>'}]};
+    });
+  assert.equal(options.rootContainerId, 'selected-users-picker');
+  assert.equal(options.selectionType, 'USER');
+  assert.equal(options.multiple, true);
+  let cleared = false;
+  options.onChange({
+    getSelectedUserIds: () => ['1', '2', '2', '3'],
+    removeAll: () => { cleared = true; }
   });
-  const input = elements['selected-users-search'];
-  input.value = 'Bo';
-  input.handlers.input();
-  await runTimer();
-  assert.equal(query, 'Bo');
-  assert.equal(elements['selected-users-results'].children.length, 1);
-  const choice = elements['selected-users-results'].children[0].children[0];
-  assert.equal(choice.textContent, '<Bob>');
-  choice.handlers.click();
+  await waitForSelection();
+  assert.equal(cleared, true);
   assert.equal(elements['news-user-ids'].value, '1 2');
-  assert.equal(elements['selected-users-results'].hidden, true);
-  elements['selected-users-list'].children[0].children[1].handlers.click();
+  assert.equal(elements['selected-users-status'].textContent, 'selected-users.selection-ineligible');
+  const [alice, bob] = elements['selected-users-list'].children;
+  assert.equal(bob.children[0].textContent, '<Bob>');
+  alice.children[1].handlers.click();
   assert.equal(elements['news-user-ids'].value, '2');
 });

@@ -36,12 +36,13 @@
   <view:sp-head-part>
     <title><c:out value="${auroraWidgetTitle}"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-extension-v5"/>
+    <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <view:window><view:frame>
       <main class="homepage-content-editor">
         <h1><c:out value="${auroraWidgetTitle}"/></h1>
-        <form method="post" action="<c:url value='/AuroraHomepageContent'/>">
+        <form id="homepage-extension-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
           <input type="hidden" name="action" value="extensionEditor">
           <input type="hidden" name="kind" value="<c:out value='${homepageKind}'/>">
           <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">

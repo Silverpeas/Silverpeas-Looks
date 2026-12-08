@@ -90,6 +90,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       enabled: control('news-enabled').checked});
     ['title', 'zone', 'order', 'size', 'display'].forEach(key => body.set(key, control('news-' + key).value));
     try {
+      if (window.AuroraWidgetPreview.submit(event, endpoint('saveMedias'), body, csrf)) { return; }
       await request('saveMedias', body, csrf);
       window.location.href = endpoint('manage').toString();
     } catch (error) { status.textContent = error.message; }

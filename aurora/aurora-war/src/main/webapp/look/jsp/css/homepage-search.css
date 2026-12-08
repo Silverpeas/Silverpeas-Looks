@@ -34,3 +34,8 @@ html, body.homepage-search-document {
 .homepage-search-document fieldset { min-width: 0; }
 .homepage-search-document select { max-width: 100%; }
 .homepage-search-document .accessibility { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+
+.homepage-search-document button.homepage-search-submit {
+  background: var(--color-flashy-principale, #5f9d15);
+  color: #141414;
+}

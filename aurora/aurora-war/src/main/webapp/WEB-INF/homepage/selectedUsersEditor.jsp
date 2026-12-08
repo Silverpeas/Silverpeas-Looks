@@ -39,9 +39,11 @@
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="look.home.ui.selectedUsersEditor.configurer.les.utilisateurs.selectionnes"/></title>
+    <view:includePlugin name="listOfUsersAndGroups"/>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-selected-users-v1"/>
-    <view:script src="/look/jsp/js/homepage-news.js?v=15592-labels"/>
-    <view:script src="/look/jsp/js/homepage-selected-users.js?v=15592-labels"/>
+    <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
+    <view:script src="/look/jsp/js/homepage-news.js?v=15592-standard-picker"/>
+    <view:script src="/look/jsp/js/homepage-selected-users.js?v=15592-standard-picker"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="news,selected-users"/>
@@ -69,11 +71,7 @@
                 </div>
               </div>
               <div class="homepage-field homepage-user-picker">
-                <label for="selected-users-search"><fmt:message key="look.home.ui.selectedUsersEditor.utilisateurs"/></label>
-                <p id="selected-users-help"><fmt:message key="${param.kind == 'spaces' ? 'look.home.ui.selectedUsersEditor.spaceHelp' : 'look.home.ui.selectedUsersEditor.mainHelp'}"/></p>
-                <input id="selected-users-search" type="search" autocomplete="off" maxlength="100"
-                    aria-describedby="selected-users-help" aria-controls="selected-users-results" aria-expanded="false">
-                <ul id="selected-users-results" class="homepage-user-results" hidden></ul>
+                <div id="selected-users-picker" data-label="<c:out value='${auroraLabel1}'/>"></div>
                 <ul id="selected-users-list" class="homepage-selected-users" aria-label="<c:out value='${auroraLabel1}'/>"></ul>
                 <p id="selected-users-status" role="status" aria-live="polite"></p>
                 <input id="news-user-ids" type="hidden" value="">

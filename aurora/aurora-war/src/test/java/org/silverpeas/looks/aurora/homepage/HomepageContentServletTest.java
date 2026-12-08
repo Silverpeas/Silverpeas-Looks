@@ -1394,6 +1394,32 @@ class HomepageContentServletTest {
   }
 
   @Test
+  void selectedUsersPanelFiltersRequestedIdsForTheSpace() throws Exception {
+    when(request.getParameter("action")).thenReturn("selectableUsers");
+    when(request.getParameter("kind")).thenReturn("spaces");
+    when(request.getParameter("owner")).thenReturn("WA1");
+    when(request.getParameter("ids")).thenReturn("12 99");
+    when(user.isAccessAdmin()).thenReturn(true);
+    var helper = (org.silverpeas.looks.aurora.LookAuroraHelper)
+        session.getAttribute("Silverpeas_LookHelper");
+    var alice = new UserDetail();
+    alice.setId("12");
+    alice.setFirstName("Alice");
+    alice.setLastName("Martin");
+    var configuration = new HomepageContentStore.UsersConfiguration("", 100, false, "", "12 99");
+    when(helper.getConfiguredSelectedUsers("WA1", configuration)).thenReturn(
+        new org.silverpeas.looks.aurora.NewUsersList(java.util.List.of(alice)));
+
+    servlet.doGet(request, response);
+
+    verify(response, never()).sendError(anyInt());
+    verify(helper).getConfiguredSelectedUsers("WA1", configuration);
+    assertTrue(output.toString().contains("Alice"));
+    assertTrue(output.toString().contains("12"));
+    assertFalse(output.toString().contains("99"));
+  }
+
+  @Test
   void selectedUsersAutocompleteRequiresManagement() throws Exception {
     when(request.getParameter("action")).thenReturn("selectableUsers");
     when(request.getParameter("kind")).thenReturn("spaces");

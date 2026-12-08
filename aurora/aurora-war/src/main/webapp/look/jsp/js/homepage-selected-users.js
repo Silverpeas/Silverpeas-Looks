@@ -23,15 +23,11 @@
  */
 window.AuroraSelectedUsers = {
   load(initial, request) {
-    const input = document.getElementById('selected-users-search');
-    const results = document.getElementById('selected-users-results');
+    const picker = document.getElementById('selected-users-picker');
     const list = document.getElementById('selected-users-list');
     const value = document.getElementById('news-user-ids');
     const status = document.getElementById('selected-users-status');
     let selected = initial || [];
-    let timer;
-    let sequence = 0;
-    const close = () => { results.hidden = true; input.setAttribute('aria-expanded', 'false'); };
     const render = () => {
       value.value = selected.map(user => user.id).join(' ');
       list.replaceChildren();
@@ -47,67 +43,45 @@ window.AuroraSelectedUsers = {
         remove.addEventListener('click', () => {
           selected = selected.filter(person => person.id !== user.id);
           render();
-          input.focus();
+          picker.querySelector('input:not([type="hidden"])')?.focus();
         });
         item.append(label, remove);
         list.append(item);
       });
     };
-    input.addEventListener('input', () => {
-      clearTimeout(timer);
-      const current = ++sequence;
-      close();
-      status.textContent = '';
-      const query = input.value.trim();
-      if (query.length < 2) { return; }
-      timer = setTimeout(async () => {
-        try {
-          const data = await request('selectableUsers', null, null, {q: query});
-          if (current !== sequence) { return; }
-          results.replaceChildren();
-          data.users.filter(user => !selected.some(person => person.id === user.id)).forEach(user => {
-            const item = document.createElement('li');
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.textContent = user.label;
-            button.addEventListener('click', () => {
-              if (selected.length >= 100) { status.textContent = window.auroraHomepageMessage("selected-users.100-utilisateurs-maximum"); return; }
-              selected.push(user);
-              render();
-              input.value = '';
-              ++sequence;
-              close();
-              input.focus();
-            });
-            item.append(button);
-            results.append(item);
-          });
-          results.hidden = !results.childElementCount;
-          input.setAttribute('aria-expanded', String(!results.hidden));
-          status.textContent = results.hidden ? window.auroraHomepageMessage("selected-users.aucun-autre-utilisateur-trouve") : '';
-        } catch (error) { if (current === sequence) { status.textContent = error.message; } }
-      }, 250);
-    });
-    input.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { ++sequence; close(); }
-      if (event.key === 'ArrowDown' && !results.hidden) {
-        event.preventDefault();
-        results.querySelector('button')?.focus();
+    let pending = Promise.resolve();
+    new window.UserGroupSelect({
+      rootContainerId: picker.id,
+      selectionType: 'USER',
+      multiple: true,
+      noSelectionClear: true,
+      userPanelButtonLabel: picker.dataset.label,
+      onChange(selection) {
+        const ids = [...new Set(selection.getSelectedUserIds().map(String))];
+        if (!ids.length) { return pending; }
+        selection.removeAll();
+        pending = pending.then(async () => {
+          const existing = new Set(selected.map(user => user.id));
+          const candidates = ids.filter(id => !existing.has(id));
+          if (!candidates.length) { return; }
+          const remaining = 100 - selected.length;
+          if (!remaining) {
+            status.textContent = window.auroraHomepageMessage("selected-users.100-utilisateurs-maximum");
+            return;
+          }
+          const requested = candidates.slice(0, 100);
+          const data = await request('selectableUsers', null, null, {ids: requested.join(' ')});
+          selected.push(...data.users.slice(0, 100 - selected.length));
+          render();
+          status.textContent = candidates.length > requested.length || data.users.length > remaining
+            ? window.auroraHomepageMessage("selected-users.100-utilisateurs-maximum")
+            : data.users.length !== requested.length
+              ? window.auroraHomepageMessage("selected-users.selection-ineligible") : '';
+        }).catch(error => { status.textContent = error.message; });
+        return pending;
       }
-    });
-    results.addEventListener('keydown', event => {
-      const buttons = Array.from(results.querySelectorAll('button'));
-      const index = buttons.indexOf(document.activeElement);
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        const next = index + (event.key === 'ArrowDown' ? 1 : -1);
-        (buttons[next] || input).focus();
-      }
-      if (event.key === 'Escape') { ++sequence; close(); input.focus(); }
-    });
-    document.addEventListener('click', event => {
-      if (!event.target.closest('.homepage-user-picker')) { ++sequence; close(); }
     });
     render();
+    return () => pending;
   }
 };

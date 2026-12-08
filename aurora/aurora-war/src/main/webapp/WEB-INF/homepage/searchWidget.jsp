@@ -38,7 +38,7 @@
 <view:sp-page>
   <view:sp-head-part>
     <view:includePlugin name="pdc"/>
-    <view:link href="/look/jsp/css/homepage-search.css?version=15592-weather-v2"/>
+    <view:link href="/look/jsp/css/homepage-search.css?version=15592-search-button"/>
     <view:script src="/look/jsp/js/homepage-search-frame.js?version=15592-spaces-v1"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-search-document">
@@ -80,7 +80,7 @@
               <fieldset id="used_pdc" class="skinFieldset"></fieldset>
             </c:otherwise>
           </c:choose>
-          <button type="submit" class="sp_button"><c:out value="${labelSearchButton}"/></button>
+          <button type="submit" class="sp_button homepage-search-submit"><c:out value="${labelSearchButton}"/></button>
         </form>
       </c:otherwise>
     </c:choose>

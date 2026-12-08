@@ -51,7 +51,8 @@ class HomepageJspCompatibilityTest {
     var web = Path.of("src/main/webapp");
     String editor = Files.readString(web.resolve("WEB-INF/homepage/selectedUsersEditor.jsp"));
     assertTrue(editor.contains("data-widget-type=\"selectedUsers\""));
-    assertTrue(editor.contains("selected-users-search"));
+    assertTrue(editor.contains("selected-users-picker"));
+    assertTrue(editor.contains("name=\"listOfUsersAndGroups\""));
     assertTrue(editor.contains("homepage-selected-users.js"));
     String tag = Files.readString(web.resolve("WEB-INF/tags/silverpeas/look/displayHomepageWidgets.tag"));
     assertTrue(tag.contains("widget.type == 'selectedUsers' or widget.type == 'users'"));

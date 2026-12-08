@@ -40,6 +40,7 @@
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-shortcut-stripes-v1"/>
     <view:includePlugin name="listOfUsersAndGroups"/>
     <view:script src="/look/jsp/js/homepage-shortcuts-editor.js?v=15592-visibility"/>
+    <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
     <view:script src="/look/jsp/js/homepage-news.js?v=15592-shortcut-visibility"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
