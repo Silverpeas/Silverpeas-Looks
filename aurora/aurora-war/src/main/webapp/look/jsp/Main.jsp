@@ -77,6 +77,8 @@
   response.setHeader("Cache-Control", "private, no-store");
   request.setAttribute("homepageLanguage", homepageLanguage);
   request.setAttribute("homepageBaseOwner", homepagePage.owner());
+  request.setAttribute("homepageWidgetEditing", HomepageContentServlet.canManageTemplates(homepageController)
+      && widgetPreview == null && previewReference == null);
   request.setAttribute("homepageOwner", homepagePage.reference());
   LookAuroraHelper homepageHelper = (LookAuroraHelper) session.getAttribute("Silverpeas_LookHelper");
   java.util.List<HomepageContentStore.Widget> homepageWidgets = HomepageWidgets.visibleTo(
@@ -147,8 +149,11 @@
     <view:script src="/look/jsp/js/homepage-media-viewer.js?version=15592-v3"/>
     <view:link href="/look/jsp/css/homepage-medias.css?version=15592-viewer-v4"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v7"/>
-    <view:link href="/look/jsp/css/homepage-main.css?version=15592-shortcut-presentations-v2"/>
-    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-news-v6"/>
+    <view:link href="/look/jsp/css/homepage-main.css?version=15592-widget-edit-v2"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-widget-edit-v2"/>
+    <c:if test="${homepageWidgetEditing}">
+      <view:script src="/look/jsp/js/homepage-widget-edit.js?version=1"/>
+    </c:if>
     <view:script src="/look/jsp/js/homepage-width.js?version=15592-width-v1"/>
     <script type="text/javascript" src="js/responsiveslides.min.js"></script>
     <view:script src="/look/jsp/js/homepage-feeds.js?version=15592-weather-v2"/>
@@ -173,10 +178,7 @@
   <c:if test="${homepageAdmin and empty auroraWidgetPreview}">
     <details class="homepage-administration">
       <summary aria-label="Configurer l’accueil général" title="Configurer l’accueil général">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11z"/>
-        </svg>
+        <%@ include file="/WEB-INF/homepage/editIcon.jspf" %>
       </summary>
       <ul>
         <c:forTokens items="manage,appearance,savePageTemplate" delims="," var="homepageAction">

@@ -1034,6 +1034,19 @@ public class HomepageContentStore {
     public ImageConfiguration getImageConfiguration() { return imageConfiguration; }
     public String getType() { return type; }
     public boolean isExtension() { return HomepageWidgetExtensions.isExtension(type); }
+
+    public String getEditorAction() {
+      if (isExtension()) {
+        return "extensionEditor";
+      }
+      return switch (type) {
+        case "medias", "selectedUsers", "spaceAdmins", "image", "navigation", "weather",
+            "bookmarks", "search", "news", "publications", "ephemeris", "events", "rss", "faq",
+            "users", "subscriptions", "shortcuts" -> type + "Editor";
+        default -> "editor";
+      };
+    }
+
     public java.util.Map<String, String> getExtensionSettings() { return extensionSettings; }
     public String getId() { return id; }
     public String getTitle() { return content.title(); }

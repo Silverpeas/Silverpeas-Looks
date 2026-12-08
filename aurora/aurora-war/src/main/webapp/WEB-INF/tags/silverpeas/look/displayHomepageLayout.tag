@@ -23,6 +23,8 @@
  --%>
 <%@ tag pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <%@ taglib tagdir="/WEB-INF/tags/silverpeas/look" prefix="viewTags" %>
 <c:set var="layoutZones" value="${requestScope.homepageLayout.zoneIds}"/>
 <div class="homepage-layout" data-row-gap="${requestScope.homepageLayout.rowGap}"
@@ -41,3 +43,13 @@
     </div>
   </c:forEach>
 </div>
+<c:if test="${requestScope.homepageWidgetEditing}">
+  <view:setBundle bundle="${sessionScope.Silverpeas_LookHelper.localizedBundle}" var="widgetEditBundle"/>
+  <fmt:message var="widgetEditTitle" key="look.home.ui.manage.modifier" bundle="${widgetEditBundle}"/>
+  <dialog class="homepage-widget-edit-dialog" aria-label="<c:out value='${widgetEditTitle}'/>">
+    <form method="dialog">
+      <button type="submit" class="simple-button"><fmt:message key="look.home.ui.common.back" bundle="${widgetEditBundle}"/></button>
+    </form>
+    <iframe title="<c:out value='${widgetEditTitle}'/>"></iframe>
+  </dialog>
+</c:if>
