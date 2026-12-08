@@ -23,6 +23,8 @@
  --%>
 <%@ tag pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <%@ taglib tagdir="/WEB-INF/tags/silverpeas/look" prefix="viewTags" %>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <%@ attribute name="publications" required="true" type="java.util.Map" %>
@@ -36,6 +38,7 @@
 <%@ attribute name="layoutZones" type="java.util.Set" required="false" %>
 <c:forEach items="${widgets}" var="widget">
   <c:if test="${widget.enabled and (widget.zone == zone or (fallbackForUnknownZones and not layoutZones.contains(widget.zone)))}">
+    <c:set var="renderedWidget">
     <c:choose>
       <c:when test="${widget.extension}">
         <c:set var="extension" value="${requestScope.homepageWidgetExtensions[widget.type]}"/>
@@ -231,5 +234,26 @@
         </section>
       </c:otherwise>
     </c:choose>
+    </c:set>
+    ${renderedWidget}
+    <c:if test="${requestScope.homepageWidgetEditing and not empty fn:trim(renderedWidget)}">
+      <c:url value="/AuroraHomepageContent" var="widgetEditUrl">
+        <c:param name="action" value="${widget.editorAction}"/>
+        <c:param name="kind" value="${homepageKind}"/>
+        <c:param name="owner" value="${homepageOwner}"/>
+        <c:param name="widget" value="${widget.id}"/>
+        <c:param name="language" value="${homepageLanguage}"/>
+      </c:url>
+      <view:setBundle bundle="${sessionScope.Silverpeas_LookHelper.localizedBundle}" var="widgetEditBundle"/>
+      <fmt:message var="editWidgetLabel" key="look.home.ui.manage.modifier" bundle="${widgetEditBundle}"/>
+      <template class="homepage-widget-edit-action">
+        <button type="button" class="homepage-widget-edit-button"
+                data-editor-url="<c:out value='${widgetEditUrl}'/>"
+                aria-haspopup="dialog" aria-label="<c:out value='${editWidgetLabel} ${widget.title}'/>"
+                title="<c:out value='${editWidgetLabel} ${widget.title}'/>">
+          <%@ include file="/WEB-INF/homepage/editIcon.jspf" %>
+        </button>
+      </template>
+    </c:if>
   </c:if>
 </c:forEach>

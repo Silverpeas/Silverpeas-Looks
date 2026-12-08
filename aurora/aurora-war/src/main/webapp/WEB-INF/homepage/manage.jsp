@@ -490,7 +490,7 @@
           <template class="homepage-widget-source">
             <c:forEach items="${homepageWidgets}" var="widget">
               <c:url value="/AuroraHomepageContent" var="editUrl">
-                <c:param name="action" value="${widget.extension ? 'extensionEditor' : widget.type == 'medias' ? 'mediasEditor' : widget.type == 'selectedUsers' ? 'selectedUsersEditor' : widget.type == 'spaceAdmins' ? 'spaceAdminsEditor' : widget.type == 'image' ? 'imageEditor' : widget.type == 'navigation' ? 'navigationEditor' : widget.type == 'weather' ? 'weatherEditor' : widget.type == 'bookmarks' ? 'bookmarksEditor' : widget.type == 'search' ? 'searchEditor' : widget.type == 'news' ? 'newsEditor' : (widget.type == 'publications' ? 'publicationsEditor' : (widget.type == 'ephemeris' ? 'ephemerisEditor' : (widget.type == 'events' ? 'eventsEditor' : (widget.type == 'rss' ? 'rssEditor' : (widget.type == 'faq' ? 'faqEditor' : (widget.type == 'users' ? 'usersEditor' : (widget.type == 'subscriptions' ? 'subscriptionsEditor' : (widget.type == 'shortcuts' ? 'shortcutsEditor' : 'editor'))))))))}"/>
+                <c:param name="action" value="${widget.editorAction}"/>
                 <c:param name="kind" value="${param.kind}"/>
                 <c:param name="owner" value="${param.owner}"/>
                 <c:param name="widget" value="${widget.id}"/>

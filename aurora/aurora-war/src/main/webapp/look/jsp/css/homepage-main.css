@@ -34,7 +34,8 @@ html, body {
   color: #23352e;
 }
 
-.homepage-administration summary {
+.homepage-administration summary,
+.homepage-widget-editable > .homepage-widget-edit-button {
   display: grid;
   place-items: center;
   width: 2rem;
@@ -43,6 +44,7 @@ html, body {
   border: 1px solid #bccac3;
   border-radius: .4rem;
   background: #fff;
+  color: inherit;
   cursor: pointer;
   list-style: none;
 }
@@ -73,7 +75,8 @@ html, body {
   color: inherit;
 }
 
-.homepage-administration :is(a, summary):is(:hover, :focus-visible) {
+.homepage-administration :is(a, summary):is(:hover, :focus-visible),
+.homepage-widget-editable > .homepage-widget-edit-button:is(:hover, :focus-visible) {
   background: #edf4ef;
 }
 

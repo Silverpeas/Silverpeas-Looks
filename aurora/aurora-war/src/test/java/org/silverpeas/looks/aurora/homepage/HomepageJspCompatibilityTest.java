@@ -30,6 +30,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.tools.DiagnosticCollector;
 import javax.tools.JavaFileObject;
 import javax.tools.ToolProvider;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -39,12 +40,33 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class HomepageJspCompatibilityTest {
   @TempDir
   Path temporary;
+
+  @Test
+  void widgetSettingsAreAvailableFromAuthorizedHomepages() throws IOException {
+    Path web = Path.of("src/main/webapp");
+    for (String page : List.of("Main.jsp", "spaceHomePage.jsp")) {
+      String homepage = Files.readString(web.resolve("look/jsp").resolve(page));
+      assertTrue(homepage.contains("homepageWidgetEditing"));
+      assertTrue(homepage.contains("widgetPreview == null && previewReference == null"));
+      assertTrue(homepage.contains("homepage-widget-edit.js"));
+    }
+    String layout = Files.readString(
+        web.resolve("WEB-INF/tags/silverpeas/look/displayHomepageLayout.tag"));
+    assertTrue(layout.contains("requestScope.homepageWidgetEditing"));
+    assertTrue(layout.contains("<dialog class=\"homepage-widget-edit-dialog\""));
+    String widgets = Files.readString(
+        web.resolve("WEB-INF/tags/silverpeas/look/displayHomepageWidgets.tag"));
+    assertTrue(widgets.contains("requestScope.homepageWidgetEditing"));
+    assertTrue(widgets.contains("${widget.editorAction}"));
+    assertTrue(widgets.contains("name=\"owner\" value=\"${homepageOwner}\""));
+  }
 
   @Test
   void selectedUsersHavePickerAndRenderOnBothHomepageTypes() throws Exception {
@@ -111,7 +133,9 @@ class HomepageJspCompatibilityTest {
   void imageIsAvailableInBothCataloguesAndUsesScopedAssetsAndEscapedAttributes() throws Exception {
     String catalogue = Files.readString(Path.of("src/main/webapp/WEB-INF/homepage/manage.jsp"));
     assertTrue(catalogue.contains("${addImageUrl}"));
-    assertTrue(catalogue.contains("widget.type == 'image' ? 'imageEditor'"));
+    assertTrue(catalogue.contains("${widget.editorAction}"));
+    assertEquals("imageEditor",
+        new HomepageContentStore.Widget("image", null, "image", null, 0).getEditorAction());
     String widgets = Files.readString(Path.of("src/main/webapp/WEB-INF/tags/silverpeas/look/displayHomepageWidgets.tag"));
     assertTrue(widgets.contains("widget.type == 'image'"));
     assertTrue(widgets.contains("${widget.imageConfiguration.fileName}"));
