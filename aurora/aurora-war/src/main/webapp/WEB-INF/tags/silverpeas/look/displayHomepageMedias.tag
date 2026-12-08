@@ -23,11 +23,15 @@
  --%>
 <%@ tag pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <%@ attribute name="medias" required="true" type="java.util.List" %>
 <%@ attribute name="title" required="true" type="java.lang.String" %>
 <%@ attribute name="display" required="true" type="java.lang.String" %>
+<%@ attribute name="showMediaNames" required="true" type="java.lang.Boolean" %>
 <%@ attribute name="id" required="true" type="java.lang.String" %>
+<c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
+<view:setBundle bundle="${lookHelper.localizedBundle}"/>
 <view:setConstant var="homepageMediaResolution" constant="org.silverpeas.components.gallery.constant.MediaResolution.PREVIEW"/>
 <section class="secteur-container homepage-medias" data-display="${display}" id="<c:out value='${id}'/>">
   <h4><c:out value="${title}"/></h4>
@@ -43,13 +47,58 @@
       </c:if>
       <ul class="homepage-medias-list" tabindex="${display == 'carousel' ? '0' : '-1'}" aria-label="Derniers médias">
         <c:forEach var="media" items="${medias}">
-          <li class="homepage-medias-slide"><a href="<c:out value='${media.permalink}'/>">
-            <div class="homepage-medias-visual"><img src="<c:out value='${media.getApplicationThumbnailUrl(homepageMediaResolution)}'/>" alt="" loading="lazy"></div>
-            <span class="homepage-medias-caption"><c:out value="${media.title}"/></span>
-          </a></li>
+          <c:set var="viewablePhoto" value="${media.type.isPhoto() && media.isPreviewable()}"/>
+          <c:set var="viewableVideo" value="${media.type.isVideo()}"/>
+          <li class="homepage-medias-slide">
+            <a href="<c:out value='${media.permalink}'/>"
+               data-viewer-type="${viewablePhoto ? 'photo' : viewableVideo ? 'video' : ''}"
+               data-viewer-src="<c:out value='${(viewablePhoto || viewableVideo) ? media.applicationOriginalUrl : ""}'/>">
+            <div class="homepage-medias-visual">
+              <img src="<c:out value='${media.getApplicationThumbnailUrl(homepageMediaResolution)}'/>" alt="" loading="lazy">
+              <c:if test="${(display == 'featured' || display == 'mosaic') && media.type.isVideo()}">
+                <span class="homepage-medias-play" aria-hidden="true">&#9654;</span>
+              </c:if>
+            </div>
+            <span class="homepage-medias-caption${showMediaNames ? '' : ' homepage-medias-caption-hidden'}"><c:out value="${media.title}"/></span>
+            </a>
+          </li>
         </c:forEach>
       </ul>
       </div>
+      <dialog class="homepage-media-viewer" aria-labelledby="<c:out value='${id}'/>-viewer-title">
+        <div class="homepage-media-viewer-panel">
+          <header class="homepage-media-viewer-header">
+            <h5 id="<c:out value='${id}'/>-viewer-title" data-viewer-title aria-live="polite"></h5>
+            <button type="button" data-viewer-fullscreen hidden aria-pressed="false"
+                    aria-label="<fmt:message key='look.home.mediaViewer.fullscreen'/>">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="viewer-enter-fullscreen" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+                <path class="viewer-exit-fullscreen" d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/>
+              </svg>
+            </button>
+            <button type="button" class="homepage-media-viewer-close" data-viewer-close autofocus
+                    aria-label="<fmt:message key='look.home.mediaViewer.close'/>">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </header>
+          <div class="homepage-media-viewer-stage">
+            <button type="button" data-viewer-step="-1"
+                    aria-label="<fmt:message key='look.home.mediaViewer.previous'/>">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+            </button>
+            <div class="homepage-media-viewer-content" data-viewer-content></div>
+            <p data-viewer-error hidden role="status"><fmt:message key="look.home.mediaViewer.unavailable"/></p>
+            <button type="button" data-viewer-step="1"
+                    aria-label="<fmt:message key='look.home.mediaViewer.next'/>">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <footer class="homepage-media-viewer-footer">
+            <span data-viewer-position></span>
+            <a data-viewer-gallery><fmt:message key="look.home.mediaViewer.openGallery"/></a>
+          </footer>
+        </div>
+      </dialog>
       <c:if test="${display == 'carousel'}"><p class="homepage-medias-position" aria-live="polite" aria-atomic="true"></p></c:if>
     </c:otherwise>
   </c:choose>

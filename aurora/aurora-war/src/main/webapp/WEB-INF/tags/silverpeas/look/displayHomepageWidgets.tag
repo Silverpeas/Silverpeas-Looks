@@ -71,7 +71,7 @@
         </div>
       </c:when>
       <c:when test="${widget.type == 'medias'}">
-        <viewTags:displayHomepageMedias display="${widget.mediaConfiguration.display}" medias="${requestScope.homepageMedias[widget.id]}" title="${widget.title}" id="homepage-widget-${widget.id}"/>
+        <viewTags:displayHomepageMedias showMediaNames="${widget.mediaConfiguration.showMediaNames}" display="${widget.mediaConfiguration.display}" medias="${requestScope.homepageMedias[widget.id]}" title="${widget.title}" id="homepage-widget-${widget.id}"/>
       </c:when>
       <c:when test="${widget.type == 'news'}">
         <viewTags:displayNews listOfNews="${news[widget.id]}" id="homepage-widget-${widget.id}" title="${widget.title}" spaceId="${homepageKind == 'spaces' ? homepageBaseOwner : ''}" showMoreNews="${widget.newsConfiguration.showMoreNews}" showAllNews="${widget.newsConfiguration.showAllNews}"/>
@@ -153,10 +153,11 @@
             <c:param name="auroraWidgetPreview" value="${auroraWidgetPreview}"/>
           </c:if>
         </c:url>
-        <div id="homepage-content-${widget.id}" class="homepage-bookmarks">
+        <section id="homepage-content-${widget.id}" class="secteur-container homepage-bookmarks">
+          <c:if test="${not empty widget.title}"><h4><c:out value="${widget.title}"/></h4></c:if>
           <iframe class="homepage-search-frame homepage-bookmarks-frame" title="<c:out value='${empty widget.title ? "Favoris personnels" : widget.title}'/>"
               src="<c:out value='${bookmarksUrl}'/>"></iframe>
-        </div>
+        </section>
       </c:when>
       <c:when test="${widget.type == 'search'}">
         <c:url value="/AuroraHomepageContent" var="searchUrl">

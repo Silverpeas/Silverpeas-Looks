@@ -42,7 +42,29 @@ html, body.homepage-bookmarks-document {
   display: none;
 }
 
-.homepage-bookmarks-document #user-favorit-home .link-add.manage {
-  display: inline-block;
-  margin-top: 1em;
+.homepage-bookmarks-document #user-favorit-home a.homepage-bookmarks-manage {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  max-width: 100%;
+  margin-block-start: .75rem;
+  padding: .45rem .75rem;
+  border: 1px solid currentColor;
+  border-radius: .4rem;
+  color: var(--color-flashy-principale, #456530);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.homepage-bookmarks-document #user-favorit-home a.homepage-bookmarks-manage:hover {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.homepage-bookmarks-document #user-favorit-home a.homepage-bookmarks-manage:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
 }

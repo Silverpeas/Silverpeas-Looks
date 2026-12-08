@@ -1018,8 +1018,7 @@ div.yuimenu {
   display: inline-block;
 }
 
-.main-home-page #bloc-advancedSeach h4,
-.main-home-page :is(#faq-home, .homepage-faq) h4 {
+.main-home-page #bloc-advancedSeach h4 {
   display: block;
   justify-content: center;
   width: auto;
@@ -1571,7 +1570,6 @@ silverpeas-calendar-event-occurrence-list .full-date {
 
 .main-home-page #bloc-advancedSeach h4:after,
 .spaceHome #bloc-advancedSeach h4:after,
-.main-home-page :is(#faq-home, .homepage-faq) h4:after,
 .main-home-page #weather-home h4:after {
   border: 0;
   height: 0;

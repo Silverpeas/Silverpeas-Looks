@@ -1698,8 +1698,7 @@ div.yuimenu {
 	margin-left: 0.25em;
 }
 
-.main-home-page #bloc-advancedSeach h4,
-.main-home-page :is(#faq-home, .homepage-faq) h4 {
+.main-home-page #bloc-advancedSeach h4 {
 	display: block;
 	justify-content: center;
 	width: auto;
@@ -2310,13 +2309,8 @@ silverpeas-calendar-event-occurrence-list .full-date {
 	height: auto;
 }
 
-.main-home-page :is(#faq-home, .homepage-faq) h4 {
-	min-height: auto;
-}
-
 .main-home-page #bloc-advancedSeach h4:after,
 .spaceHome #bloc-advancedSeach h4:after,
-.main-home-page :is(#faq-home, .homepage-faq) h4:after,
 .main-home-page #weather-home h4:after {
 	border: 0;
 	height: 0;
@@ -2760,8 +2754,6 @@ silverpeas-calendar-event-occurrence-list div.section-day-date {
 
 :is(#faq-home, .homepage-faq) {
 	order: 5;
-	padding: 1em 0;
-	text-align: center;
 }
 
 #thinFreeZone {

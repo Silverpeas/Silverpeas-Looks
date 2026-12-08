@@ -80,8 +80,9 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
             .allowAttributes("src").matching(imageSource).onElements("img")
             .allowAttributes("alt").onElements("img")
             .allowAttributes("class")
-            .matching(java.util.regex.Pattern.compile("homepage-shortcuts-(?:tiles|icons|buttons|cards|launcher|banners)"))
+            .matching(java.util.regex.Pattern.compile("homepage-shortcuts-(?:tiles|icons|buttons|cards|launcher|banners)|homepage-news-slider"))
             .onElements("ul")
+            .allowAttributes("data-previous", "data-next").onElements("ul")
             .allowElements("div")
             .allowAttributes("class")
             .matching(java.util.regex.Pattern.compile(
@@ -134,7 +135,7 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
       boolean space = "spaces".equals(page.kind());
       String spaceId = space ? page.owner() : "";
       return switch (widget.type()) {
-        case "news" -> news(widget, spaceId, user.getId());
+        case "news" -> news(widget, spaceId, user.getId(), language);
         case "subscriptions" -> space ? "" : newsList(LookAuroraHelper.readConfiguredSubscriptions(
             widget.subscriptionsConfiguration(), user.getId()));
         case "events" -> space ? events(widget, spaceId, user.getId(), language) : "";
@@ -248,12 +249,27 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
     }).collect(Collectors.joining("", list, "</ul>"));
   }
 
-  private static String news(HomepageContentStore.Widget widget, String spaceId, String userId) {
+  private static String news(HomepageContentStore.Widget widget, String spaceId, String userId,
+      String language) {
     var config = widget.newsConfiguration();
     NewsList news = spaceId.isEmpty() ? LookAuroraHelper.readNewsFromSources(config, userId)
         : LookAuroraHelper.getNewsOfSpace(spaceId, userId, false, config.importantOnly(),
             config.size());
-    return newsList(news.getNews());
+    var items = news.getNews();
+    if (!"SLIDER".equals(config.rendering()) || items.isEmpty()) {
+      return newsList(items);
+    }
+    String previous = HomepageWidgets.label("look.home.news.slider.previous", language);
+    String next = HomepageWidgets.label("look.home.news.slider.next", language);
+    String slider = "<ul class=\"homepage-news-slider\" data-previous=\"" + escape(previous)
+        + "\" data-next=\"" + escape(next) + "\">";
+    return items.stream()
+        .map(item -> "<li><a href=\"" + escape(item.getPermalink()) + "\">"
+            + illustration(item.getThumbnailURL()) + escape(item.getTitle()) + "</a>"
+            + ((item.getDescription() != null && !item.getDescription().isBlank())
+                ? "<p>" + escape(item.getDescription()) + "</p>" : "")
+            + "</li>")
+        .collect(Collectors.joining("", slider, "</ul>"));
   }
 
   private static String newsList(List<AuroraNews> items) {
@@ -384,10 +400,15 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
   }
 
   private static String medias(HomepageContentStore.Widget widget, User user) {
-    return list(LookAuroraHelper.readConfiguredMedias(widget.mediaConfiguration(), user).stream()
-        .map(media -> "<li><a href=\"" + escape(media.getPermalink()) + "\">"
-            + illustration(media.getApplicationThumbnailUrl(MediaResolution.PREVIEW))
-            + escape(media.getTitle()) + "</a></li>"));
+    var configuration = widget.mediaConfiguration();
+    return list(LookAuroraHelper.readConfiguredMedias(configuration, user).stream()
+        .map(media -> {
+          String title = escape(media.getTitle());
+          String label = configuration.showMediaNames() ? "" : " aria-label=\"" + title + "\"";
+          return "<li><a href=\"" + escape(media.getPermalink()) + "\"" + label + ">"
+              + illustration(media.getApplicationThumbnailUrl(MediaResolution.PREVIEW))
+              + (configuration.showMediaNames() ? title : "") + "</a></li>";
+        }));
   }
 
   private static String faq(HomepageContentStore.Widget widget, String userId) {

@@ -27,8 +27,25 @@ whenSilverpeasReady(function() {
       const slider = $(this);
       if (!slider.data('homepage-carousel-ready')) {
         slider.data('homepage-carousel-ready', true);
-        slider.responsiveSlides({auto: true, pager: true, nav: true, speed: 500,
-          pause: true, timeout: 6000, namespace: 'centered-btns'});
+        const slides = Array.from(this.children);
+        const manual = this.dataset.manual === 'true';
+        const controls = manual && this.parentElement.querySelector('.homepage-news-slider-controls');
+        const position = controls && controls.querySelector('span');
+        const setActiveSlide = (active) => {
+          slides.forEach((slide, index) => {
+            slide.inert = index !== active;
+          });
+          if (position) {
+            position.textContent = (active + 1) + ' / ' + slides.length;
+          }
+        };
+        setActiveSlide(0);
+        slider.responsiveSlides({auto: !manual, pager: !manual, nav: true, navContainer: controls,
+          prevText: this.dataset.previous, nextText: this.dataset.next, speed: 500,
+          pause: true, timeout: 6000, namespace: 'centered-btns', before: setActiveSlide});
+        if (controls) {
+          controls.hidden = false;
+        }
       }
     });
   });

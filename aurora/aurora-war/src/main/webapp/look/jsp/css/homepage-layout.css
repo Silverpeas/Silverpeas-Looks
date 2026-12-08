@@ -89,17 +89,181 @@
 }
 
 /* Widgets in the layout use their own sizing instead of the legacy homepage columns. */
-.homepage-layout-zone .homepage-news {
+.homepage-layout-zone .homepage-news-items {
   position: relative;
+  container-type: inline-size;
 }
+
+.homepage-layout-zone .homepage-news-carousel .homepage-news-items {
+  --homepage-news-image-height: min(42cqw, 360px);
+}
+
+.homepage-layout-zone .homepage-news-carousel .homepage-news-items + * {
+  margin-block-start: 1rem;
+}
+
+.homepage-layout-zone .homepage-news-carousel .homepage-news-items + a {
+  display: inline-block;
+}
+
+.homepage-news-carousel .homepage-news-items > .centered-btns_nav {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--homepage-news-image-height, min(42cqw, 360px)) / 2);
+  left: .5rem;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #222e;
+  color: #fff;
+  font-size: 0;
+  text-indent: 0;
+  text-decoration: none;
+  opacity: 1;
+  transform: translateY(-50%);
+}
+
+.homepage-news-carousel .homepage-news-items > .centered-btns_nav.next {
+  right: .5rem;
+  left: auto;
+}
+
+.homepage-news-carousel .homepage-news-items > .centered-btns_nav::before {
+  content: "";
+  position: absolute;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: translateX(2px) rotate(-135deg);
+}
+
+.homepage-news-carousel .homepage-news-items > .centered-btns_nav.next::before {
+  transform: translateX(-2px) rotate(45deg);
+}
+
+.homepage-news-carousel .homepage-news-items > .centered-btns_nav:hover {
+  background: #000;
+}
+
+.homepage-news-carousel .homepage-news-items > .centered-btns_nav:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -5px;
+}
+.homepage-news-slider-controls:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  margin-block-start: 1rem;
+}
+
+.homepage-news-slider-controls > span {
+  order: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.homepage-news-slider-controls > a.centered-btns_nav {
+  position: relative;
+  inset: auto;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: var(--color-flashy-principale, #456530);
+  font-size: 0;
+  text-indent: 0;
+  text-decoration: none;
+  opacity: 1;
+}
+
+.homepage-news-slider-controls > a.centered-btns_nav.next {
+  right: auto;
+  order: 2;
+}
+
+.homepage-news-slider-controls > a.centered-btns_nav::before {
+  content: "";
+  position: absolute;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: translateX(2px) rotate(-135deg);
+}
+
+.homepage-news-slider-controls > a.centered-btns_nav.next::before {
+  transform: translateX(-2px) rotate(45deg);
+}
+
+.homepage-news-slider-controls > a.centered-btns_nav:hover {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.homepage-news-slider-controls > a.centered-btns_nav:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.homepage-layout-zone .homepage-news .homepage-news-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.homepage-layout-zone .homepage-news .homepage-news-cards > li {
+  min-width: 0;
+  background: var(--bgColor-de-fond-clair-bloc-home, #fff);
+  border: 1px solid #dadada;
+}
+
+.homepage-layout-zone .homepage-news .homepage-news-cards > li > a {
+  display: block;
+  aspect-ratio: 16 / 9;
+}
+
+.homepage-layout-zone .homepage-news .homepage-news-cards > li > a > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.homepage-layout-zone .homepage-news .homepage-news-cards .caption {
+  padding: 1rem;
+}
+
+.homepage-layout-zone .homepage-news-items:has(> .homepage-news-cards) {
+  margin-block-end: 1rem;
+}
+
 .homepage-layout-zone .homepage-news .list-news {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 .homepage-layout-zone .homepage-news .list-news > li {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, min(40%, 18rem)) minmax(0, 1fr);
   gap: 1rem;
   padding: 1rem;
   margin-bottom: 1rem;
@@ -107,13 +271,16 @@
   border: 1px solid #dadada;
 }
 .homepage-layout-zone .homepage-news .list-news > li > a {
-  flex: 0 1 160px;
-  max-width: 100%;
+  display: block;
+  position: relative;
 }
 .homepage-layout-zone .homepage-news .list-news img {
   display: block;
-  max-width: 100%;
-  height: auto;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .homepage-layout-zone .homepage-news .caption {
   position: static;
@@ -129,8 +296,14 @@
   background: transparent;
   overflow-wrap: anywhere;
 }
-.homepage-layout-zone .homepage-news .list-news .caption {
-  flex: 1 1 180px;
+@container (width < 28rem) {
+  .homepage-layout-zone .homepage-news .list-news > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .homepage-layout-zone .homepage-news .list-news > li > a {
+    aspect-ratio: 16 / 9;
+  }
 }
 .homepage-layout-zone .homepage-news .caption h2 {
   margin: 0 0 .5rem;
@@ -141,23 +314,33 @@
   text-align: left;
 }
 .homepage-layout-zone .homepage-news .rslides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   box-sizing: border-box;
   max-width: 100%;
-  margin-inline: 0;
-  padding-inline: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .homepage-layout-zone .homepage-news .rslides > li {
   height: auto;
+  grid-area: 1 / 1;
+  /* ResponsiveSlides positions inactive slides absolutely. Keep them in the grid for sizing. */
+  position: relative !important;
   box-sizing: border-box;
   padding: 0;
   background: var(--bgColor-de-fond-clair-bloc-home, #fff);
 }
+.homepage-layout-zone .homepage-news .rslides > li > a {
+  display: block;
+}
+
 .homepage-layout-zone .homepage-news .rslides img {
   float: none;
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  max-height: 360px;
+  height: var(--homepage-news-image-height);
   object-fit: cover;
 }
 .homepage-layout-zone .homepage-news .rslides .caption {

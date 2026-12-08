@@ -35,14 +35,13 @@
     <view:script src="/myLinksPeas/jsp/javaScript/vuejs/mylinkspeas.js"/>
     <view:link href="/look/jsp/css/aurora.css?version=15592-weather-v2"/>
     <view:link href="/myLinksPeas/jsp/styleSheets/myLinksPeas.css"/>
-    <view:link href="/look/jsp/css/homepage-bookmarks.css?version=15592-weather-v2"/>
+    <view:link href="/look/jsp/css/homepage-bookmarks.css?version=15592-manage-v1"/>
     <view:script src="/look/jsp/js/homepage-bookmarks.js?version=15592-weather-v2"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="main-home-page homepage-bookmarks-document">
     <c:choose>
       <c:when test="${showBookmarks}">
-        <section class="secteur-container user-favorit" id="user-favorit-home">
-          <c:if test="${not empty bookmarksWidget.title}"><h4><c:out value="${bookmarksWidget.title}"/></h4></c:if>
+        <div class="user-favorit" id="user-favorit-home">
           <div class="user-favorit-main-container">
             <c:choose>
               <c:when test="${not empty bookmarks}">
@@ -56,8 +55,8 @@
             </c:choose>
           </div>
           <a title="<c:out value='${labelManage}'/>" href="<c:out value='${manageBookmarksUrl}'/>"
-              target="_parent" class="link-add manage"><span><c:out value="${labelManage}"/></span></a>
-        </section>
+              target="_parent" class="homepage-bookmarks-manage"><c:out value="${labelManage}"/></a>
+        </div>
       </c:when>
       <c:otherwise><div id="homepage-bookmarks-hidden" hidden></div></c:otherwise>
     </c:choose>

@@ -45,10 +45,13 @@
 <%@ attribute name="title" required="false" type="java.lang.String" %>
 <%@ attribute name="showMoreNews" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="showAllNews" required="false" type="java.lang.Boolean" %>
-<view:script src="/look/jsp/js/homepage-news-display.js"/>
+<view:script src="/look/jsp/js/homepage-news-display.js?version=15592-news-v5"/>
 
 <c:set var="imageSize" value="${listOfNews.imageSize}"/>
-<c:set var="carousel" value="${listOfNews.renderingType.carousel}"/>
+<c:set var="manualSlider" value="${listOfNews.renderingType.slider}"/>
+<c:set var="carousel" value="${listOfNews.renderingType.carousel or manualSlider}"/>
+<fmt:message var="previousNews" key="look.home.news.slider.previous"/>
+<fmt:message var="nextNews" key="look.home.news.slider.next"/>
 
 <c:if test="${empty id}">
   <c:set var="id" value="carrousel-actualite"/>
@@ -64,7 +67,7 @@
 <fmt:message var="labelNewsMore" key="look.home.news.more"/>
 <fmt:message var="labelDelegatedNewsMore" key="look.delegated.news.all"/>
 
-<c:set var="newsClass" value="list-news"/>
+<c:set var="newsClass" value="${listOfNews.renderingType.cards ? 'homepage-news-cards' : 'list-news'}"/>
 <c:if test="${carousel}">
   <c:set var="newsClass" value="rslides"/>
 </c:if>
@@ -72,36 +75,44 @@
 <c:if test="${not empty listOfNews.news}">
   <div class="secteur-container homepage-news ${carousel ? 'homepage-news-carousel' : ''}" id="${id}">
     <h4><c:out value="${empty title ? labelNews : title}"/></h4>
-    <ul class="${newsClass}" id="slider">
-      <c:forEach var="news" items="${listOfNews.news}">
-        <c:set var="tpCSS" value="${news.taxonomyPositionAsString}"/>
-        <li class="news-${news.appShortcut.target} ${tpCSS}">
-          <a class="sp-permalink" href="${news.permalink}">
-            <c:choose>
-              <c:when test="${not empty news.thumbnailURL}">
-                <view:image src="${news.thumbnailURL}" alt="" size="${imageSize}"/>
-              </c:when>
-              <c:otherwise>
-                <view:image src="/look/jsp/imgDesign/emptyNews.png" alt="" />
-              </c:otherwise>
-            </c:choose>
-          </a>
-          <div class="caption">
-            <h2><a class="sp-permalink" href="${news.permalink}">${news.title}</a></h2>
-            <div class="homepage-news-meta">
-              <span class="news-date"><view:formatDate value="${news.date}"/></span>
-              <view:componentPath componentId="${news.news.componentInstanceId}" includeComponent="false"/>
-              <c:if test="${empty listOfNews.uniqueAppURL}">
-                <a class="sp-link" href="${news.appShortcut.url}" title="${labelNewsMore}"><span class="news-app">${news.appShortcut.altText}</span></a>
+    <div class="homepage-news-items">
+      <ul class="${newsClass}" data-manual="${manualSlider}"
+          data-previous="<c:out value='${previousNews}'/>" data-next="<c:out value='${nextNews}'/>">
+        <c:forEach var="news" items="${listOfNews.news}">
+          <c:set var="tpCSS" value="${news.taxonomyPositionAsString}"/>
+          <li class="news-${news.appShortcut.target} ${tpCSS}">
+            <a class="sp-permalink" href="${news.permalink}">
+              <c:choose>
+                <c:when test="${not empty news.thumbnailURL}">
+                  <view:image src="${news.thumbnailURL}" alt="" size="${imageSize}"/>
+                </c:when>
+                <c:otherwise>
+                  <view:image src="/look/jsp/imgDesign/emptyNews.png" alt="" />
+                </c:otherwise>
+              </c:choose>
+            </a>
+            <div class="caption">
+              <h2><a class="sp-permalink" href="${news.permalink}">${news.title}</a></h2>
+              <div class="homepage-news-meta">
+                <span class="news-date"><view:formatDate value="${news.date}"/></span>
+                <view:componentPath componentId="${news.news.componentInstanceId}" includeComponent="false"/>
+                <c:if test="${empty listOfNews.uniqueAppURL}">
+                  <a class="sp-link" href="${news.appShortcut.url}" title="${labelNewsMore}"><span class="news-app">${news.appShortcut.altText}</span></a>
+                </c:if>
+              </div>
+              <c:if test="${not empty news.description}">
+                <p class="homepage-news-summary">${news.description}</p>
               </c:if>
             </div>
-            <c:if test="${not empty news.description}">
-              <p class="homepage-news-summary">${news.description}</p>
-            </c:if>
-          </div>
-        </li>
-      </c:forEach>
-    </ul>
+          </li>
+        </c:forEach>
+      </ul>
+      <c:if test="${manualSlider and fn:length(listOfNews.news) gt 1}">
+        <div class="homepage-news-slider-controls" hidden>
+          <span aria-live="polite"></span>
+        </div>
+      </c:if>
+    </div>
     <c:if test="${not empty id and showAllNews != false}">
       <div id="moreNews-link-page">
         <a title="${labelDelegatedNewsMore}"

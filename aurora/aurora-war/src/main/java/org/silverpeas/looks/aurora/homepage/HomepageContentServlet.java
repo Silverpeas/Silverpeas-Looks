@@ -857,7 +857,8 @@ public class HomepageContentServlet extends HttpServlet {
     } else if ("saveMedias".equals(action)) {
       var configuration = new HomepageContentStore.MediaConfiguration(request.getParameter("sourceType"),
           request.getParameter("source"), Integer.parseInt(request.getParameter("size")),
-          request.getParameter("display") == null ? "grid" : request.getParameter("display"));
+          request.getParameter("display") == null ? "grid" : request.getParameter("display"),
+          !"false".equals(request.getParameter("showMediaNames")));
       if (configuration.source().isEmpty()) {
         throw new IllegalArgumentException("Missing media source");
       }
@@ -1495,7 +1496,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> o.put("configured", !content.revision().isEmpty())
         .put("title", content.title()).put("zone", displayedZone)
         .put("order", content.layout().order()).put("enabled", content.layout().enabled())
-        .put("display", configuration.display())
+        .put("display", configuration.display()).put("showMediaNames", configuration.showMediaNames())
         .put("sourceType", configuration.sourceType()).put("source", configuration.source())
         .put("size", configuration.size()).put("revision", content.revision()).put("csrf", csrf)));
   }

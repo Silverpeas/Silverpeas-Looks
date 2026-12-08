@@ -752,6 +752,63 @@ body:has(#homepage-widget-catalog[open]) {
   padding: 0;
 }
 
+.homepage-selected-users-settings > .homepage-field + .homepage-field,
+.homepage-selected-users-settings > .homepage-user-picker {
+  margin-block-start: 1.25rem;
+}
+
+.homepage-selected-users-settings .homepage-user-picker-label {
+  margin: 0 0 .5rem;
+  font-weight: bold;
+}
+
+.homepage-selected-users-settings .search-input-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .5rem;
+  float: none;
+  min-width: 0;
+  max-width: 36rem;
+}
+
+.homepage-selected-users-settings .search-input-container .selectize-control {
+  width: 100%;
+  min-width: 0;
+}
+
+.homepage-selected-users-settings .search-input-container a.user-panel-button {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0;
+  border: 1px solid #aeb8b6;
+  border-radius: .25rem;
+  background: #fff;
+}
+
+.homepage-selected-users-settings .search-input-container a.user-panel-button:hover {
+  background: #eef4e7;
+}
+
+.homepage-selected-users-settings .search-input-container a.user-panel-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.homepage-selected-users-settings .homepage-selected-users:empty,
+.homepage-selected-users-settings [role="status"]:empty {
+  margin: 0;
+}
+
+.homepage-selected-users-settings #news-fields-help {
+  margin-bottom: 0;
+}
+
 .homepage-checkbox-options {
   display: grid;
   margin-block-start: .75rem;
