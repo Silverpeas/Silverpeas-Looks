@@ -100,6 +100,13 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
   static HomepageMobileView render(HomepagePage page, HomepageLayout layout,
       List<HomepageContentStore.Widget> widgets, User user, String language,
       HomepageContentStore store, Weather weather) {
+    return render(page, layout, widgets, user, language, store, weather, widget -> "");
+  }
+
+  static HomepageMobileView render(HomepagePage page, HomepageLayout layout,
+      List<HomepageContentStore.Widget> widgets, User user, String language,
+      HomepageContentStore store, Weather weather,
+      Function<HomepageContentStore.Widget, String> extensionFragment) {
     return render(layout, page, widgets, widget -> {
       if ("medias".equals(widget.type())) {
         return medias(widget, user);
@@ -116,7 +123,7 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
         case "faq" -> faq(widget, user.getId());
         case "rss" -> rss(widget, user.getId());
         case "ephemeris" -> ephemeris(language);
-        default -> staticFragment(widget);
+        default -> widget.isExtension() ? extensionFragment.apply(widget) : staticFragment(widget);
       };
     }, widget -> fragmentPolicy((element, attribute, url) -> localImage(store, page, widget, url)),
         weather);

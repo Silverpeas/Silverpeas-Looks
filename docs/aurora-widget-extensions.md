@@ -93,3 +93,17 @@ invalide ou dont un JSP est absent est ignoré et signalé dans le journal.
 Si le WAR est retiré, les widgets concernés cessent de s’afficher mais restent
 dans les dispositions, où ils peuvent être supprimés. Réinstaller le module
 avec les mêmes identifiants rétablit leur rendu.
+
+## Affichage dans spmobile
+
+Aurora utilise le JSP déclaré par `render` pour produire le fragment HTML
+fourni à spmobile. Le même module et le même descripteur servent aux deux
+interfaces. Les règles de visibilité de la page et du widget s’appliquent
+aussi sur mobile.
+
+Le fragment mobile accepte notamment le texte, les listes, les tableaux, les
+liens et les images. Pour les liens et les images de l’instance, utilisez des
+URL commençant par le chemin de contexte Silverpeas, par exemple via
+`<c:url>`. Le filtrage HTML retire les scripts, formulaires, iframes et styles
+du JSP. Une interaction qui repose sur ces éléments demande une prise en charge
+spécifique.

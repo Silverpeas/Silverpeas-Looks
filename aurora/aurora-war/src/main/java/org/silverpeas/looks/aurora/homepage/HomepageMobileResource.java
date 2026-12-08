@@ -24,6 +24,9 @@
 package org.silverpeas.looks.aurora.homepage;
 
 import jakarta.inject.Inject;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponseWrapper;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
@@ -39,12 +42,17 @@ import org.silverpeas.core.web.rs.RESTWebService;
 import org.silverpeas.core.web.rs.annotation.Authenticated;
 import org.silverpeas.core.web.util.viewgenerator.html.GraphicElementFactory;
 import org.silverpeas.kernel.bundle.ResourceLocator;
+import org.silverpeas.kernel.logging.SilverLogger;
 import org.silverpeas.looks.aurora.service.weather.MobileWeatherForecast;
 import org.silverpeas.looks.aurora.service.weather.WeatherCache;
 import org.silverpeas.looks.aurora.service.weather.WeatherServiceRequester;
 import org.silverpeas.looks.aurora.service.weather.WeatherSettings;
 
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 
 @WebService
@@ -119,11 +127,62 @@ public class HomepageMobileResource extends RESTWebService {
     var user = getUser();
     String userId = user.isAnonymous() ? null : user.getId();
     var page = store.pageForUser(basePage, userId);
-    var widgets = HomepageWidgets.visibleTo(HomepageWidgets.all(store, page, getLanguage()), userId);
+    String language = getLanguage();
+    var widgets = HomepageWidgets.visibleTo(HomepageWidgets.all(store, page, language), userId);
     return Response.ok(HomepageMobileView.render(page, store.readLayout(page), widgets,
-        user, getLanguage(), store, weatherDetails(widgets)))
+        user, language, store, weatherDetails(widgets),
+        widget -> renderExtension(page, language, widget)))
         .header("Cache-Control", "private, no-store")
         .build();
+  }
+
+  String renderExtension(HomepagePage page, String language, HomepageContentStore.Widget widget) {
+    // The JAX-RS request proxy does not implement ServletRequestWrapper.
+    var request = new HttpServletRequestWrapper(getHttpServletRequest());
+    var definition = HomepageWidgetExtensions.forPage(request.getServletContext(), page)
+        .get(widget.type());
+    if (definition == null) {
+      return "";
+    }
+
+    var attributes = Map.of(
+        "homepageKind", page.kind(),
+        "homepageOwner", page.reference(),
+        "homepageBaseOwner", page.owner(),
+        "homepageLanguage", language,
+        "auroraWidgetId", widget.id(),
+        "auroraWidgetSettings", widget.getExtensionSettings());
+    var previous = new HashMap<String, Object>();
+    attributes.forEach((name, value) -> previous.put(name, request.getAttribute(name)));
+    var output = new StringWriter();
+    var writer = new PrintWriter(output);
+    var response = new HttpServletResponseWrapper(getHttpServletResponse()) {
+      @Override
+      public PrintWriter getWriter() {
+        return writer;
+      }
+
+      @Override
+      public void flushBuffer() {
+        writer.flush();
+      }
+    };
+    try {
+      attributes.forEach(request::setAttribute);
+      request.getRequestDispatcher(definition.renderPage()).include(request, response);
+      return output.toString();
+    } catch (IOException | ServletException | RuntimeException e) {
+      SilverLogger.getLogger(this).error("Could not render Aurora widget " + widget.id(), e);
+      return "";
+    } finally {
+      previous.forEach((name, value) -> {
+        if (value == null) {
+          request.removeAttribute(name);
+        } else {
+          request.setAttribute(name, value);
+        }
+      });
+    }
   }
 
   private HomepageMobileView.Weather weatherDetails(

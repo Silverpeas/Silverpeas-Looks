@@ -23,8 +23,15 @@
  */
 package org.silverpeas.looks.aurora.homepage;
 
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.silverpeas.components.questionreply.model.Question;
@@ -43,10 +50,15 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -82,6 +94,62 @@ class HomepageMobileResourceTest {
   }
 
   @Test
+  @Test
+  void includesAddonJspWithAStandardServletRequestWrapper() throws Exception {
+    var page = new HomepagePage("spaces", "WA23");
+    var widget = new HomepageContentStore.Widget("addon-1",
+        content("Bonjour", "", "banner", true), "addon-demo-bonjour", null, 0);
+    var context = mock(ServletContext.class);
+    var request = mock(HttpServletRequest.class);
+    var dispatcher = mock(RequestDispatcher.class);
+    var definition = mock(HomepageWidgetExtensions.Definition.class);
+    var resource = spy(new HomepageMobileResource());
+    String jsp = "/WEB-INF/aurora/widget-views/demo-bonjour/render.jsp";
+    doReturn(request).when(resource).getHttpServletRequest();
+    doReturn(mock(HttpServletResponse.class)).when(resource).getHttpServletResponse();
+    when(request.getServletContext()).thenReturn(context);
+    when(definition.renderPage()).thenReturn(jsp);
+    when(request.getRequestDispatcher(jsp)).thenReturn(dispatcher);
+    doAnswer(invocation -> {
+      var includedRequest = assertInstanceOf(HttpServletRequestWrapper.class,
+          invocation.getArgument(0));
+      assertEquals(request, includedRequest.getRequest());
+      invocation.<ServletResponse>getArgument(1).getWriter().write("<p>Bonjour</p>");
+      return null;
+    }).when(dispatcher).include(any(), any());
+
+    try (var extensions = mockStatic(HomepageWidgetExtensions.class)) {
+      extensions.when(() -> HomepageWidgetExtensions.forPage(context, page))
+          .thenReturn(Map.of(widget.type(), definition));
+      assertEquals("<p>Bonjour</p>", resource.renderExtension(page, "fr", widget));
+    }
+  }
+
+  @Test
+  void includesAndSanitizesHtmlFromAddons(@TempDir Path directory) {
+    var page = new HomepagePage("spaces", "WA23");
+    var first = new HomepageContentStore.Widget("addon-1",
+        content("Annonce", "", "banner", true), "addon-demo-annonce", null, 0);
+    var second = new HomepageContentStore.Widget("addon-2",
+        content("Bonjour", "", "banner", true), "addon-demo-bonjour", null, 1);
+    var missing = new HomepageContentStore.Widget("addon-3",
+        content("Absent", "", "banner", true), "addon-demo-missing", null, 2);
+
+    var view = HomepageMobileView.render(page, HomepageLayout.Preset.BANNER_TWO.getLayout(),
+        List.of(first, second, missing), mock(User.class), "fr", new HomepageContentStore(directory),
+        null, widget -> switch (widget.id()) {
+          case "addon-1" -> "<p onclick='run()'>Élus</p><script>run()</script>";
+          case "addon-2" -> "<a href='/silverpeas/Publication/12'>Bonjour</a>";
+          default -> "";
+        });
+
+    var widgets = view.rows().getFirst().zones().getFirst().widgets();
+    assertEquals(List.of("addon-demo-annonce", "addon-demo-bonjour"),
+        widgets.stream().map(HomepageMobileView.Widget::type).toList());
+    assertEquals("<p>Élus</p>", widgets.getFirst().html());
+    assertTrue(widgets.getLast().html().contains("/silverpeas/Publication/12"));
+  }
+
   void returnsOrderedMobileFragmentsAndOmitsDisabledOrUnsupportedWidgets() {
     var page = new HomepagePage("skins", "waves");
     var layout = HomepageLayout.Preset.BANNER_TWO.getLayout();
@@ -375,8 +443,9 @@ class HomepageMobileResourceTest {
           rendered.stream().map(HomepageMobileView.Widget::type).toList());
       assertTrue(rendered.getFirst().html().contains("Actualité du jour"));
       assertTrue(rendered.getLast().html().contains(java.time.Year.now().toString()));
-      assertTrue(rendered.getLast().html().contains(
-          "Nous fêtons les " + HomepageEphemeris.nameOn(java.time.LocalDate.now())));
+      var ephemerisText = Jsoup.parseBodyFragment(rendered.getLast().html()).text();
+      assertTrue(ephemerisText.contains(
+          "Nous fêtons les " + HomepageEphemeris.nameOn(java.time.LocalDate.now())), ephemerisText);
     }
   }
 
