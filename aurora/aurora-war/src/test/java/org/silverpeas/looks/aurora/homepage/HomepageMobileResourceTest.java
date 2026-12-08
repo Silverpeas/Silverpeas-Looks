@@ -492,6 +492,43 @@ class HomepageMobileResourceTest {
   }
 
   @Test
+  void rendersSubscriptionsForTheCurrentViewer(@TempDir Path directory) {
+    var viewer = mock(User.class);
+    when(viewer.getId()).thenReturn("4");
+    var widget = mock(HomepageContentStore.Widget.class);
+    when(widget.id()).thenReturn("subscriptions-1");
+    when(widget.type()).thenReturn("subscriptions");
+    when(widget.getZone()).thenReturn("main");
+    when(widget.isEnabled()).thenReturn(true);
+    var configuration = new HomepageContentStore.SubscriptionsConfiguration(3, false);
+    when(widget.subscriptionsConfiguration()).thenReturn(configuration);
+    var item = mock(org.silverpeas.looks.aurora.AuroraNews.class);
+    when(item.getTitle()).thenReturn("Actualités de la collectivité");
+    when(item.getPermalink()).thenReturn("/silverpeas/Publication/12");
+    when(item.getThumbnailURL()).thenReturn("/silverpeas/thumbnail.jpg");
+
+    try (var helper = mockStatic(org.silverpeas.looks.aurora.LookAuroraHelper.class)) {
+      var subscriptions = helper.when(() ->
+          org.silverpeas.looks.aurora.LookAuroraHelper.readConfiguredSubscriptions(configuration, "4"));
+      subscriptions.thenReturn(List.of(item), List.of());
+      var page = new HomepagePage("skins", "waves");
+      var layout = HomepageLayout.Preset.BANNER_TWO.getLayout();
+      var store = new HomepageContentStore(directory);
+
+      var view = HomepageMobileView.render(page, layout, List.of(widget), viewer, "fr", store);
+      var rendered = view.rows().get(1).zones().getFirst().widgets().getFirst();
+      assertEquals("subscriptions", rendered.type());
+      var fragment = Jsoup.parseBodyFragment(rendered.html());
+      assertEquals("Actualités de la collectivité", fragment.select("li").text());
+      assertEquals("/silverpeas/Publication/12", fragment.select("a").attr("href"));
+      assertEquals("/silverpeas/thumbnail.jpg", fragment.select("img").attr("src"));
+
+      var empty = HomepageMobileView.render(page, layout, List.of(widget), viewer, "fr", store);
+      assertTrue(empty.rows().get(1).zones().getFirst().widgets().isEmpty());
+    }
+  }
+
+  @Test
   void resolvesLeapDayAndChristmasFromTheEphemerisCalendar() {
     assertEquals("Auguste", HomepageEphemeris.nameOn(java.time.LocalDate.of(2028, 2, 29)));
     assertEquals("Noël", HomepageEphemeris.nameOn(java.time.LocalDate.of(2026, 12, 25)));

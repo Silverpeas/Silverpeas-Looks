@@ -32,6 +32,7 @@ import org.silverpeas.components.gallery.constant.MediaResolution;
 import org.silverpeas.core.admin.service.OrganizationController;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.admin.user.model.UserDetailsSearchCriteria;
+import org.silverpeas.looks.aurora.AuroraNews;
 import org.silverpeas.looks.aurora.NewsList;
 import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.contribution.publication.dao.PublicationCriteria;
@@ -115,6 +116,8 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
       String spaceId = space ? page.owner() : "";
       return switch (widget.type()) {
         case "news" -> news(widget, spaceId, user.getId());
+        case "subscriptions" -> space ? "" : newsList(LookAuroraHelper.readConfiguredSubscriptions(
+            widget.subscriptionsConfiguration(), user.getId()));
         case "events" -> space ? events(widget, spaceId, user.getId(), language) : "";
         case "publications" -> publications(widget, spaceId, user.getId());
         case "users", "selectedUsers" -> users(widget, spaceId, user, language);
@@ -215,13 +218,17 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
     NewsList news = spaceId.isEmpty() ? LookAuroraHelper.readNewsFromSources(config, userId)
         : LookAuroraHelper.getNewsOfSpace(spaceId, userId, false, config.importantOnly(),
             config.size());
-    if (news.isEmpty()) {
+    return newsList(news.getNews());
+  }
+
+  private static String newsList(List<AuroraNews> items) {
+    if (items.isEmpty()) {
       return "";
     }
-    return news.getNews().stream().map(item -> {
-      return "<li><a href=\"" + escape(item.getPermalink()) + "\">"
-          + illustration(item.getThumbnailURL()) + escape(item.getTitle()) + "</a></li>";
-    }).collect(Collectors.joining("", "<ul>", "</ul>"));
+    return items.stream()
+        .map(item -> "<li><a href=\"" + escape(item.getPermalink()) + "\">"
+            + illustration(item.getThumbnailURL()) + escape(item.getTitle()) + "</a></li>")
+        .collect(Collectors.joining("", "<ul>", "</ul>"));
   }
 
   private static String events(HomepageContentStore.Widget widget, String spaceId, String userId,
