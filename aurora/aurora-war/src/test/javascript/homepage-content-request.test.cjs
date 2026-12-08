@@ -44,7 +44,8 @@ function setup(status = 200, response = '{"url":"image.png"}') {
     }
   }
   const context = {XMLHttpRequest: PlatformXHR, URLSearchParams,
-    window: {addEventListener() {}}};
+    window: {auroraHomepageMessage: (key, status) => status ? key + ":" + status : key,
+      addEventListener() {}}};
   vm.createContext(context);
   vm.runInContext(source, context);
   return {send: context.homepageContentRequest, request: () => request};
@@ -72,15 +73,16 @@ test('save sends an encoded form with both CSRF protections', async () => {
   assert.equal(api.request().headers['X-STKN'], 'platform-token');
 });
 test('conflicts and forbidden requests remain failures', async () => {
-  for (const status of [403, 409]) {
+  for (const [status, message] of [[403, "content.operation-impossible-0:403"],
+    [409, "content.ce-contenu-a-ete-modifie-ailleurs-rechargez"]]) {
     const api = setup(status);
-    await assert.rejects(api.send(new URL('http://localhost/silverpeas/AuroraHomepageContent')));
+    await assert.rejects(api.send(new URL('http://localhost/silverpeas/AuroraHomepageContent')), {message});
   }
 });
 test('an expired session returning HTML is reported as an invalid response', async () => {
   const api = setup(200, '<html>Login</html>');
   await assert.rejects(api.send(new URL('http://localhost/silverpeas/AuroraHomepageContent')),
-      /Vérifiez votre session/);
+      {message: "content.reponse-du-serveur-invalide-verifiez-votre-session"});
 });
 
 test('editor loads placement and submits it with the content revision', async () => {
@@ -105,7 +107,7 @@ test('editor loads placement and submits it with the content revision', async ()
   const context = {URL, URLSearchParams, document: {getElementById: element,
     querySelector() { return element('main'); }},
     CKEDITOR: {replace() { return editor; }},
-    window: {location: {search: '?kind=skins&owner=Aurora&widget=test',
+    window: {AuroraWidgetPreview: {submit: () => false}, location: {search: '?kind=skins&owner=Aurora&widget=test',
       href: 'http://localhost/silverpeas/AuroraHomepageContent?kind=skins&owner=Aurora&widget=test'},
       addEventListener(name, callback) { ready = callback; }}};
   vm.createContext(context);

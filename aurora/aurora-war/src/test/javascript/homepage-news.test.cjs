@@ -82,7 +82,7 @@ test('loads shared widget settings and saves application choices through session
   assert.equal(controls['news-applications'].value, 'quickinfo12');
   assert.equal(controls['news-important'].checked, true);
   assert.equal(controls['news-applications-field'].hidden, false);
-  assert.match(controls['news-status'].textContent, /après enregistrement/);
+  assert.equal(controls['news-status'].textContent, 'news.les-modifications-seront-appliquees-apres-enregistrement');
   controls['news-applications'].value = 'quickinfo12  quickinfo34';
   await submit();
   const saved = calls.at(-1);
@@ -116,7 +116,7 @@ test('hides application input when selecting all sources', async () => {
 test('reports conflict and keeps original revision', async () => {
   const {controls, calls, submit} = await editor(409);
   await submit();
-  assert.match(controls['news-status'].textContent, /modifié ailleurs/);
+  assert.equal(controls['news-status'].textContent, 'news.ce-bloc-a-ete-modifie-ailleurs-rechargez');
   assert.equal(controls['news-save'].disabled, false);
   await submit();
   assert.equal(new URLSearchParams(calls.at(-1).body).get('revision'), 'first');
@@ -379,7 +379,7 @@ test('shortcut upload sends multipart with CSRF and preserves context without sa
   assert.equal(controls['news-save'].disabled, false);
   assert.match(location.href, /action=newsEditor/);
   const count = calls.length;
-  await assert.rejects(controls.upload({size: 5242881}), /5 Mo/);
+  await assert.rejects(controls.upload({size: 5242881}), {message: "news.uploadTooLarge"});
   assert.equal(calls.length, count);
 });
 
