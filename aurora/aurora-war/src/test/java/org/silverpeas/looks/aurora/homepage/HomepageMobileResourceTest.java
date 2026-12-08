@@ -51,6 +51,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -494,13 +495,14 @@ class HomepageMobileResourceTest {
     var viewer = mock(User.class);
     when(viewer.getId()).thenReturn("4");
     var news = new HomepageContentStore.Widget("news-1", content("Actualités", "", "main", true),
-        "news", new HomepageContentStore.NewsConfiguration("quickinfo3", 5, false, "LIST", true, ""),
+        "news", new HomepageContentStore.NewsConfiguration("quickinfo3", 5, false, "SLIDER", true, ""),
         0);
     var ephemeris = new HomepageContentStore.Widget("ephemeris-1",
         content("Éphémérides", "", "main", true), "ephemeris", null, 0);
     var item = mock(org.silverpeas.looks.aurora.AuroraNews.class);
     when(item.getPermalink()).thenReturn("/silverpeas/Publication/12");
     when(item.getTitle()).thenReturn("Actualité du jour");
+    when(item.getDescription()).thenReturn("Un résumé <à vérifier>");
     var newsList = mock(org.silverpeas.looks.aurora.NewsList.class);
     when(newsList.getNews()).thenReturn(List.of(item));
 
@@ -513,7 +515,12 @@ class HomepageMobileResourceTest {
       var rendered = view.rows().get(1).zones().getFirst().widgets();
       assertEquals(List.of("news", "ephemeris"),
           rendered.stream().map(HomepageMobileView.Widget::type).toList());
-      assertTrue(rendered.getFirst().html().contains("Actualité du jour"));
+      var slider = Jsoup.parseBodyFragment(rendered.getFirst().html())
+          .selectFirst("ul.homepage-news-slider");
+      assertNotNull(slider);
+      assertEquals("Actualité précédente", slider.attr("data-previous"));
+      assertEquals("Actualité du jour", slider.selectFirst("li a").text());
+      assertEquals("Un résumé <à vérifier>", slider.selectFirst("li p").text());
       assertTrue(rendered.getLast().html().contains(java.time.Year.now().toString()));
       var ephemerisText = Jsoup.parseBodyFragment(rendered.getLast().html()).text();
       assertTrue(ephemerisText.contains(

@@ -615,14 +615,14 @@ class HomepageContentStoreTest {
     var page = new HomepagePage("skins", "waves");
     var layout = new HomepageContentStore.Layout("main", 1, true);
     var configuration = new HomepageContentStore.NewsConfiguration("quickinfo12 quickinfo34",
-        5, true, "LIST", true, "");
+        5, true, "CARDS", true, "");
     store.saveNewsWidget(page, "news", "fr", "Actualités", layout, configuration, 0);
     var reopened = new HomepageContentStore(root);
     var saved = reopened.readWidget(page, "news", "fr");
     assertEquals("quickinfo12 quickinfo34", saved.newsConfiguration().source());
     assertEquals(5, saved.newsConfiguration().size());
     assertTrue(saved.newsConfiguration().importantOnly());
-    assertEquals("LIST", saved.newsConfiguration().rendering());
+    assertEquals("CARDS", saved.newsConfiguration().rendering());
     assertFalse(saved.content().revision().isBlank());
     assertTrue(reopened.widgets(new HomepagePage("skins", "Aurora"), "fr").isEmpty());
     assertEquals(1, reopened.widgets(page, "fr").size());

@@ -42,19 +42,26 @@
 <c:if test="${not empty questions.list}">
   <div class="secteur-container homepage-faq faq" id="${empty id ? 'faq-home' : id}">
     <h4><c:out value="${empty title ? labelQuestions : title}"/></h4>
-    <div class="FAQ-entry-main-container">
-      <div class="FAQ-entry">
-        <c:forEach var="question" items="${questions.list}">
-          <c:url var="questionURL" value="${question.permalink}"/>
-          <p><a class="sp-permalink" href="${questionURL}">${question.title}</a></p>
-        </c:forEach>
-      </div>
-    </div>
+    <ul class="homepage-faq-questions" role="list">
+      <c:forEach var="question" items="${questions.list}" varStatus="status">
+        <c:url var="questionURL" value="${question.permalink}"/>
+        <li>
+          <a class="sp-permalink homepage-faq-question" href="<c:out value='${questionURL}'/>">
+            <c:if test="${status.first}">
+              <img src="/weblib/skins/waves/imgDesign/deco-faq.png" alt=""
+                   class="homepage-faq-illustration" width="56" height="50"/>
+            </c:if>
+            <span class="homepage-faq-question-title"><c:out value="${question.title}"/></span>
+            <span class="homepage-faq-chevron" aria-hidden="true"></span>
+          </a>
+        </li>
+      </c:forEach>
+    </ul>
     <div class="homepage-faq-actions">
-      <a class="homepage-faq-action homepage-faq-action-primary" href="${questions.appURL}">${labelQuestionsMore}</a>
+      <a class="homepage-faq-action homepage-faq-all" href="${questions.appURL}"><c:out value="${labelQuestionsMore}"/></a>
       <c:if test="${questions.canAskAQuestion}">
         <c:url var="newQuestionURL" value="${questions.requestURL}"/>
-        <a class="homepage-faq-action" href="${newQuestionURL}"><span>${labelQuestionsPost}</span></a>
+        <a class="homepage-faq-action" href="${newQuestionURL}"><c:out value="${labelQuestionsPost}"/></a>
       </c:if>
     </div>
   </div>

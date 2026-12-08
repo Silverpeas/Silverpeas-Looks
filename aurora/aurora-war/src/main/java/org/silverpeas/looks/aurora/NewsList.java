@@ -146,10 +146,18 @@ public class NewsList extends ListOfContributions {
   }
 
   public enum RenderingType {
-    LIST, CAROUSEL;
+    LIST, CAROUSEL, SLIDER, CARDS;
+
+    public boolean isCards() {
+      return this == CARDS;
+    }
 
     public boolean isCarousel() {
       return this == CAROUSEL;
+    }
+
+    public boolean isSlider() {
+      return this == SLIDER;
     }
   }
 }

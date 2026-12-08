@@ -126,9 +126,19 @@ test('reports conflict and keeps original revision', async () => {
 test('multiple carousels initialize once each after DOM readiness', () => {
   const source = fs.readFileSync(path.resolve(__dirname,
     '../../main/webapp/look/jsp/js/homepage-news-display.js'), 'utf8');
-  const sliders = [0, 1].map(() => ({values: {}, calls: 0,
+  const position = {};
+  const controls = {hidden: true, querySelector: () => position};
+  const sliders = [false, true].map(manual => ({values: {}, calls: 0, children: [{}, {}],
+    dataset: {manual: String(manual)},
+    parentElement: {querySelector: () => controls},
     data(key, value) { if (value !== undefined) this.values[key] = value; return this.values[key]; },
-    responsiveSlides(options) { assert.equal(options.pager, true); this.calls++; }}));
+    responsiveSlides(options) {
+      assert.equal(options.pager, !manual);
+      assert.equal(options.auto, !manual);
+      assert.equal(options.navContainer, manual && controls);
+      this.changeSlide = options.before;
+      this.calls++;
+    }}));
   const pending = [];
   const jquery = target => {
     if (typeof target === 'function') { pending.push(target); return; }
@@ -142,6 +152,14 @@ test('multiple carousels initialize once each after DOM readiness', () => {
   assert.equal(sliders[0].calls, 0);
   pending.forEach(callback => callback());
   assert.deepEqual(sliders.map(slider => slider.calls), [1, 1]);
+  assert.deepEqual(sliders[0].children.map(slide => slide.inert), [false, true]);
+  sliders[0].changeSlide(1);
+  assert.deepEqual(sliders[0].children.map(slide => slide.inert), [true, false]);
+  assert.deepEqual(sliders[1].children.map(slide => slide.inert), [false, true]);
+  assert.equal(controls.hidden, false);
+  assert.equal(position.textContent, '1 / 2');
+  sliders[1].changeSlide(1);
+  assert.equal(position.textContent, '2 / 2');
 });
 
 test('news buttons are independent and persist explicit hidden values', async () => {

@@ -64,10 +64,23 @@ class HomepageWidgetsTest {
     var grid = new HomepageContentStore.MediaConfiguration("gallery", "gallery12", 6);
     store.saveMediaWidget(page, "medias-test", "fr", "Médias", layout, grid, "");
     var revision = store.read(page, "medias-test", "fr").revision();
-    var carousel = new HomepageContentStore.MediaConfiguration("gallery", "gallery12", 6, "carousel");
-    store.saveMediaWidget(page, "medias-test", "fr", "Médias", layout, carousel, revision);
-    assertNotEquals(revision, store.read(page, "medias-test", "fr").revision());
-    assertEquals(carousel, new HomepageContentStore(root).readWidget(page, "medias-test", "fr").mediaConfiguration());
+    for (String display : List.of("carousel", "featured", "mosaic")) {
+      var previousRevision = store.read(page, "medias-test", "fr").revision();
+      var configuration =
+          new HomepageContentStore.MediaConfiguration("gallery", "gallery12", 6, display);
+      store.saveMediaWidget(page, "medias-test", "fr", "Médias", layout, configuration,
+          previousRevision);
+      assertNotEquals(previousRevision, store.read(page, "medias-test", "fr").revision());
+      assertEquals(configuration,
+          new HomepageContentStore(root).readWidget(page, "medias-test", "fr").mediaConfiguration());
+    }
+    var mosaicRevision = store.read(page, "medias-test", "fr").revision();
+    var withoutNames =
+        new HomepageContentStore.MediaConfiguration("gallery", "gallery12", 6, "mosaic", false);
+    store.saveMediaWidget(page, "medias-test", "fr", "Médias", layout, withoutNames, mosaicRevision);
+    assertNotEquals(mosaicRevision, store.read(page, "medias-test", "fr").revision());
+    assertEquals(withoutNames,
+        new HomepageContentStore(root).readWidget(page, "medias-test", "fr").mediaConfiguration());
     assertThrows(ConcurrentModificationException.class, () ->
         store.saveMediaWidget(page, "medias-test", "fr", "Médias", layout, grid, revision));
   }

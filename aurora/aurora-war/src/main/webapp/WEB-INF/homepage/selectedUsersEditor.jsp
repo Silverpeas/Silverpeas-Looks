@@ -40,7 +40,7 @@
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="look.home.ui.selectedUsersEditor.configurer.les.utilisateurs.selectionnes"/></title>
     <view:includePlugin name="listOfUsersAndGroups"/>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-selected-users-v1"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-selected-users-v2"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
     <view:script src="/look/jsp/js/homepage-news.js?v=15592-standard-picker"/>
     <view:script src="/look/jsp/js/homepage-selected-users.js?v=15592-standard-picker"/>
@@ -54,7 +54,7 @@
         <p id="news-context" class="homepage-introduction"></p>
         <form id="news-form" data-widget-type="selectedUsers">
           <view:board>
-            <fieldset class="homepage-settings">
+            <fieldset class="homepage-settings homepage-selected-users-settings">
               <legend><fmt:message key="look.home.ui.common.contentAndDisplay"/></legend>
               <div class="homepage-field">
                 <label for="news-title"><fmt:message key="look.home.ui.common.title"/></label>
@@ -70,7 +70,8 @@
                   <input id="news-order" type="number" min="0" max="10000" required>
                 </div>
               </div>
-              <div class="homepage-field homepage-user-picker">
+              <div class="homepage-field homepage-user-picker" role="group" aria-labelledby="selected-users-label">
+                <p id="selected-users-label" class="homepage-user-picker-label"><fmt:message key="look.home.ui.selectedUsersEditor.utilisateurs.selectionnes"/></p>
                 <div id="selected-users-picker" data-label="<c:out value='${auroraLabel1}'/>"></div>
                 <ul id="selected-users-list" class="homepage-selected-users" aria-label="<c:out value='${auroraLabel1}'/>"></ul>
                 <p id="selected-users-status" role="status" aria-live="polite"></p>
@@ -78,13 +79,15 @@
                 <input id="news-group" type="hidden" value="">
                 <input id="news-size" type="hidden" value="100">
               </div>
-              <label><input id="news-avatar" type="checkbox"> <fmt:message key="look.home.ui.selectedUsersEditor.afficher.les.avatars"/></label>
               <div class="homepage-field">
                 <label for="news-fields"><fmt:message key="look.home.ui.selectedUsersEditor.champs.de.profil.supplementaires"/></label>
-                <input id="news-fields" type="text" maxlength="500" placeholder="<c:out value='${auroraLabel2}'/>" pattern="[A-Za-z][A-Za-z0-9_-]*( [A-Za-z][A-Za-z0-9_-]*)*">
-                <p><fmt:message key="look.home.ui.selectedUsersEditor.identifiants.des.champs.de.profil.separes.par.des"/></p>
+                <input id="news-fields" type="text" maxlength="500" placeholder="<c:out value='${auroraLabel2}'/>" pattern="[A-Za-z][A-Za-z0-9_-]*( [A-Za-z][A-Za-z0-9_-]*)*" aria-describedby="news-fields-help">
+                <p id="news-fields-help" class="homepage-help"><fmt:message key="look.home.ui.selectedUsersEditor.identifiants.des.champs.de.profil.separes.par.des"/></p>
               </div>
-              <label><input id="news-enabled" type="checkbox"> <fmt:message key="look.home.ui.common.showWidget"/></label>
+              <div class="homepage-checkbox-options">
+                <label><input id="news-avatar" type="checkbox"> <fmt:message key="look.home.ui.selectedUsersEditor.afficher.les.avatars"/></label>
+                <label><input id="news-enabled" type="checkbox"> <fmt:message key="look.home.ui.common.showWidget"/></label>
+              </div>
             </fieldset>
           </view:board>
           <div class="homepage-actions">

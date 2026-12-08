@@ -69,6 +69,8 @@ test('loads source and saves an explicitly selected gallery with CSRF on both ho
     assert.equal(controls['media-spaces-search'].disabled, true);
     assert.equal(controls['media-gallery-search'].disabled, false);
     controls['media-gallery'].value = 'gallery12';
+    assert.equal(controls['media-show-names'].checked, true);
+    controls['media-show-names'].checked = false;
     await submit();
     const saved = calls.at(-1);
     assert.equal(saved.method, 'POST');
@@ -78,6 +80,7 @@ test('loads source and saves an explicitly selected gallery with CSRF on both ho
     assert.equal(body.get('sourceType'), 'gallery');
     assert.equal(body.get('revision'), 'v1');
     assert.equal(body.get('display'), 'carousel');
+    assert.equal(body.get('showMediaNames'), 'false');
     assert.match(location.href, /action=manage/);
   }
 });

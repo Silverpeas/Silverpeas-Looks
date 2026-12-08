@@ -100,7 +100,12 @@
               </div>
               <div class="homepage-field">
                 <label for="news-rendering"><fmt:message key="look.home.ui.newsEditor.presentation"/></label>
-                <select id="news-rendering"><option value="CAROUSEL"><fmt:message key="look.home.ui.newsEditor.carrousel"/></option><option value="LIST"><fmt:message key="look.home.ui.newsEditor.liste"/></option></select>
+                <select id="news-rendering">
+                  <option value="CAROUSEL"><fmt:message key="look.home.ui.newsEditor.carrousel"/></option>
+                  <option value="LIST"><fmt:message key="look.home.ui.newsEditor.liste"/></option>
+                  <option value="CARDS"><fmt:message key="look.home.ui.newsEditor.cards"/></option>
+                  <option value="SLIDER"><fmt:message key="look.home.ui.newsEditor.slider"/></option>
+                </select>
               </div>
               <div class="homepage-checkbox-options">
                 <label><input id="news-important" type="checkbox"> <fmt:message key="look.home.ui.newsEditor.actualites.importantes.uniquement.hors.actualites.deleguees"/></label>

@@ -41,7 +41,7 @@
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-source-picker-v1"/>
     <view:script src="/look/jsp/js/homepage-source-picker.js?v=15592-labels"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
-    <view:script src="/look/jsp/js/homepage-medias.js?v=15592-widget-preview"/>
+    <view:script src="/look/jsp/js/homepage-medias.js?v=15592-media-names"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="source-picker,medias"/>
@@ -99,8 +99,11 @@
               </div>
               <div class="homepage-field">
                 <label for="news-display"><fmt:message key="look.home.ui.mediasEditor.presentation"/></label>
-                <select id="news-display"><option value="grid"><fmt:message key="look.home.ui.mediasEditor.grille"/></option><option value="carousel"><fmt:message key="look.home.ui.mediasEditor.carrousel"/></option></select>
+                <select id="news-display"><option value="grid"><fmt:message key="look.home.ui.mediasEditor.grille"/></option><option value="carousel"><fmt:message key="look.home.ui.mediasEditor.carrousel"/></option>
+                  <option value="featured"><fmt:message key="look.home.ui.mediasEditor.featured"/></option>
+                  <option value="mosaic"><fmt:message key="look.home.ui.mediasEditor.mosaic"/></option></select>
               </div>
+              <label><input id="media-show-names" type="checkbox" checked> <fmt:message key="look.home.ui.mediasEditor.showMediaNames"/></label>
               <label><input id="news-enabled" type="checkbox"> <fmt:message key="look.home.ui.common.showWidget"/></label>
             </fieldset>
           </view:board>

@@ -1102,7 +1102,8 @@ public class HomepageContentStore {
         "medias".equals(type) ? new MediaConfiguration(settings.getProperty(prefix + ".sourceType", "spaces"),
             settings.getProperty(prefix + ".source", ""),
             Integer.parseInt(settings.getProperty(prefix + ".size", "6")),
-            settings.getProperty(prefix + ".display", "grid")) : null,
+            settings.getProperty(prefix + ".display", "grid"),
+            Boolean.parseBoolean(settings.getProperty(prefix + ".showMediaNames", "true"))) : null,
         HomepageWidgetExtensions.isExtension(type) ? extensionSettings(settings, prefix) : java.util.Map.of());
   }
 
@@ -1133,7 +1134,8 @@ public class HomepageContentStore {
     }
     if ("medias".equals(properties.getProperty(prefix + ".type"))) {
       configurationVersion += "\u0000" + properties.getProperty(prefix + ".sourceType", "spaces")
-          + "\u0000" + properties.getProperty(prefix + ".display", "grid");
+          + "\u0000" + properties.getProperty(prefix + ".display", "grid")
+          + "\u0000" + properties.getProperty(prefix + ".showMediaNames", "true");
     }
     if ("publications".equals(properties.getProperty(prefix + ".type"))) {
       configurationVersion = java.util.List.of("spaceId", "size", "showMore").stream()
@@ -1413,7 +1415,8 @@ public class HomepageContentStore {
     public boolean isShowAllNews() { return showAllNews; }
     public NewsConfiguration {
       if (source == null || !source.matches("(?:|\\*|delegated|taxonomy|quickinfo[0-9]+(?: quickinfo[0-9]+)*)")
-          || (size != -1 && (size < 1 || size > 100)) || !("LIST".equals(rendering) || "CAROUSEL".equals(rendering))) {
+          || (size != -1 && (size < 1 || size > 100)) || !("LIST".equals(rendering) || "CAROUSEL".equals(rendering)
+          || "SLIDER".equals(rendering) || "CARDS".equals(rendering))) {
         throw new IllegalArgumentException("Invalid news configuration");
       }
     }
@@ -2077,14 +2080,20 @@ public class HomepageContentStore {
     saveProperties(page, properties);
   }
 
-  public record MediaConfiguration(String sourceType, String source, int size, String display) {
+  public record MediaConfiguration(String sourceType, String source, int size, String display,
+                                   boolean showMediaNames) {
     public MediaConfiguration(String sourceType, String source, int size) {
       this(sourceType, source, size, "grid");
     }
 
+    public MediaConfiguration(String sourceType, String source, int size, String display) {
+      this(sourceType, source, size, display, true);
+    }
+
     public String getDisplay() { return display; }
+    public boolean isShowMediaNames() { return showMediaNames; }
     public MediaConfiguration {
-      if (!java.util.Set.of("grid", "carousel").contains(display == null ? "" : display) ||
+      if (!java.util.Set.of("grid", "carousel", "featured", "mosaic").contains(display == null ? "" : display) ||
           sourceType == null || source == null || size < 1 || size > 100 ||
           !("spaces".equals(sourceType) ? source.matches("(?:|(?:WA)?[0-9]+)")
               : "gallery".equals(sourceType) && source.matches("(?:|gallery[0-9]+)"))) {
@@ -2109,6 +2118,7 @@ public class HomepageContentStore {
     configureLayout(properties, prefix, title, layout);
     properties.setProperty(prefix + ".type", "medias");
     properties.setProperty(prefix + ".display", configuration.display());
+    properties.setProperty(prefix + ".showMediaNames", Boolean.toString(configuration.showMediaNames()));
     properties.setProperty(prefix + ".sourceType", configuration.sourceType());
     properties.setProperty(prefix + ".source", configuration.source());
     properties.setProperty(prefix + ".size", String.valueOf(configuration.size()));
