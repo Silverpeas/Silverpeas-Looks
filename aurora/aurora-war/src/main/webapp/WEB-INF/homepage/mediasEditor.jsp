@@ -40,7 +40,8 @@
     <title><fmt:message key="look.home.ui.mediasEditor.configurer.les.derniers.medias.des.galeries"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-source-picker-v1"/>
     <view:script src="/look/jsp/js/homepage-source-picker.js?v=15592-labels"/>
-    <view:script src="/look/jsp/js/homepage-medias.js?v=15592-labels"/>
+    <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
+    <view:script src="/look/jsp/js/homepage-medias.js?v=15592-widget-preview"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="source-picker,medias"/>

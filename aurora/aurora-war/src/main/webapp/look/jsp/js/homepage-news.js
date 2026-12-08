@@ -71,6 +71,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     xhr.timeout = 60000;
     xhr.send((typeof FormData !== 'undefined' && body instanceof FormData) ? body : body ? body.toString() : null);
   });
+  let waitForUserSelection;
   const spacePage = new URL(window.location.href).searchParams.get('kind') === 'spaces';
   const applications = document.getElementById('news-applications');
   const refreshSearch = () => {
@@ -114,7 +115,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       if (input.type === 'checkbox') { input.checked = data[key]; }
       else if (key !== 'zone' || revision || !input.selectedOptions[0]?.defaultSelected) { input.value = data[key]; }
     });
-    if (widgetType === 'selectedUsers') { window.AuroraSelectedUsers.load(data.selectedUsers, request); }
+    if (widgetType === 'selectedUsers') {
+      waitForUserSelection = window.AuroraSelectedUsers.load(data.selectedUsers, request);
+    }
     if (!community && !feed && !ephemeris && !publications && data.source && !['*', 'delegated', 'taxonomy'].includes(data.source)) {
       control('source').value = 'applications';
       applications.value = data.source;
@@ -130,6 +133,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     event.preventDefault();
     if (save.disabled) { return; }
     save.disabled = true;
+    if (waitForUserSelection) { await waitForUserSelection(); }
     const body = new URLSearchParams({revision});
     Object.keys(fields).forEach(key => {
       const input = control(key);
@@ -147,7 +151,11 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
     if (feed) { body.set('source', control('source').value.trim().replace(/\s+/g, ' ')); }
     try {
-      const data = await request(community ? configurationAction('save') : feed ? (widgetType === 'events' ? 'saveEvents' : 'saveRss') : ephemeris ? 'saveEphemeris' : publications ? 'savePublications' : 'saveNews', body, csrf);
+      const action = community ? configurationAction('save')
+        : feed ? (widgetType === 'events' ? 'saveEvents' : 'saveRss')
+        : ephemeris ? 'saveEphemeris' : publications ? 'savePublications' : 'saveNews';
+      if (window.AuroraWidgetPreview.submit(event, endpoint(action), body, csrf)) { return; }
+      const data = await request(action, body, csrf);
       revision = data.revision;
       window.location.href = endpoint('manage').toString();
     } catch (error) { status.textContent = error.message; }

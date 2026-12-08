@@ -187,18 +187,11 @@ class HomepageWidgetsTest {
         widget.id(), "fr", "Autre titre", widget.content().layout(), ""));
     assertThrows(IllegalArgumentException.class,
         () -> HomepageWidgets.navigationWidget(store, space, widget.id(), "fr"));
-    var helper = helper();
-    var admin = mock(org.silverpeas.core.admin.user.model.UserDetail.class);
-    when(helper.getSpaceAdmins("WA1")).thenReturn(List.of(admin));
-    assertEquals(List.of(admin), HomepageWidgets.spaceAdmins(space, List.of(saved), helper));
-    verify(helper).getSpaceAdmins("WA1");
-    clearInvocations(helper);
-    assertTrue(HomepageWidgets.spaceAdmins(page, List.of(saved), helper).isEmpty());
+    assertTrue(HomepageWidgets.spaceAdmins(page, List.of(saved)).isEmpty());
     var hidden = new HomepageContentStore.Widget(widget.id(),
         new HomepageContentStore.Content("Responsables", "", "",
             new HomepageContentStore.Layout("right", 1, false)), "spaceAdmins", null, 0);
-    assertTrue(HomepageWidgets.spaceAdmins(space, List.of(hidden), helper).isEmpty());
-    verifyNoInteractions(helper);
+    assertTrue(HomepageWidgets.spaceAdmins(space, List.of(hidden)).isEmpty());
     assertTrue(HomepageContentServlet.spaceAction("saveSpaceAdmins"));
     assertTrue(HomepageContentServlet.spaceAction("loadSpaceAdmins"));
     assertTrue(HomepageContentServlet.spaceAction("spaceAdminsEditor"));

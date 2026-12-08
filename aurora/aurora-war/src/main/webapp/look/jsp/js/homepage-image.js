@@ -115,12 +115,13 @@ window.addEventListener('DOMContentLoaded', async () => {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!ready || busy || save.disabled) { return; }
-    busy = true;
-    save.disabled = true;
-    file.disabled = true;
     const body = new URLSearchParams({revision});
     Object.keys(fields).forEach(key => body.set(key,
       control(key).type === 'checkbox' ? control(key).checked : control(key).value));
+    if (window.AuroraWidgetPreview.submit(event, endpoint('saveImage'), body, csrf)) { return; }
+    busy = true;
+    save.disabled = true;
+    file.disabled = true;
     try {
       await request('saveImage', body, csrf);
       window.location.href = endpoint('manage').toString();

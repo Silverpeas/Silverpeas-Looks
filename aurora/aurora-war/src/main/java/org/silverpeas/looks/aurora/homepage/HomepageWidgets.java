@@ -23,6 +23,9 @@
  */
 package org.silverpeas.looks.aurora.homepage;
 
+import org.silverpeas.core.admin.service.OrganizationController;
+import org.silverpeas.core.admin.user.model.SilverpeasRole;
+import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.kernel.bundle.ResourceLocator;
 import org.silverpeas.looks.aurora.LookAuroraHelper;
 import org.silverpeas.core.contribution.publication.model.PublicationDetail;
@@ -33,15 +36,19 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /** Shared placement and rendering model for all homepage widget types. */
 public final class HomepageWidgets {
   private HomepageWidgets() { }
 
   private static String defaultTitle(String type, String language) {
+    return label("look.home.widget.defaultTitle." + type, language);
+  }
+
+  static String label(String key, String language) {
     return ResourceLocator.getLocalizationBundle(
-        "org.silverpeas.looks.aurora.multilang.lookBundle", language)
-        .getString("look.home.widget.defaultTitle." + type);
+        "org.silverpeas.looks.aurora.multilang.lookBundle", language).getString(key);
   }
 
   public static HomepageContentStore.Widget mediaWidget(HomepageContentStore store,
@@ -99,13 +106,17 @@ public final class HomepageWidgets {
             new HomepageContentStore.Layout("right", 10, true)), "spaceAdmins", null, 0);
   }
 
-  public static List<org.silverpeas.core.admin.user.model.UserDetail> spaceAdmins(HomepagePage page,
-      List<HomepageContentStore.Widget> widgets, LookAuroraHelper helper) {
+  public static List<UserDetail> spaceAdmins(HomepagePage page,
+      List<HomepageContentStore.Widget> widgets) {
     if (!"spaces".equals(page.kind()) || widgets.stream()
         .noneMatch(widget -> widget.isEnabled() && "spaceAdmins".equals(widget.type()))) {
       return List.of();
     }
-    return List.copyOf(helper.getSpaceAdmins(page.owner()));
+    var profile = OrganizationController.get().getSpaceProfile(page.owner(), SilverpeasRole.MANAGER);
+    return profile == null ? List.of() : profile.getAllUserIdsIncludingAllGroups().stream()
+        .map(UserDetail::getById)
+        .filter(Objects::nonNull)
+        .toList();
   }
 
   public static HomepageContentStore.Widget navigationWidget(HomepageContentStore store,

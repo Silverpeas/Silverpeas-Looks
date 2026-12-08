@@ -93,7 +93,7 @@
   request.setAttribute("homepageWidgets", widgets);
   request.setAttribute("homepageNews", HomepageWidgets.news(store, homepagePage, widgets, helper));
   request.setAttribute("homepageUsers", HomepageWidgets.users(homepagePage, widgets, helper));
-  request.setAttribute("homepageSpaceAdmins", HomepageWidgets.spaceAdmins(homepagePage, widgets, helper));
+  request.setAttribute("homepageSpaceAdmins", HomepageWidgets.spaceAdmins(homepagePage, widgets));
   request.setAttribute("homepageNavigation", HomepageWidgets.navigation(homepagePage, widgets, helper));
   request.setAttribute("homepageMedias", HomepageWidgets.medias(widgets, helper));
   request.setAttribute("homepageEvents", HomepageWidgets.eventsByWidget(homepagePage, widgets, helper));

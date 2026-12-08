@@ -37,6 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.silverpeas.components.questionreply.model.Question;
 import org.silverpeas.core.admin.service.OrganizationController;
 import org.silverpeas.core.admin.user.model.User;
+import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.admin.user.model.UserFull;
 import org.silverpeas.core.util.URLUtil;
 import org.silverpeas.looks.aurora.LookAuroraHelper;
@@ -49,16 +50,16 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -93,7 +94,6 @@ class HomepageMobileResourceTest {
     verifyNoMoreInteractions(organization);
   }
 
-  @Test
   @Test
   void includesAddonJspWithAStandardServletRequestWrapper() throws Exception {
     var page = new HomepagePage("spaces", "WA23");
@@ -150,6 +150,7 @@ class HomepageMobileResourceTest {
     assertTrue(widgets.getLast().html().contains("/silverpeas/Publication/12"));
   }
 
+  @Test
   void returnsOrderedMobileFragmentsAndOmitsDisabledOrUnsupportedWidgets() {
     var page = new HomepagePage("skins", "waves");
     var layout = HomepageLayout.Preset.BANNER_TWO.getLayout();
@@ -398,6 +399,20 @@ class HomepageMobileResourceTest {
   }
 
   @Test
+  void exposesSearchWidgetsForNativeRenderingWithoutHtml() {
+    var enabled = new HomepageContentStore.Widget("search-1",
+        content("Recherche", "", "main", true), "search", null, 0);
+    var disabled = new HomepageContentStore.Widget("search-2",
+        content("Masqué", "", "main", false), "search", null, 0);
+
+    var view = HomepageMobileView.render(new HomepagePage("skins", "waves"),
+        HomepageLayout.Preset.BANNER_TWO.getLayout(), List.of(enabled, disabled));
+
+    assertEquals(List.of(new HomepageMobileView.Widget("search-1", "search", "Recherche", "")),
+        view.rows().get(1).zones().getFirst().widgets());
+  }
+
+  @Test
   void exposesConfiguredCitiesOnlyForEnabledWeatherWidgets(@TempDir Path directory) {
     var enabled = new HomepageContentStore.Widget("weather-1",
         content("Météo", "", "main", true), "weather", null, 0);
@@ -415,6 +430,33 @@ class HomepageMobileResourceTest {
         weather)), view.rows().get(1).zones().getFirst().widgets());
     assertTrue(HomepageMobileView.render(page, layout, List.of(enabled))
         .rows().get(1).zones().getFirst().widgets().isEmpty());
+  }
+
+  @Test
+  void rendersSpaceManagersIncludingGroupMembers(@TempDir Path directory) {
+    var organization = mock(OrganizationController.class);
+    var profile = mock(org.silverpeas.core.admin.service.SpaceProfile.class);
+    var manager = mock(UserDetail.class);
+    when(organization.getSpaceProfile("WA1",
+        org.silverpeas.core.admin.user.model.SilverpeasRole.MANAGER)).thenReturn(profile);
+    when(profile.getAllUserIdsIncludingAllGroups()).thenReturn(java.util.Set.of("7"));
+    when(manager.getDisplayedName()).thenReturn("Camille & Morgan");
+    when(manager.getSmallAvatar()).thenReturn("/display/avatar/camille.jpg");
+    var widget = new HomepageContentStore.Widget("spaceAdmins-1",
+        content("Responsables", "", "main", true), "spaceAdmins", null, 0);
+
+    try (var organizationLookup = mockStatic(OrganizationController.class);
+         var users = mockStatic(UserDetail.class)) {
+      organizationLookup.when(OrganizationController::get).thenReturn(organization);
+      users.when(() -> UserDetail.getById("7")).thenReturn(manager);
+      var view = HomepageMobileView.render(new HomepagePage("spaces", "WA1"),
+          HomepageLayout.Preset.BANNER_TWO.getLayout(), List.of(widget), mock(User.class), "fr",
+          new HomepageContentStore(directory));
+      var rendered = view.rows().get(1).zones().getFirst().widgets().getFirst();
+      assertEquals("spaceAdmins", rendered.type());
+      assertTrue(rendered.html().contains("/display/avatar/camille.jpg"));
+      assertTrue(rendered.html().contains("Camille &amp; Morgan"));
+    }
   }
 
   @Test

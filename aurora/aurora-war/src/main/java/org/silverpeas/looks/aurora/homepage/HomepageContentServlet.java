@@ -918,6 +918,21 @@ public class HomepageContentServlet extends HttpServlet {
     if ("selectableUsers".equals(action)) {
       var helper = (org.silverpeas.looks.aurora.LookAuroraHelper)
           request.getSession(false).getAttribute("Silverpeas_LookHelper");
+      String ids = request.getParameter("ids");
+      if (ids != null) {
+        if (!ids.matches("[0-9]{1,20}( [0-9]{1,20}){0,99}")) {
+          throw new IllegalArgumentException("Invalid user selection");
+        }
+        var configuration = new HomepageContentStore.UsersConfiguration("", 100, false, "", ids);
+        var selected = helper.getConfiguredSelectedUsers("spaces".equals(page.kind()) ? page.owner() : "",
+            configuration);
+        json(response, JSONCodec.encodeObject(o -> o.putJSONArray("users", array -> {
+          selected.getUsers().forEach(user -> array.addJSONObject(item ->
+              item.put("id", user.getId()).put("label", user.getDisplayedName())));
+          return array;
+        })));
+        return;
+      }
       String query = java.util.Objects.toString(request.getParameter("q"), "").strip();
       if (query.length() < 2 || query.length() > 100) {
         json(response, "{\"users\":[]}");
