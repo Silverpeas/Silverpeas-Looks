@@ -74,11 +74,30 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
     return Sanitizers.FORMATTING.and(Sanitizers.BLOCKS)
         .and(new HtmlPolicyBuilder()
             .allowUrlProtocols("http", "https", "mailto", "data")
-            .allowElements("a", "img", "table", "thead", "tbody", "tfoot", "tr", "th", "td")
+            .allowElements("a", "img", "ul", "small", "table", "thead", "tbody", "tfoot", "tr", "th", "td")
             .allowAttributes("href").matching((element, attribute, url) -> imageSource(url))
             .onElements("a")
             .allowAttributes("src").matching(imageSource).onElements("img")
             .allowAttributes("alt").onElements("img")
+            .allowAttributes("class")
+            .matching(java.util.regex.Pattern.compile("homepage-shortcuts-(?:tiles|icons|buttons|cards|launcher|banners)"))
+            .onElements("ul")
+            .allowElements("div")
+            .allowAttributes("class")
+            .matching(java.util.regex.Pattern.compile(
+                "homepage-image-frame image-width-(?:original|full|wide|half)"
+                    + " image-align-(?:left|center|right)"
+                    + " image-ratio-(?:original|landscape|square|portrait) image-fit-(?:contain|cover)"
+                    + "(?: image-pixel-width)?(?: image-pixel-height)?"))
+            .onElements("div")
+            .allowAttributes("style")
+            .matching(java.util.regex.Pattern.compile(
+                "(?:--image-pixel-width:[1-9][0-9]{0,3};)?"
+                    + "(?:--image-pixel-height:[1-9][0-9]{0,3};)?"
+                    + "(?:--image-crop-x:(?:[0-9]{1,2}|100)%;--image-crop-y:(?:[0-9]{1,2}|100)%;"
+
+                    + "--image-crop-zoom:(?:[12][0-9]{2}|300)%)?"))
+            .onElements("div")
             .toFactory());
   }
 
@@ -165,11 +184,14 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
       return "";
     }
     String alt = config.alt();
-    if (config.url().isEmpty()) {
-      return "<img src=\"" + src + "\" alt=\"" + escape(alt) + "\">";
-    }
-    return "<a href=\"" + escape(config.url()) + "\"><img src=\"" + src + "\" alt=\""
-        + escape(alt.isEmpty() ? widget.getTitle() : alt) + "\"></a>";
+    boolean linked = !config.url().isEmpty();
+    String image = "<img src=\"" + src + "\" alt=\""
+        + escape(linked && alt.isEmpty() ? widget.getTitle() : alt) + "\">";
+    String content = linked ? "<a href=\"" + escape(config.url()) + "\">" + image + "</a>" : image;
+    String cropStyle = config.getDisplayStyle();
+    String style = cropStyle.isEmpty() ? "" : " style=\"" + cropStyle + "\"";
+    return config.hasCustomDisplay()
+        ? "<div class=\"" + config.getDisplayClass() + "\"" + style + ">" + content + "</div>" : content;
   }
 
   private static String embeddedImage(HomepageContentStore store, HomepagePage page,
@@ -205,12 +227,25 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
   private static String staticFragment(HomepageContentStore.Widget widget) {
     return switch (widget.type()) {
       case "html" -> widget.getHtml();
-      case "shortcuts" -> widget.shortcutsConfiguration().entries().stream()
-          .map(link -> "<li><a href=\"" + escape(link.url()) + "\">"
-              + illustration(link.iconUrl()) + escape(link.label()) + "</a></li>")
-          .collect(Collectors.joining("", "<ul>", "</ul>"));
+      case "shortcuts" -> shortcuts(widget.shortcutsConfiguration());
       default -> "";
     };
+  }
+
+  private static String shortcuts(HomepageContentStore.ShortcutsConfiguration configuration) {
+    String presentation = configuration.presentation();
+    boolean showDescription = "cards".equals(presentation) || "banners".equals(presentation);
+    String list = "links".equals(presentation) ? "<ul>"
+        : "<ul class=\"homepage-shortcuts-" + presentation + "\">";
+    return configuration.entries().stream().map(link -> {
+      String label = escape(link.label().isEmpty() ? link.url() : link.label());
+      String image = "buttons".equals(presentation) ? "" : illustration(link.iconUrl());
+      String content = showDescription ? "<strong>" + label + "</strong>" : label;
+      if (showDescription && !link.description().isEmpty()) {
+        content += "<small>" + escape(link.description()) + "</small>";
+      }
+      return "<li><a href=\"" + escape(link.url()) + "\">" + image + content + "</a></li>";
+    }).collect(Collectors.joining("", list, "</ul>"));
   }
 
   private static String news(HomepageContentStore.Widget widget, String spaceId, String userId) {

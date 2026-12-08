@@ -462,6 +462,24 @@ class HomepageContentStoreTest {
   }
 
   @Test
+  void preservesShortcutDescriptionsWhenChangingPresentation() throws Exception {
+    var store = new HomepageContentStore(root);
+    var page = new HomepagePage("spaces", "WA12");
+    var layout = new HomepageContentStore.Layout("main", 0, true);
+    var entries = List.of(new HomepageContentStore.HomeShortcut(
+        "Formation", "/training", "/training.jpg", "_blank", "Catalogue des formations"));
+    String revision = "";
+    for (String presentation : List.of("cards", "buttons", "icons", "links", "launcher", "banners")) {
+      var configuration = new HomepageContentStore.ShortcutsConfiguration(
+          entries, presentation, List.of("12"));
+      store.saveShortcutsWidget(page, "links", "fr", "Raccourcis", layout, configuration, revision);
+      var saved = new HomepageContentStore(root).readWidget(page, "links", "fr");
+      assertEquals(configuration, saved.shortcutsConfiguration());
+      revision = saved.content().revision();
+    }
+  }
+
+  @Test
   void savesShortcutTilesPerWidgetAndDefaultsExistingWidgetsToLinks() throws Exception {
     var store = new HomepageContentStore(root);
     var page = new HomepagePage("spaces", "WA12");

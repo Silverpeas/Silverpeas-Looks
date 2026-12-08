@@ -21,20 +21,99 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-.homepage-image img {
+.homepage-image-frame {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.homepage-image-frame.image-width-full { width: 100%; }
+.homepage-image-frame.image-width-wide { width: 75%; }
+.homepage-image-frame.image-width-half { width: 50%; }
+.homepage-image-frame.image-align-center { margin-inline: auto; }
+.homepage-image-frame.image-align-right { margin-left: auto; }
+
+.homepage-image-frame > a,
+.homepage-image-frame img {
   display: block;
   max-width: 100%;
+}
+
+.homepage-image-frame img {
   height: auto;
-}
-.homepage-image a {
-  display: inline-block;
-  max-width: 100%;
-}
-.homepage-image-preview {
-  display: block;
-  max-width: 100%;
-  max-height: 240px;
   object-fit: contain;
-  margin-top: .75rem;
 }
-.homepage-image-preview[hidden] { display: none; }
+
+.homepage-image-frame:not(.image-width-original) img,
+.homepage-image-frame:not(.image-ratio-original) img { width: 100%; }
+.homepage-image-frame.image-ratio-landscape img { aspect-ratio: 16 / 9; }
+.homepage-image-frame.image-ratio-square img { aspect-ratio: 1; }
+.homepage-image-frame.image-ratio-portrait img { aspect-ratio: 3 / 4; }
+.homepage-image-frame.image-fit-cover img { object-fit: cover; }
+
+.homepage-image-frame.image-pixel-width {
+  width: calc(var(--image-pixel-width) * 1px);
+}
+
+.homepage-image-frame.image-pixel-width img { width: 100%; }
+
+.homepage-image-frame.image-pixel-height:not(.image-pixel-width) img {
+  height: calc(var(--image-pixel-height) * 1px);
+}
+
+.homepage-image-frame.image-width-original.image-pixel-height:not(.image-pixel-width) img {
+  width: auto;
+}
+
+.homepage-image-frame.image-pixel-width.image-pixel-height img {
+  aspect-ratio: var(--image-pixel-width) / var(--image-pixel-height);
+}
+
+.homepage-image-frame.image-fit-cover:is(:not(.image-ratio-original), .image-pixel-width.image-pixel-height) {
+  overflow: hidden;
+}
+
+.homepage-image-frame.image-fit-cover:is(:not(.image-ratio-original), .image-pixel-width.image-pixel-height) img {
+  object-position: var(--image-crop-x, 50%) var(--image-crop-y, 50%);
+  transform-origin: var(--image-crop-x, 50%) var(--image-crop-y, 50%);
+  scale: var(--image-crop-zoom, 100%);
+}
+
+#image-preview-frame { margin-block: .75rem; }
+#image-preview-frame[hidden] { display: none; }
+
+#image-crop-tools > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  margin-block-start: .5rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--border-color, #829e98);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--color-text, #173e36);
+  cursor: pointer;
+  list-style: none;
+}
+
+#image-crop-tools > summary::-webkit-details-marker { display: none; }
+
+#image-crop-tools > summary::after {
+  content: "";
+  width: .45em;
+  height: .45em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-25%) rotate(45deg);
+}
+
+#image-crop-tools[open] > summary::after {
+  transform: translateY(25%) rotate(225deg);
+}
+
+#image-crop-tools[open] + #image-preview-frame.image-fit-cover:is(:not(.image-ratio-original), .image-pixel-width.image-pixel-height) {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+#image-crop-tools[open] + #image-preview-frame.image-fit-cover:is(:not(.image-ratio-original), .image-pixel-width.image-pixel-height):active { cursor: grabbing; }

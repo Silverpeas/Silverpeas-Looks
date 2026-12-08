@@ -38,9 +38,9 @@
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="look.home.ui.imageEditor.configurer.limage"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
-    <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v1"/>
+    <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v7"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
-    <view:script src="/look/jsp/js/homepage-image.js?v=15592-widget-preview"/>
+    <view:script src="/look/jsp/js/homepage-image.js?v=15592-image-size"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="image"/>
@@ -72,7 +72,65 @@
                 <input id="image-file" type="file" disabled accept="image/png,image/jpeg,image/gif,image/webp">
                 <p><fmt:message key="look.home.ui.imageEditor.png.jpeg.gif.ou.webp.5.mo.maximum"/></p>
                 <input id="image-name" type="hidden">
-                <img id="image-preview" class="homepage-image-preview" alt="" hidden>
+              </div>
+              <div class="homepage-field" id="image-width-field">
+                <label for="image-width"><fmt:message key="look.home.ui.imageEditor.display.width"/></label>
+                <select id="image-width">
+                  <option value="original"><fmt:message key="look.home.ui.imageEditor.display.width.original"/></option>
+                  <option value="full"><fmt:message key="look.home.ui.imageEditor.display.width.full"/></option>
+                  <option value="wide"><fmt:message key="look.home.ui.imageEditor.display.width.wide"/></option>
+                  <option value="half"><fmt:message key="look.home.ui.imageEditor.display.width.half"/></option>
+                </select>
+              </div>
+              <div class="homepage-field">
+                <label for="image-pixel-width"><fmt:message key="look.home.ui.imageEditor.size.width"/></label>
+                <input id="image-pixel-width" type="number" min="1" max="9999" step="1" aria-describedby="image-pixel-help">
+              </div>
+              <div class="homepage-field">
+                <label for="image-pixel-height"><fmt:message key="look.home.ui.imageEditor.size.height"/></label>
+                <input id="image-pixel-height" type="number" min="1" max="9999" step="1" aria-describedby="image-pixel-help">
+                <p id="image-pixel-help"><fmt:message key="look.home.ui.imageEditor.size.help"/></p>
+              </div>
+              <div class="homepage-field" id="image-alignment-field">
+                <label for="image-alignment"><fmt:message key="look.home.ui.imageEditor.display.alignment"/></label>
+                <select id="image-alignment">
+                  <option value="left"><fmt:message key="look.home.ui.imageEditor.display.alignment.left"/></option>
+                  <option value="center"><fmt:message key="look.home.ui.imageEditor.display.alignment.center"/></option>
+                  <option value="right"><fmt:message key="look.home.ui.imageEditor.display.alignment.right"/></option>
+                </select>
+              </div>
+              <div class="homepage-field" id="image-ratio-field">
+                <label for="image-ratio"><fmt:message key="look.home.ui.imageEditor.display.ratio"/></label>
+                <select id="image-ratio">
+                  <option value="original"><fmt:message key="look.home.ui.imageEditor.display.ratio.original"/></option>
+                  <option value="landscape"><fmt:message key="look.home.ui.imageEditor.display.ratio.landscape"/></option>
+                  <option value="square"><fmt:message key="look.home.ui.imageEditor.display.ratio.square"/></option>
+                  <option value="portrait"><fmt:message key="look.home.ui.imageEditor.display.ratio.portrait"/></option>
+                </select>
+              </div>
+              <div class="homepage-field" id="image-fit-field" hidden>
+                <label for="image-fit"><fmt:message key="look.home.ui.imageEditor.display.fit"/></label>
+                <select id="image-fit">
+                  <option value="contain"><fmt:message key="look.home.ui.imageEditor.display.fit.contain"/></option>
+                  <option value="cover"><fmt:message key="look.home.ui.imageEditor.display.fit.cover"/></option>
+                </select>
+              </div>
+              <details id="image-crop-tools">
+                <summary class="simple-button"><fmt:message key="look.home.ui.imageEditor.crop.open"/></summary>
+                <p id="image-crop-requirements"><fmt:message key="look.home.ui.imageEditor.crop.requirements"/></p>
+                <fieldset id="image-crop-controls" class="homepage-field" disabled>
+                  <p><fmt:message key="look.home.ui.imageEditor.crop.help"/></p>
+                  <label for="image-crop-zoom"><fmt:message key="look.home.ui.imageEditor.crop.zoom"/></label>
+                  <input id="image-crop-zoom" type="range" min="100" max="300" value="100">
+                  <label for="image-crop-x"><fmt:message key="look.home.ui.imageEditor.crop.x"/></label>
+                  <input id="image-crop-x" type="range" min="0" max="100" value="50">
+                  <label for="image-crop-y"><fmt:message key="look.home.ui.imageEditor.crop.y"/></label>
+                  <input id="image-crop-y" type="range" min="0" max="100" value="50">
+                  <button type="button" id="image-crop-reset" class="simple-button"><fmt:message key="look.home.ui.imageEditor.crop.reset"/></button>
+                </fieldset>
+              </details>
+              <div id="image-preview-frame" class="homepage-image-frame" hidden>
+                <img id="image-preview" alt="">
               </div>
               <div class="homepage-field">
                 <label for="image-alt"><fmt:message key="look.home.ui.imageEditor.texte.alternatif"/></label>

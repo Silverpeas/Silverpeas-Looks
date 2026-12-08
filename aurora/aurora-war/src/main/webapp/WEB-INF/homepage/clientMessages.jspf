@@ -95,7 +95,7 @@
       </c:when>
       <c:when test="${messageGroup == 'shortcuts-editor'}">
         <c:set var="messageIds">
-          deplacer-le-raccourci, fleches-haut-et-bas-au-clavier, libelle, cible, zone-de-contenu-silverpeas,
+          deplacer-le-raccourci, fleches-haut-et-bas-au-clavier, libelle, description, cible, zone-de-contenu-silverpeas,
           fenetre-entiere, cadre-parent, importer-licone-du-raccourci, apercu-de-licone, envoi-de-limage,
           image-importee-enregistrez-le-widget-pour-appliquer, supprimer-le-raccourci, targetDefault,
           targetSameFrame, targetNewTab

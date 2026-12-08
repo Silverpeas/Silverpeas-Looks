@@ -37,12 +37,12 @@
 <%@ attribute name="id" required="false" type="java.lang.String" %>
 <%@ attribute name="title" required="false" type="java.lang.String" %>
 
-<%@ attribute name="tiles" required="false" type="java.lang.Boolean" %>
+<%@ attribute name="presentation" required="false" type="java.lang.String" %>
 
 <fmt:message var="labelShortcuts" key="look.home.shortcuts"/>
 
 <c:if test="${not empty shortcuts}">
-  <div class="secteur-container ${empty id ? 'cg-favorit' : 'homepage-shortcuts'} ${tiles ? 'homepage-shortcuts-tiles' : ''}" id="<c:out value='${empty id ? "cg-favorit-home" : id}'/>">
+  <div class="secteur-container ${empty id ? 'cg-favorit' : 'homepage-shortcuts'} ${empty presentation ? '' : 'homepage-shortcuts-'.concat(presentation)}" id="<c:out value='${empty id ? "cg-favorit-home" : id}'/>">
     <h4><c:out value="${empty title ? labelShortcuts : title}"/></h4>
     <div class="${empty id ? 'cg-favorit-main-container' : 'homepage-shortcuts-container'}">
       <ul class="${empty id ? 'cg-favorit-list' : 'homepage-shortcuts-list'}">
@@ -53,10 +53,13 @@
           </c:if>
           <li>
             <a class="${className}" href="<c:out value='${shortcut.url}'/>" title="<c:out value='${shortcut.altText}'/>" target="<c:out value='${shortcut.target}'/>" rel="${shortcut.target == '_blank' ? 'noopener noreferrer' : ''}">
-              <c:if test="${not empty shortcut.iconURL}">
+              <c:if test="${presentation != 'buttons' and not empty shortcut.iconURL}">
                 <img alt="" src="<c:out value='${shortcut.iconURL}'/>" />
               </c:if>
               <span><c:out value="${empty shortcut.altText ? shortcut.url : shortcut.altText}"/></span>
+              <c:if test="${(presentation == 'cards' or presentation == 'banners') and not empty shortcut.description}">
+                <small><c:out value="${shortcut.description}"/></small>
+              </c:if>
             </a>
           </li>
         </c:forEach>

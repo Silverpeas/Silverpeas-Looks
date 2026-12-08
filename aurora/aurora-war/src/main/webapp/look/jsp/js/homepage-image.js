@@ -27,8 +27,18 @@ window.addEventListener('DOMContentLoaded', async () => {
   const status = document.getElementById('news-status');
   const file = document.getElementById('image-file');
   const preview = document.getElementById('image-preview');
+  const frame = document.getElementById('image-preview-frame');
+  const cropTools = document.getElementById('image-crop-tools');
+  const cropControls = document.getElementById('image-crop-controls');
+  const cropRequirements = document.getElementById('image-crop-requirements');
+  const cropDefaults = {cropX: '50', cropY: '50', cropZoom: '100'};
+  const pixelDefaults = {pixelWidth: '', pixelHeight: ''};
+  const displayDefaults = {width: 'original', alignment: 'left', ratio: 'original', fit: 'contain'};
   const fields = {title: 'news-title', zone: 'news-zone', order: 'news-order',
-    enabled: 'news-enabled', image: 'image-name', alt: 'image-alt', url: 'image-url', target: 'image-target'};
+    enabled: 'news-enabled', image: 'image-name', alt: 'image-alt', url: 'image-url', target: 'image-target',
+    width: 'image-width', alignment: 'image-alignment', ratio: 'image-ratio', fit: 'image-fit',
+    cropX: 'image-crop-x', cropY: 'image-crop-y', cropZoom: 'image-crop-zoom',
+    pixelWidth: 'image-pixel-width', pixelHeight: 'image-pixel-height'};
   const control = key => document.getElementById(fields[key]);
   const endpoint = action => {
     const url = new URL(window.location.href);
@@ -59,9 +69,76 @@ window.addEventListener('DOMContentLoaded', async () => {
     xhr.timeout = 60000;
     xhr.send(body instanceof URLSearchParams ? body.toString() : body || null);
   });
+  const refreshDisplay = () => {
+    const width = control('width').value;
+    const alignment = control('alignment').value;
+    const ratio = control('ratio').value;
+    const fit = control('fit').value;
+    const pixelWidth = control('pixelWidth').value;
+    const pixelHeight = control('pixelHeight').value;
+    const hasPixelFrame = pixelWidth && pixelHeight;
+    document.getElementById('image-alignment-field').hidden = width === 'full' && !pixelWidth;
+    document.getElementById('image-ratio-field').hidden = Boolean(hasPixelFrame);
+    const hasFrame = ratio !== 'original' || hasPixelFrame;
+    document.getElementById('image-fit-field').hidden = !hasFrame;
+    const canCrop = Boolean(control('image').value) && Boolean(hasFrame) && fit === 'cover';
+    cropControls.disabled = !canCrop;
+    cropControls.hidden = !canCrop;
+    cropRequirements.hidden = canCrop;
+    Object.keys(cropDefaults).forEach(key => {
+      const cssName = '--image-crop-' + key.slice(4).toLowerCase();
+      frame.style.setProperty(cssName, control(key).value + '%');
+    });
+    frame.className = `homepage-image-frame image-width-${width} image-align-${alignment} image-ratio-${ratio} image-fit-${fit}`;
+    frame.style.setProperty('--image-pixel-width', pixelWidth);
+    frame.style.setProperty('--image-pixel-height', pixelHeight);
+    if (pixelWidth) { frame.className += ' image-pixel-width'; }
+    if (pixelHeight) { frame.className += ' image-pixel-height'; }
+  };
+  Object.keys(displayDefaults).forEach(key => control(key).addEventListener('change', refreshDisplay));
+  Object.keys({...cropDefaults, ...pixelDefaults}).forEach(key =>
+    control(key).addEventListener('input', refreshDisplay));
+  const resetCrop = () => {
+    Object.entries(cropDefaults).forEach(([key, value]) => { control(key).value = value; });
+    refreshDisplay();
+  };
+  document.getElementById('image-crop-reset').addEventListener('click', resetCrop);
+  preview.addEventListener('dragstart', event => event.preventDefault());
+  let drag;
+  frame.addEventListener('pointerdown', event => {
+    if (cropControls.disabled || !cropTools.open || event.button !== 0 || !preview.naturalWidth || drag) {
+      return;
+    }
+    const width = preview.offsetWidth;
+    const height = preview.offsetHeight;
+    const zoom = Number(control('cropZoom').value) / 100;
+    const scale = zoom * Math.max(width / preview.naturalWidth, height / preview.naturalHeight);
+    drag = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      cropX: Number(control('cropX').value), cropY: Number(control('cropY').value),
+      overflowX: preview.naturalWidth * scale - width,
+      overflowY: preview.naturalHeight * scale - height
+    };
+    frame.setPointerCapture(event.pointerId);
+  });
+  frame.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) { return; }
+    const move = (key, delta, overflow) => {
+      if (overflow > 0) {
+        control(key).value = Math.max(0, Math.min(100, Math.round(drag[key] - delta / overflow * 100)));
+      }
+    };
+    move('cropX', event.clientX - drag.x, drag.overflowX);
+    move('cropY', event.clientY - drag.y, drag.overflowY);
+    refreshDisplay();
+  });
+  frame.addEventListener('lostpointercapture', event => {
+    if (drag?.id === event.pointerId) { drag = undefined; }
+  });
   const refreshPreview = () => {
-    preview.hidden = !control('image').value;
-    if (!preview.hidden) {
+    frame.hidden = !control('image').value;
+    refreshDisplay();
+    if (!frame.hidden) {
       const url = endpoint('asset');
       url.searchParams.set('name', control('image').value);
       preview.src = url.toString();
@@ -77,7 +154,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     Object.keys(fields).forEach(key => {
       const input = control(key);
       if (input.type === 'checkbox') { input.checked = data[key]; }
-      else if (key !== 'zone' || data.revision || !input.selectedOptions[0]?.defaultSelected) { input.value = data[key]; }
+      else if (key !== 'zone' || data.revision || !input.selectedOptions[0]?.defaultSelected) { input.value = data[key] ?? displayDefaults[key] ?? cropDefaults[key] ?? pixelDefaults[key]; }
     });
     revision = data.revision;
     csrf = data.csrf;
@@ -102,6 +179,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       const name = uploaded.searchParams.get('name');
       if (!/^[a-f0-9-]{36}\.png$/.test(name || '')) { throw new Error(window.auroraHomepageMessage("image.invalidResponse")); }
       control('image').value = name;
+      resetCrop();
       refreshPreview();
       status.textContent = window.auroraHomepageMessage("image.image-importee-enregistrez-pour-lafficher-sur-la");
     } catch (error) { status.textContent = error.message; }

@@ -178,9 +178,9 @@
   vertical-align: middle;
 }
 .homepage-shortcuts-table th:nth-child(1) { width: 36px; }
-.homepage-shortcuts-table th:nth-child(4) { width: 20%; }
-.homepage-shortcuts-table th:nth-child(5) { width: 72px; }
-.homepage-shortcuts-table th:nth-child(6) { width: 60px; }
+.homepage-shortcuts-table th:nth-child(5) { width: 20%; }
+.homepage-shortcuts-table th:nth-child(6) { width: 72px; }
+.homepage-shortcuts-table th:nth-child(7) { width: 60px; }
 .homepage-shortcuts-table th { overflow-wrap: anywhere; }
 .homepage-content-editor .homepage-settings { min-width: 0; }
 .homepage-shortcuts-table input[type="text"],

@@ -151,6 +151,29 @@ class HomepageMobileResourceTest {
   }
 
   @Test
+  void rendersShortcutPresentationsInSanitizedMobileFragments() {
+    var page = new HomepagePage("skins", "waves");
+    var layout = HomepageLayout.Preset.BANNER_TWO.getLayout();
+    var link = new HomepageContentStore.HomeShortcut("Formation", "/training", "/training.jpg",
+        "_blank", "Catalogue <script>alert(1)</script>");
+    for (String presentation : List.of("icons", "buttons", "cards", "launcher", "banners")) {
+      var shortcuts = new HomepageContentStore.Widget("shortcuts-1", content("Raccourcis", "",
+          "banner", true), "shortcuts", null, 0, null, null, null, null, null, null,
+          new HomepageContentStore.ShortcutsConfiguration(List.of(link), presentation, List.of()));
+      var view = HomepageMobileView.render(page, layout, List.of(shortcuts));
+      var html = view.rows().getFirst().zones().getFirst().widgets().getFirst().html();
+      var fragment = Jsoup.parseBodyFragment(html);
+      assertEquals(1, fragment.select("ul.homepage-shortcuts-" + presentation).size());
+      assertEquals("/training", fragment.select("a").attr("href"));
+      assertEquals("buttons".equals(presentation) ? 0 : 1, fragment.select("img").size());
+      boolean showDescription = "cards".equals(presentation) || "banners".equals(presentation);
+      assertEquals(showDescription ? link.description() : "",
+          fragment.select("small").text());
+      assertTrue(fragment.select("script").isEmpty());
+    }
+  }
+
+  @Test
   void returnsOrderedMobileFragmentsAndOmitsDisabledOrUnsupportedWidgets() {
     var page = new HomepagePage("skins", "waves");
     var layout = HomepageLayout.Preset.BANNER_TWO.getLayout();
@@ -223,6 +246,8 @@ class HomepageMobileResourceTest {
     String filename = "f6f282f6-03ad-442d-8042-d27cbb6abdcc.png";
     var linked = imageWidget("image-1", filename, "Élus & mairie", "/silverpeas/Publication/12");
     var standalone = imageWidget("image-2", filename, "Mairie", "");
+    when(standalone.imageConfiguration()).thenReturn(new HomepageContentStore.ImageConfiguration(
+        filename, "Mairie", "", "_self", "half", "center", "portrait", "cover", "25", "70", "160", "640", "360"));
     var missing = imageWidget("image-3", filename, "", "");
     var empty = imageWidget("image-4", "", "", "");
     store.saveAsset(page, linked.id(), filename, new byte[]{1, 2, 3});
@@ -237,7 +262,12 @@ class HomepageMobileResourceTest {
     assertTrue(widgets.getFirst().html().startsWith("<a href=\"/silverpeas/Publication/12\">"));
     assertTrue(widgets.getFirst().html().contains("data:image/png;base64,AQID"));
     assertTrue(widgets.getFirst().html().contains("alt=\"Élus &amp; mairie\""));
-    assertTrue(widgets.getLast().html().startsWith("<img "));
+    var frame = Jsoup.parseBodyFragment(widgets.getLast().html()).selectFirst(
+        "div.homepage-image-frame.image-width-half.image-align-center.image-ratio-portrait.image-fit-cover");
+    assertTrue(frame != null);
+    assertEquals("--image-pixel-width:640;--image-pixel-height:360;"
+        + "--image-crop-x:25%;--image-crop-y:70%;--image-crop-zoom:160%", frame.attr("style"));
+    assertEquals("Mairie", frame.select("img").attr("alt"));
     assertTrue(widgets.getLast().html().contains("data:image/png;base64,BAUG"));
   }
 

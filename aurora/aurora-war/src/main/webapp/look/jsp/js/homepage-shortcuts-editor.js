@@ -23,7 +23,7 @@
  */
 // Home shortcuts only. Toolbar shortcuts keep their separate configuration.
 window.AuroraHomeShortcuts = (() => {
-  const keys = ['label', 'url', 'iconUrl', 'target'];
+  const keys = ['label', 'url', 'iconUrl', 'target', 'description'];
   let rows = [];
   let groupPicker;
   const values = () => rows.map(row => Object.fromEntries(keys.map(key => [key, row.inputs[key].value.trim()])));
@@ -113,8 +113,8 @@ window.AuroraHomeShortcuts = (() => {
       cell().append(handle);
       const row = {inputs: {}, element: fieldset, handle, reorder};
       rows.push(row);
-      const labels = {label: window.auroraHomepageMessage("shortcuts-editor.libelle"), url: 'URL', target: window.auroraHomepageMessage("shortcuts-editor.cible")};
-      ['label', 'url', 'target'].forEach(key => {
+      const labels = {label: window.auroraHomepageMessage("shortcuts-editor.libelle"), url: 'URL', description: window.auroraHomepageMessage("shortcuts-editor.description"), target: window.auroraHomepageMessage("shortcuts-editor.cible")};
+      ['label', 'url', 'description', 'target'].forEach(key => {
         const wrapper = cell();
         const input = document.createElement(key === 'target' ? 'select' : 'input');
         input.id = 'shortcut-' + index + '-' + key;
@@ -135,7 +135,7 @@ window.AuroraHomeShortcuts = (() => {
           });
         } else {
           input.type = 'text';
-          input.maxLength = key === 'label' ? 200 : 2048;
+          input.maxLength = {label: 200, url: 2048, description: 300}[key];
           input.required = key === 'url';
         }
         input.value = entry[key] || '';
