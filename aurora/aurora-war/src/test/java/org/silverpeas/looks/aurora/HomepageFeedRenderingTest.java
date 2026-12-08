@@ -264,13 +264,10 @@ class HomepageFeedRenderingTest {
   }
 
   @Test
-  void subscriptionsUseTheReaderAndSkipLostAccessThenSortAndLimitVisibleNews() throws Exception {
+  void subscriptionsUseTheReaderAndSkipLostAccessThenSortAndLimitVisibleNews() {
     var organization = mock(OrganizationController.class);
     var helper = helper(organization);
     var quickinfo = mock(org.silverpeas.components.quickinfo.model.QuickInfoService.class);
-    var field = LookAuroraHelper.class.getDeclaredField("quickInfoService");
-    field.setAccessible(true);
-    field.set(helper, quickinfo);
     var service = mock(org.silverpeas.core.subscription.SubscriptionService.class);
     var subscriptions = new org.silverpeas.core.subscription.util.SubscriptionList();
     subscriptions.add(new org.silverpeas.core.subscription.service.ComponentSubscription("42", "quickinfo12"));
@@ -284,7 +281,12 @@ class HomepageFeedRenderingTest {
     when(older.getPublishDate()).thenReturn(new java.util.Date(1000));
     when(newer.getPublishDate()).thenReturn(new java.util.Date(2000));
     when(quickinfo.getVisibleNews("quickinfo12")).thenReturn(List.of(older, newer));
-    try (var provider = mockStatic(org.silverpeas.core.subscription.SubscriptionServiceProvider.class)) {
+    try (var organizationLookup = mockStatic(OrganizationController.class);
+         var quickinfoLookup = mockStatic(org.silverpeas.components.quickinfo.model.QuickInfoService.class);
+         var provider = mockStatic(org.silverpeas.core.subscription.SubscriptionServiceProvider.class)) {
+      organizationLookup.when(OrganizationController::get).thenReturn(organization);
+      quickinfoLookup.when(org.silverpeas.components.quickinfo.model.QuickInfoService::get)
+          .thenReturn(quickinfo);
       provider.when(org.silverpeas.core.subscription.SubscriptionServiceProvider::getSubscribeService).thenReturn(service);
       var result = helper.getConfiguredSubscriptions(new HomepageContentStore.SubscriptionsConfiguration(1, false));
       assertEquals(List.of(newer), result.stream().map(AuroraNews::getNews).toList());

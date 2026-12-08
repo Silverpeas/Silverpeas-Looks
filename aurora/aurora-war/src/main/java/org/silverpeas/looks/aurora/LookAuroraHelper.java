@@ -1336,7 +1336,7 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
 
   public List<NewsList> getAllNewsBySubscription() {
     List<NewsList> news = new ArrayList<>();
-    List<String> newsComponentsIds = getAppNewsIdSubscribed();
+    List<String> newsComponentsIds = getAppNewsIdSubscribed(getUserId());
     for (String componentId : newsComponentsIds) {
       int maxHistory = getSettings("subscription.news.maxbycompoments", 10);
       List<News> l = quickInfoService.getVisibleNews(componentId);
@@ -1350,10 +1350,10 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return news;
   }
 
-  private List<String> getAppNewsIdSubscribed() {
+  private static List<String> getAppNewsIdSubscribed(String userId) {
     List<String> newsComponentsIds;
     SubscriptionList subscriptions =
-        SubscriptionServiceProvider.getSubscribeService().getByUserSubscriber(getUserId());
+        SubscriptionServiceProvider.getSubscribeService().getByUserSubscriber(userId);
     newsComponentsIds = subscriptions.stream()
         .filter(s -> s instanceof ComponentSubscription cs &&
             cs.getResource().getInstanceId().startsWith(QUICKINFO))
@@ -1373,25 +1373,19 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
   }
 
   public List<AuroraNews> getConfiguredSubscriptions(HomepageContentStore.SubscriptionsConfiguration configuration) {
-    List<String> newsComponentsIds = getAppNewsIdSubscribed();
-    List<AuroraNews> news = new ArrayList<>();
-    for (String componentId : newsComponentsIds) {
-      if (!isComponentAvailable(componentId)) {
-        continue;
-      }
-      List<News> l = quickInfoService.getVisibleNews(componentId);
-      for (News n : l) {
-        AuroraNews auroraNews = new AuroraNews(n);
-        news.add(auroraNews);
-      }
-    }
-    news.sort((n1, n2) -> n2.getNews().getPublishDate().compareTo(n1.getNews().getPublishDate()));
-    int max = configuration.size();
-    if (news.size() > max) {
-      news = news.subList(0, max);
-    }
+    return readConfiguredSubscriptions(configuration, getUserId());
+  }
 
-    return news;
+  public static List<AuroraNews> readConfiguredSubscriptions(
+      HomepageContentStore.SubscriptionsConfiguration configuration, String userId) {
+    var organization = OrganizationController.get();
+    return getAppNewsIdSubscribed(userId).stream()
+        .filter(componentId -> organization.isComponentAvailableToUser(componentId, userId))
+        .flatMap(componentId -> getNewsByComponentId(componentId, false).stream())
+        .sorted((first, second) -> second.getPublishDate().compareTo(first.getPublishDate()))
+        .limit(configuration.size())
+        .map(AuroraNews::new)
+        .toList();
   }
 
   private ComponentInst getAppById(String appId) {
