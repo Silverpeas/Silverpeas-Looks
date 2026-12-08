@@ -91,14 +91,16 @@
             <c:param name="name" value="${widget.imageConfiguration.fileName}"/>
           </c:url>
           <div class="secteur-container homepage-image" id="homepage-widget-${widget.id}">
-            <c:choose>
-              <c:when test="${not empty widget.imageConfiguration.url}">
-                <a aria-label="<c:out value='${empty widget.imageConfiguration.alt ? widget.title : widget.imageConfiguration.alt}'/>" href="<c:out value='${widget.imageConfiguration.url}'/>" target="<c:out value='${widget.imageConfiguration.target}'/>" rel="noopener noreferrer">
-                  <img src="<c:out value='${homepageImageUrl}'/>" alt="<c:out value='${widget.imageConfiguration.alt}'/>" loading="lazy"/>
-                </a>
-              </c:when>
-              <c:otherwise><img src="<c:out value='${homepageImageUrl}'/>" alt="<c:out value='${widget.imageConfiguration.alt}'/>" loading="lazy"/></c:otherwise>
-            </c:choose>
+            <div class="${widget.imageConfiguration.displayClass}" style="<c:out value='${widget.imageConfiguration.displayStyle}'/>">
+              <c:choose>
+                <c:when test="${not empty widget.imageConfiguration.url}">
+                  <a aria-label="<c:out value='${empty widget.imageConfiguration.alt ? widget.title : widget.imageConfiguration.alt}'/>" href="<c:out value='${widget.imageConfiguration.url}'/>" target="<c:out value='${widget.imageConfiguration.target}'/>" rel="noopener noreferrer">
+                    <img src="<c:out value='${homepageImageUrl}'/>" alt="<c:out value='${widget.imageConfiguration.alt}'/>" loading="lazy"/>
+                  </a>
+                </c:when>
+                <c:otherwise><img src="<c:out value='${homepageImageUrl}'/>" alt="<c:out value='${widget.imageConfiguration.alt}'/>" loading="lazy"/></c:otherwise>
+              </c:choose>
+            </div>
           </div>
         </c:if>
       </c:when>
@@ -175,7 +177,7 @@
       </c:when>
       <c:when test="${widget.type == 'shortcuts'}">
         <viewTags:displayShortcuts shortcuts="${widget.shortcutsConfiguration.entries}"
-            tiles="${widget.shortcutsConfiguration.tiles}"
+            presentation="${widget.shortcutsConfiguration.presentation}"
             id="homepage-content-${widget.id}" title="${widget.title}"/>
       </c:when>
       <c:when test="${widget.type == 'subscriptions'}">

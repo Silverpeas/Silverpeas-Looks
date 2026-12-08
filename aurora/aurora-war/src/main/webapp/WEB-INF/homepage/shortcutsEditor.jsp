@@ -37,11 +37,11 @@
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="look.home.ui.shortcutsEditor.configurer.les.raccourcis.de.la.page.daccueil"/></title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-shortcut-stripes-v1"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-shortcut-presentations"/>
     <view:includePlugin name="listOfUsersAndGroups"/>
-    <view:script src="/look/jsp/js/homepage-shortcuts-editor.js?v=15592-visibility"/>
+    <view:script src="/look/jsp/js/homepage-shortcuts-editor.js?v=15592-presentations"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
-    <view:script src="/look/jsp/js/homepage-news.js?v=15592-shortcut-visibility"/>
+    <view:script src="/look/jsp/js/homepage-news.js?v=15592-shortcut-presentations"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="news,shortcuts-editor"/>
@@ -69,10 +69,15 @@
                 </div>
               </div>
               <div class="homepage-field">
-                <label for="news-tiles"><fmt:message key="look.home.ui.shortcutsEditor.presentation"/></label>
-                <select id="news-tiles">
-                  <option value="false"><fmt:message key="look.home.ui.shortcutsEditor.liens"/></option>
-                  <option value="true"><fmt:message key="look.home.ui.shortcutsEditor.tuiles"/></option>
+                <label for="news-presentation"><fmt:message key="look.home.ui.shortcutsEditor.presentation"/></label>
+                <select id="news-presentation">
+                  <option value="links"><fmt:message key="look.home.ui.shortcutsEditor.liens"/></option>
+                  <option value="tiles"><fmt:message key="look.home.ui.shortcutsEditor.tuiles"/></option>
+                  <option value="icons"><fmt:message key="look.home.ui.shortcutsEditor.iconList"/></option>
+                  <option value="buttons"><fmt:message key="look.home.ui.shortcutsEditor.buttons"/></option>
+                  <option value="cards"><fmt:message key="look.home.ui.shortcutsEditor.cards"/></option>
+                  <option value="launcher"><fmt:message key="look.home.ui.shortcutsEditor.launcher"/></option>
+                  <option value="banners"><fmt:message key="look.home.ui.shortcutsEditor.banners"/></option>
                 </select>
               </div>
               <fieldset class="homepage-field">
@@ -86,6 +91,7 @@
                   <caption><fmt:message key="look.home.ui.shortcutsEditor.raccourcis.de.la.page.daccueil"/></caption>
                   <thead><tr>
                     <th scope="col" class="homepage-shortcut-order-heading"><span class="homepage-visually-hidden"><fmt:message key="look.home.ui.common.order"/></span></th><th scope="col"><fmt:message key="look.home.ui.shortcutsEditor.libelle"/></th><th scope="col">URL</th>
+                    <th scope="col"><fmt:message key="look.home.ui.shortcutsEditor.description"/></th>
                     <th scope="col"><fmt:message key="look.home.ui.shortcutsEditor.cible"/></th><th scope="col"><fmt:message key="look.home.ui.shortcutsEditor.icone"/></th><th scope="col"><span class="homepage-visually-hidden"><fmt:message key="look.home.ui.shortcutsEditor.actions"/></span></th>
                   </tr></thead>
                   <tbody id="shortcut-entries"></tbody>

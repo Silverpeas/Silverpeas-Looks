@@ -762,7 +762,12 @@ public class HomepageContentServlet extends HttpServlet {
           new HomepageContentStore.Layout(request.getParameter("zone"),
               Integer.parseInt(request.getParameter("order")), option(request, "enabled")),
           new HomepageContentStore.ImageConfiguration(request.getParameter("image"),
-              request.getParameter("alt"), request.getParameter("url"), request.getParameter("target")),
+              request.getParameter("alt"), request.getParameter("url"), request.getParameter("target"),
+              request.getParameter("width"), request.getParameter("alignment"),
+              request.getParameter("ratio"), request.getParameter("fit"),
+              request.getParameter("cropX"), request.getParameter("cropY"),
+              request.getParameter("cropZoom"), request.getParameter("pixelWidth"),
+              request.getParameter("pixelHeight")),
           request.getParameter("revision"));
       if (!preview) {
         imageResponse(response, page, widget, language, "");
@@ -776,7 +781,7 @@ public class HomepageContentServlet extends HttpServlet {
         String prefix = "entry." + index;
         return new HomepageContentStore.HomeShortcut(request.getParameter(prefix + ".label"),
             request.getParameter(prefix + ".url"), request.getParameter(prefix + ".iconUrl"),
-            request.getParameter(prefix + ".target"));
+            request.getParameter(prefix + ".target"), request.getParameter(prefix + ".description"));
       }).toList();
       var existingGroups = HomepageWidgets.shortcutsWidget(store, page, widget, language,
           (org.silverpeas.looks.aurora.LookAuroraHelper)
@@ -791,7 +796,9 @@ public class HomepageContentServlet extends HttpServlet {
               Integer.parseInt(request.getParameter("order")),
               Boolean.parseBoolean(request.getParameter("enabled"))),
           new HomepageContentStore.ShortcutsConfiguration(entries,
-              Boolean.parseBoolean(request.getParameter("tiles")), visibilityGroups),
+              HomepageContentStore.ShortcutsConfiguration.presentation(
+                  request.getParameter("presentation"), Boolean.parseBoolean(request.getParameter("tiles"))),
+              visibilityGroups),
           request.getParameter("revision"));
       if (!preview) {
         shortcutsResponse(request, response, page, widget, language, "");
@@ -1335,11 +1342,13 @@ public class HomepageContentServlet extends HttpServlet {
         .put("zone", displayedZone).put("order", content.layout().order())
         .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
         .put("tiles", model.shortcutsConfiguration().tiles())
+        .put("presentation", model.shortcutsConfiguration().presentation())
         .put("visibilityGroups", String.join(",", model.visibilityGroups()))
         .putJSONArray("entries", array -> {
           model.shortcutsConfiguration().entries().forEach(entry -> array.addJSONObject(link -> link
               .put("label", entry.label()).put("url", entry.url())
-              .put("iconUrl", entry.iconUrl()).put("target", entry.target())));
+              .put("iconUrl", entry.iconUrl()).put("target", entry.target())
+              .put("description", entry.description())));
           return array;
         })));
   }
@@ -1355,7 +1364,11 @@ public class HomepageContentServlet extends HttpServlet {
         .put("zone", displayedZone).put("order", content.layout().order())
         .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
         .put("image", image.fileName()).put("alt", image.alt())
-        .put("url", image.url()).put("target", image.target())));
+        .put("url", image.url()).put("target", image.target())
+        .put("width", image.width()).put("alignment", image.alignment())
+        .put("ratio", image.ratio()).put("fit", image.fit())
+        .put("cropX", image.cropX()).put("cropY", image.cropY()).put("cropZoom", image.cropZoom())
+        .put("pixelWidth", image.pixelWidth()).put("pixelHeight", image.pixelHeight())));
   }
 
   private void spaceAdminsResponse(HttpServletResponse response, HomepagePage page, String widget,

@@ -547,6 +547,7 @@ class HomepageContentServletTest {
     when(request.getParameter("action")).thenReturn("loadImage");
     servlet.doGet(request, response);
     assertTrue(output.toString().contains("\"image\":\"\""));
+    assertTrue(output.toString().contains("\"width\":\"original\""));
     when(request.getParameter("action")).thenReturn("saveImage");
     servlet.doPost(request, response);
     verify(response).sendError(403);
@@ -559,6 +560,15 @@ class HomepageContentServletTest {
     String name = "12345678-1234-1234-1234-123456789abc.png";
     when(request.getParameter("image")).thenReturn(name);
     when(request.getParameter("alt")).thenReturn("Une illustration");
+    when(request.getParameter("width")).thenReturn("wide");
+    when(request.getParameter("alignment")).thenReturn("right");
+    when(request.getParameter("ratio")).thenReturn("landscape");
+    when(request.getParameter("fit")).thenReturn("cover");
+    when(request.getParameter("cropX")).thenReturn("24");
+    when(request.getParameter("cropY")).thenReturn("76");
+    when(request.getParameter("cropZoom")).thenReturn("170");
+    when(request.getParameter("pixelWidth")).thenReturn("640");
+    when(request.getParameter("pixelHeight")).thenReturn("360");
     when(request.getParameter("url")).thenReturn("https://www.silverpeas.org/");
     when(request.getParameter("target")).thenReturn("_blank");
     for (var page : java.util.List.of(new HomepagePage("skins", "waves"), new HomepagePage("spaces", "WA1"))) {
@@ -570,6 +580,15 @@ class HomepageContentServletTest {
       assertEquals("image", saved.type());
       assertEquals(name, saved.imageConfiguration().fileName());
       assertEquals("_blank", saved.imageConfiguration().target());
+      assertEquals("wide", saved.imageConfiguration().width());
+      assertEquals("right", saved.imageConfiguration().alignment());
+      assertEquals("landscape", saved.imageConfiguration().ratio());
+      assertEquals("cover", saved.imageConfiguration().fit());
+      assertEquals("--image-pixel-width:640;--image-pixel-height:360;"
+          + "--image-crop-x:24%;--image-crop-y:76%;--image-crop-zoom:170%",
+          saved.imageConfiguration().getDisplayStyle());
+      assertTrue(output.toString().contains("\"cropZoom\":\"170\""));
+      assertTrue(output.toString().contains("\"width\":\"wide\""));
       assertTrue(output.toString().contains("\"alt\":\"Une illustration\""));
     }
     assertTrue(HomepageContentServlet.spaceAction("imageEditor"));

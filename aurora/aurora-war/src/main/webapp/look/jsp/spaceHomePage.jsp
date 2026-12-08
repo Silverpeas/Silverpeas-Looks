@@ -137,13 +137,13 @@
     <view:link href="/look/jsp/css/aurora.css?version=15592-faq-actions-v2"/>
     <view:link href="/look/jsp/css/responsiveslides.css"/>
     <view:link href="/look/jsp/css/themes.css"/>
-    <view:link href="/look/jsp/css/homepage-main.css?version=15592-shortcut-tiles-v1"/>
+    <view:link href="/look/jsp/css/homepage-main.css?version=15592-shortcut-presentations-v2"/>
     <view:link href="/look/jsp/css/homepage-layout.css?version=15592-width-v1"/>
     <view:script src="/look/jsp/js/homepage-width.js?version=15592-width-v1"/>
     <view:link href="/look/jsp/css/homepage-space.css?version=15592-qvf-v1"/>
     <view:script src="/look/jsp/js/homepage-medias-carousel.js?version=15592-v2"/>
     <view:link href="/look/jsp/css/homepage-medias.css?version=15592-carousel-v3"/>
-    <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v1"/>
+    <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v7"/>
     <view:includePlugin name="pdc"/>
     <view:includePlugin name="lightslideshow"/>
     <view:script src="/look/jsp/js/responsiveslides.min.js"/>

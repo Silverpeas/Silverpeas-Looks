@@ -33,9 +33,12 @@ const name = '12345678-1234-1234-1234-123456789abc.png';
 async function editor({image = '', loadStatus = 200, uploadStatus = 200, saveStatus = 200, kind = 'spaces'} = {}) {
   const controls = {};
   for (const [, id] of markup.matchAll(/id="([^"]+)"/g)) {
-    controls[id] = {value: '', checked: false, disabled: ['news-save', 'image-file'].includes(id), files: [], handlers: {},
+    controls[id] = {value: '', checked: false, disabled: ['news-save', 'image-file'].includes(id), files: [], handlers: {}, style: new Map(),
       type: id === 'news-enabled' ? 'checkbox' : 'text',
       addEventListener(event, callback) { this.handlers[event] = callback; }};
+  }
+  for (const control of Object.values(controls)) {
+    control.style.setProperty = control.style.set.bind(control.style);
   }
   const calls = [];
   const location = {href: `http://localhost/silverpeas/AuroraHomepageContent?action=imageEditor&kind=${kind}&owner=WA1&widget=image-one&language=fr`};
@@ -101,11 +104,56 @@ test('new image requires upload then saves scoped filename, layout, link, CSRF a
 
 test('existing image can be edited on general homepage without uploading again', async () => {
   const e = await editor({image: name, kind: 'skins'});
-  assert.equal(e.controls['image-preview'].hidden, false);
+  assert.equal(e.controls['image-preview-frame'].hidden, false);
   assert.equal(e.controls['news-save'].disabled, false);
   await e.submit();
   assert.equal(e.calls.length, 2);
   assert.match(e.location.href, /kind=skins/);
+});
+
+test('display options update the preview and are saved with the image', async () => {
+  const e = await editor({image: name});
+  const select = (id, value) => {
+    const input = e.controls['image-' + id];
+    input.value = value;
+    input.handlers.change();
+  };
+  assert.equal(e.controls['image-crop-controls'].disabled, true);
+  assert.equal(e.controls['image-crop-requirements'].hidden, false);
+  select('width', 'full');
+  assert.equal(e.controls['image-alignment-field'].hidden, true);
+  select('width', 'half');
+  select('alignment', 'center');
+  select('ratio', 'landscape');
+  select('fit', 'cover');
+  assert.equal(e.controls['image-alignment-field'].hidden, false);
+  assert.equal(e.controls['image-fit-field'].hidden, false);
+  assert.match(e.controls['image-preview-frame'].className,
+    /image-width-half image-align-center image-ratio-landscape image-fit-cover/);
+  assert.equal(e.controls['image-crop-controls'].disabled, false);
+  assert.equal(e.controls['image-crop-requirements'].hidden, true);
+  const zoom = e.controls['image-crop-zoom'];
+  zoom.value = '150';
+  zoom.handlers.input();
+  assert.equal(e.controls['image-preview-frame'].style.get('--image-crop-zoom'), '150%');
+  e.controls['image-crop-reset'].handlers.click();
+  assert.equal(zoom.value, '100');
+  zoom.value = '160';
+  e.controls['image-pixel-width'].value = '640';
+  e.controls['image-pixel-height'].value = '360';
+  e.controls['image-pixel-height'].handlers.input();
+  assert.equal(e.controls['image-ratio-field'].hidden, true);
+  assert.match(e.controls['image-preview-frame'].className, /image-pixel-width image-pixel-height/);
+  await e.submit();
+  const body = new URLSearchParams(e.calls.at(-1).body);
+  assert.equal(body.get('cropZoom'), '160');
+  assert.equal(body.get('pixelWidth'), '640');
+  assert.equal(body.get('pixelHeight'), '360');
+  assert.equal(body.get('width'), 'half');
+  assert.equal(body.get('alignment'), 'center');
+  assert.equal(body.get('ratio'), 'landscape');
+  assert.equal(body.get('fit'), 'cover');
+  assert.equal(body.get('cropX'), '50');
 });
 
 test('oversize image is rejected locally and failed replacement keeps previous image', async () => {

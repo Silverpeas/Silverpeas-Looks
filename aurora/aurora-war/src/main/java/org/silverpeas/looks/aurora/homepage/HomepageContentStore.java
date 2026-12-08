@@ -1157,10 +1157,10 @@ public class HomepageContentStore {
     }
     if ("shortcuts".equals(properties.getProperty(prefix + ".type"))) {
       var shortcuts = readShortcuts(properties, prefix);
-      configurationVersion = shortcuts.tiles() + "\u0000"
+      configurationVersion = shortcuts.presentation() + "\u0000"
           + String.join(",", shortcuts.visibilityGroups()) + "\u0000"
           + shortcuts.entries().stream()
-          .map(entry -> String.join("\u0000", entry.label(), entry.url(), entry.iconUrl(), entry.target()))
+          .map(entry -> String.join("\u0000", entry.label(), entry.url(), entry.iconUrl(), entry.target(), entry.description()))
           .collect(Collectors.joining("\u0000"));
     }
     if ("search".equals(properties.getProperty(prefix + ".type"))) {
@@ -1437,13 +1437,19 @@ public class HomepageContentStore {
   }
 
   /** An ordered home shortcut, separate from the toolbar shortcuts. */
-  public record HomeShortcut(String label, String url, String iconUrl, String target) {
+  public record HomeShortcut(String label, String url, String iconUrl, String target,
+      String description) {
+    public HomeShortcut(String label, String url, String iconUrl, String target) {
+      this(label, url, iconUrl, target, "");
+    }
     public HomeShortcut {
       label = label == null ? "" : label.trim();
       url = url == null ? "" : url.trim();
       iconUrl = iconUrl == null ? "" : iconUrl.trim();
       target = target == null ? "" : target.trim();
-      if (label.length() > 200 || label.indexOf('\u0000') >= 0 || url.isEmpty() ||
+      description = description == null ? "" : description.trim();
+      if (description.length() > 300 || description.chars().anyMatch(Character::isISOControl) ||
+          label.length() > 200 || label.indexOf('\u0000') >= 0 || url.isEmpty() ||
           !safeShortcutUrl(url, false) || !safeShortcutUrl(iconUrl, true) ||
           !target.matches("(?:|_self|_blank|_parent|_top|[A-Za-z][A-Za-z0-9_-]{0,63})")) {
         throw new IllegalArgumentException("Invalid home shortcut");
@@ -1453,6 +1459,7 @@ public class HomepageContentStore {
     public String getUrl() { return url; }
     public String getIconURL() { return iconUrl; }
     public String getTarget() { return target; }
+    public String getDescription() { return description; }
   }
 
   private static boolean safeShortcutUrl(String url, boolean image) {
@@ -1467,8 +1474,20 @@ public class HomepageContentStore {
         url.matches(image ? "(?i)https?://.+" : "(?i)(?:https?://.+|mailto:.+)");
   }
 
-  public record ShortcutsConfiguration(java.util.List<HomeShortcut> entries, boolean tiles,
+  public record ShortcutsConfiguration(java.util.List<HomeShortcut> entries, String presentation,
       java.util.List<String> visibilityGroups) {
+    private static final java.util.Set<String> PRESENTATIONS =
+        java.util.Set.of("links", "tiles", "icons", "buttons", "cards", "launcher", "banners");
+
+    public ShortcutsConfiguration(java.util.List<HomeShortcut> entries, boolean tiles,
+        java.util.List<String> visibilityGroups) {
+      this(entries, presentation(null, tiles), visibilityGroups);
+    }
+
+    static String presentation(String value, boolean tiles) {
+      return value == null ? (tiles ? "tiles" : "links") : value;
+    }
+
     public ShortcutsConfiguration(java.util.List<HomeShortcut> entries, boolean tiles) {
       this(entries, tiles, java.util.List.of());
     }
@@ -1476,9 +1495,14 @@ public class HomepageContentStore {
       this(entries, false);
     }
 
-    public boolean isTiles() { return tiles; }
+    public boolean tiles() { return "tiles".equals(presentation); }
+    public boolean isTiles() { return tiles(); }
+    public String getPresentation() { return presentation; }
 
     public ShortcutsConfiguration {
+      if (presentation == null || !PRESENTATIONS.contains(presentation)) {
+        throw new IllegalArgumentException("Invalid home shortcuts presentation");
+      }
       if (entries == null || entries.size() > 100 || entries.stream().anyMatch(java.util.Objects::isNull)) {
         throw new IllegalArgumentException("Invalid home shortcuts configuration");
       }
@@ -1508,8 +1532,9 @@ public class HomepageContentStore {
       String key = prefix + ".entry." + index;
       return new HomeShortcut(properties.getProperty(key + ".label", ""),
           properties.getProperty(key + ".url", ""), properties.getProperty(key + ".iconUrl", ""),
-          properties.getProperty(key + ".target", ""));
-    }).toList(), Boolean.parseBoolean(properties.getProperty(prefix + ".tiles")),
+          properties.getProperty(key + ".target", ""), properties.getProperty(key + ".description"));
+    }).toList(), ShortcutsConfiguration.presentation(properties.getProperty(prefix + ".presentation"),
+        Boolean.parseBoolean(properties.getProperty(prefix + ".tiles"))),
         parseVisibilityGroups(properties.getProperty(prefix + ".visibilityGroups", "")));
   }
 
@@ -1531,6 +1556,7 @@ public class HomepageContentStore {
     registerWidget(properties, widget);
     configureLayout(properties, prefix, title, layout);
     properties.setProperty(prefix + ".type", "shortcuts");
+    properties.setProperty(prefix + ".presentation", configuration.presentation());
     properties.setProperty(prefix + ".tiles", String.valueOf(configuration.tiles()));
     if (configuration.visibilityGroups().isEmpty()) {
       properties.remove(prefix + ".visibilityGroups");
@@ -1547,6 +1573,9 @@ public class HomepageContentStore {
       properties.setProperty(key + ".url", entry.url());
       properties.setProperty(key + ".iconUrl", entry.iconUrl());
       properties.setProperty(key + ".target", entry.target());
+      if (!entry.description().isEmpty()) {
+        properties.setProperty(key + ".description", entry.description());
+      }
     }
     saveProperties(page, properties);
   }
@@ -1674,8 +1703,34 @@ public class HomepageContentStore {
   }
 
   /** An uploaded picture with an optional destination link. */
-  public record ImageConfiguration(String fileName, String alt, String url, String target) {
+  public record ImageConfiguration(String fileName, String alt, String url, String target,
+      String width, String alignment, String ratio, String fit,
+      String cropX, String cropY, String cropZoom, String pixelWidth, String pixelHeight) {
+    public ImageConfiguration(String fileName, String alt, String url, String target,
+        String width, String alignment, String ratio, String fit,
+        String cropX, String cropY, String cropZoom) {
+      this(fileName, alt, url, target, width, alignment, ratio, fit, cropX, cropY, cropZoom, "", "");
+    }
+
+    public ImageConfiguration(String fileName, String alt, String url, String target,
+        String width, String alignment, String ratio, String fit) {
+      this(fileName, alt, url, target, width, alignment, ratio, fit, null, null, null);
+    }
+
+    public ImageConfiguration(String fileName, String alt, String url, String target) {
+      this(fileName, alt, url, target, null, null, null, null);
+    }
+
     public ImageConfiguration {
+      width = displayOption(width, "original", "full", "wide", "half");
+      alignment = displayOption(alignment, "left", "center", "right");
+      ratio = displayOption(ratio, "original", "landscape", "square", "portrait");
+      fit = displayOption(fit, "contain", "cover");
+      cropX = cropValue(cropX, 50, 0, 100);
+      cropY = cropValue(cropY, 50, 0, 100);
+      cropZoom = cropValue(cropZoom, 100, 100, 300);
+      pixelWidth = imageDimension(pixelWidth);
+      pixelHeight = imageDimension(pixelHeight);
       fileName = fileName == null ? "" : fileName.trim();
       alt = alt == null ? "" : alt.trim();
       url = url == null ? "" : url.trim();
@@ -1686,6 +1741,70 @@ public class HomepageContentStore {
         throw new IllegalArgumentException("Invalid image configuration");
       }
     }
+    private static String displayOption(String value, String defaultValue, String... options) {
+      if (value == null || value.isEmpty() || defaultValue.equals(value)) {
+        return defaultValue;
+      }
+      if (!java.util.List.of(options).contains(value)) {
+        throw new IllegalArgumentException("Invalid image display option");
+      }
+      return value;
+    }
+
+    private static String cropValue(String value, int fallback, int min, int max) {
+      int number = value == null || value.isEmpty() ? fallback : Integer.parseInt(value);
+      if (number < min || number > max) {
+        throw new IllegalArgumentException("Invalid image crop");
+      }
+      return Integer.toString(number);
+    }
+
+    private static String imageDimension(String value) {
+      if (value == null || value.isEmpty()) {
+        return "";
+      }
+      if (!value.matches("[1-9][0-9]{0,3}")) {
+        throw new IllegalArgumentException("Invalid image dimension");
+      }
+      return value;
+    }
+
+    private boolean hasPixelFrame() {
+      return !pixelWidth.isEmpty() && !pixelHeight.isEmpty();
+    }
+
+    public String getDisplayStyle() {
+      var style = new StringBuilder();
+      if (!pixelWidth.isEmpty()) {
+        style.append("--image-pixel-width:").append(pixelWidth).append(';');
+      }
+      if (!pixelHeight.isEmpty()) {
+        style.append("--image-pixel-height:").append(pixelHeight).append(';');
+      }
+      return style.append(cropStyle()).toString();
+    }
+
+    private String cropStyle() {
+      if (("original".equals(ratio) && !hasPixelFrame()) || !"cover".equals(fit)
+          || ("50".equals(cropX) && "50".equals(cropY) && "100".equals(cropZoom))) {
+        return "";
+      }
+      return "--image-crop-x:" + cropX + "%;--image-crop-y:" + cropY
+          + "%;--image-crop-zoom:" + cropZoom + "%";
+    }
+
+    boolean hasCustomDisplay() {
+      return !"original".equals(width) || !"left".equals(alignment) || !"original".equals(ratio)
+          || !pixelWidth.isEmpty() || !pixelHeight.isEmpty();
+    }
+
+    public String getDisplayClass() {
+      return "homepage-image-frame image-width-" + width + " image-align-" + alignment
+          + " image-ratio-" + ratio + " image-fit-" + fit
+          + (pixelWidth.isEmpty() ? "" : " image-pixel-width")
+          + (pixelHeight.isEmpty() ? "" : " image-pixel-height");
+    }
+
     public String getFileName() { return fileName; }
     public String getAlt() { return alt; }
     public String getUrl() { return url; }
@@ -1695,7 +1814,16 @@ public class HomepageContentStore {
   private ImageConfiguration readImage(Properties properties, String prefix) {
     return new ImageConfiguration(properties.getProperty(prefix + ".image", ""),
         properties.getProperty(prefix + ".alt", ""), properties.getProperty(prefix + ".url", ""),
-        properties.getProperty(prefix + ".target", ""));
+        properties.getProperty(prefix + ".target", ""),
+        properties.getProperty(prefix + ".imageWidth"),
+        properties.getProperty(prefix + ".imageAlignment"),
+        properties.getProperty(prefix + ".imageRatio"),
+        properties.getProperty(prefix + ".imageFit"),
+        properties.getProperty(prefix + ".imageCropX"),
+        properties.getProperty(prefix + ".imageCropY"),
+        properties.getProperty(prefix + ".imageCropZoom"),
+        properties.getProperty(prefix + ".imagePixelWidth"),
+        properties.getProperty(prefix + ".imagePixelHeight"));
   }
 
   public synchronized void saveImageWidget(HomepagePage page, String widget, String language,
@@ -1719,6 +1847,15 @@ public class HomepageContentStore {
     properties.setProperty(prefix + ".alt", configuration.alt());
     properties.setProperty(prefix + ".url", configuration.url());
     properties.setProperty(prefix + ".target", configuration.target());
+    properties.setProperty(prefix + ".imageWidth", configuration.width());
+    properties.setProperty(prefix + ".imageAlignment", configuration.alignment());
+    properties.setProperty(prefix + ".imageRatio", configuration.ratio());
+    properties.setProperty(prefix + ".imageFit", configuration.fit());
+    properties.setProperty(prefix + ".imageCropX", configuration.cropX());
+    properties.setProperty(prefix + ".imageCropY", configuration.cropY());
+    properties.setProperty(prefix + ".imageCropZoom", configuration.cropZoom());
+    properties.setProperty(prefix + ".imagePixelWidth", configuration.pixelWidth());
+    properties.setProperty(prefix + ".imagePixelHeight", configuration.pixelHeight());
     saveProperties(page, properties);
   }
 
