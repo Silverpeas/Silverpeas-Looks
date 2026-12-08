@@ -436,10 +436,17 @@ class HomepageMobileResourceTest {
     var disabled = new HomepageContentStore.Widget("search-2",
         content("Masqué", "", "main", false), "search", null, 0);
 
-    var view = HomepageMobileView.render(new HomepagePage("skins", "waves"),
-        HomepageLayout.Preset.BANNER_TWO.getLayout(), List.of(enabled, disabled));
+    var advanced = new HomepageContentStore.Widget("search-3",
+        content("Recherche avancée", "", "main", true), "search", null, 0,
+        null, null, null, null, null, null, null,
+        new HomepageContentStore.SearchConfiguration("advanced", "search.xml", false, false, false));
 
-    assertEquals(List.of(new HomepageMobileView.Widget("search-1", "search", "Recherche", "")),
+    var view = HomepageMobileView.render(new HomepagePage("skins", "waves"),
+        HomepageLayout.Preset.BANNER_TWO.getLayout(), List.of(enabled, disabled, advanced));
+
+    assertEquals(List.of(
+            new HomepageMobileView.Widget("search-1", "search", "Recherche", "", null, true),
+            new HomepageMobileView.Widget("search-3", "search", "Recherche avancée", "", null, false)),
         view.rows().get(1).zones().getFirst().widgets());
   }
 
