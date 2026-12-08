@@ -214,9 +214,13 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
       }
       String html = policies.apply(widget).sanitize(fragments.apply(widget));
       Weather widgetWeather = "weather".equals(widget.type()) ? weather : null;
-      if (!html.isBlank() || "search".equals(widget.type()) || widgetWeather != null) {
+      boolean search = "search".equals(widget.type());
+      Boolean taxonomy = search
+          ? widget.searchConfiguration() == null || "taxonomy".equals(widget.searchConfiguration().mode())
+          : null;
+      if (!html.isBlank() || search || widgetWeather != null) {
         byZone.getOrDefault(widget.getZone(), firstZone)
-            .add(new Widget(widget.id(), widget.type(), widget.getTitle(), html, widgetWeather));
+            .add(new Widget(widget.id(), widget.type(), widget.getTitle(), html, widgetWeather, taxonomy));
       }
     }
     var rows = layout.rows().stream().map(row -> new Row(row.zones().stream()
@@ -470,7 +474,13 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
 
   public record Widget(String id, String type, String title, String html,
                        @JsonInclude(JsonInclude.Include.NON_NULL)
-                       Weather weather) {
+                       Weather weather,
+                       @JsonInclude(JsonInclude.Include.NON_NULL)
+                       Boolean taxonomy) {
+    public Widget(String id, String type, String title, String html, Weather weather) {
+      this(id, type, title, html, weather, null);
+    }
+
     public Widget(String id, String type, String title, String html) {
       this(id, type, title, html, null);
     }
