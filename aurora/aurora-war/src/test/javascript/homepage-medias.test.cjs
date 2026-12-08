@@ -51,7 +51,8 @@ async function editor(kind = 'skins', fail = false) {
   }
   vm.runInNewContext(source, {URL, URLSearchParams, XMLHttpRequest: XHR,
     document: {getElementById(id) { return controls[id]; }},
-    window: {location, AuroraHomepageSources: {async initialize(request) {
+    window: {auroraHomepageMessage: key => key, AuroraWidgetPreview: {submit: () => false},
+      location, AuroraHomepageSources: {async initialize(request) {
       await request('sources', null, null, {sourceType: 'gallery'});
     }}, addEventListener(event, callback) { start = callback; }}});
   await start();
@@ -85,10 +86,10 @@ test('requires a selection and keeps the form open on a revision conflict', asyn
   controls['media-spaces'].value = '';
   await submit();
   assert.equal(calls.length, 2);
-  assert.match(controls['news-status'].textContent, /Sélectionnez/);
+  assert.equal(controls['news-status'].textContent, 'medias.selectionnez-un-espace-ou-une-galerie');
   controls['media-spaces'].value = 'WA2';
   await submit();
-  assert.match(controls['news-status'].textContent, /modifié ailleurs/);
+  assert.equal(controls['news-status'].textContent, 'medias.ce-bloc-a-ete-modifie-ailleurs-rechargez');
   assert.match(location.href, /action=mediasEditor/);
   assert.equal(controls['news-save'].disabled, false);
 });

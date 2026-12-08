@@ -37,7 +37,7 @@ async function test(multiple) {
   const input = new Element(), list = new Element(), chips = new Element(), status = new Element();
   const picker = {dataset: {sourceField: 'value', sourceType: 'quickinfo', sourceMultiple: String(multiple)},
     querySelector: selector => ({input, datalist: list, '.homepage-source-selection': chips, small: status})[selector]};
-  const context = {window: {}, document: {querySelectorAll: () => [picker], getElementById: () => field,
+  const context = {window: {auroraHomepageMessage: key => key}, document: {querySelectorAll: () => [picker], getElementById: () => field,
     createElement: () => new Element()}};
   vm.runInNewContext(fs.readFileSync(__dirname + '/../../main/webapp/look/jsp/js/homepage-source-picker.js', 'utf8'), context);
   await context.window.AuroraHomepageSources.initialize(async (action, body, csrf, params) => {
@@ -46,7 +46,7 @@ async function test(multiple) {
   });
   assert.equal(chips.children[0].children[0].textContent, 'Première');
   input.value = 'inconnue'; input.events.input();
-  assert.ok(input.error); assert.equal(field.value, 'quickinfo1');
+  assert.equal(input.error, 'source-picker.selectionnez-une-source-dans-la-liste'); assert.equal(field.value, 'quickinfo1');
   input.value = '<Application> (quickinfo2)'; input.events.input();
   assert.equal(field.value, multiple ? 'quickinfo1 quickinfo2' : 'quickinfo2');
   assert.equal(input.error, '');

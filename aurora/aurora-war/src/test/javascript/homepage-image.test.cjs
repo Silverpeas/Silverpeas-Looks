@@ -62,7 +62,8 @@ async function editor({image = '', loadStatus = 200, uploadStatus = 200, saveSta
   let start;
   vm.runInNewContext(source, {URL, URLSearchParams, FormData, XMLHttpRequest: XHR,
     document: {getElementById: id => controls[id]},
-    window: {location, addEventListener(event, callback) { start = callback; }}});
+    window: {auroraHomepageMessage: (key, status) => status ? key + ":" + status : key,
+      AuroraWidgetPreview: {submit: () => false}, location, addEventListener(event, callback) { start = callback; }}});
   await start();
   return {controls, calls, location, upload: async (size = 200) => {
     controls['image-file'].files = [{size, type: 'image/png'}];
@@ -111,17 +112,17 @@ test('oversize image is rejected locally and failed replacement keeps previous i
   const e = await editor({image: name, uploadStatus: 413});
   await e.upload(5242881);
   assert.equal(e.calls.length, 1);
-  assert.match(e.controls['news-status'].textContent, /5 Mo/);
+  assert.equal(e.controls['news-status'].textContent, 'image.uploadTooLarge');
   await e.upload();
   assert.equal(e.controls['image-name'].value, name);
   assert.equal(e.controls['news-save'].disabled, false);
-  assert.match(e.controls['news-status'].textContent, /413/);
+  assert.equal(e.controls['news-status'].textContent, 'image.operation-impossible-0:413');
 });
 
 test('stale revision leaves form open and load failure prevents writes', async () => {
   const stale = await editor({image: name, saveStatus: 409});
   await stale.submit();
-  assert.match(stale.controls['news-status'].textContent, /modifié ailleurs/);
+  assert.equal(stale.controls['news-status'].textContent, 'image.ce-bloc-a-ete-modifie-ailleurs-rechargez');
   assert.match(stale.location.href, /action=imageEditor/);
   const failed = await editor({loadStatus: 403});
   await failed.upload();
