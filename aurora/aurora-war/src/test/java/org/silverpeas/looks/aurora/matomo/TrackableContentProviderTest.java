@@ -24,10 +24,12 @@
 package org.silverpeas.looks.aurora.matomo;
 
 import org.junit.jupiter.api.Test;
+import org.silverpeas.components.blog.model.PostDetail;
 import org.silverpeas.components.blog.service.BlogService;
 import org.silverpeas.components.quickinfo.model.News;
 import org.silverpeas.components.quickinfo.model.QuickInfoService;
 import org.silverpeas.core.ResourceReference;
+import org.silverpeas.core.contribution.model.ContributionIdentifier;
 import org.silverpeas.core.contribution.publication.model.PublicationDetail;
 import org.silverpeas.core.contribution.publication.model.PublicationPK;
 import org.silverpeas.core.contribution.publication.service.PublicationService;
@@ -37,6 +39,7 @@ import org.silverpeas.kernel.test.annotations.TestedBean;
 import org.silverpeas.kernel.test.extension.EnableSilverTestEnv;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -48,8 +51,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Unit tests on the tracking of the contents viewed: the news viewed in a QuickInfo instance are
- * looked for in the instance targeted by the request, and the publications viewed are tracked
- * only when the request identifies them.
+ * looked for in the instance targeted by the request, and the publications and the blog posts
+ * viewed are tracked only when the request identifies them in the instance it targets.
  */
 @EnableSilverTestEnv(context = JEETestContext.class)
 class TrackableContentProviderTest {
@@ -58,6 +61,8 @@ class TrackableContentProviderTest {
   private static final String NEWS_ID = "news_1";
   private static final String KMELIA_ID = "kmelia1327";
   private static final String PUBLICATION_ID = "128";
+  private static final String BLOG_ID = "blog42";
+  private static final String POST_ID = "256";
 
   @TestManagedMock
   private BlogService blogService;
@@ -127,6 +132,61 @@ class TrackableContentProviderTest {
     TrackableContent content = provider.get(aPublicationViewRequestOf("404"));
 
     assertThat(content.isContent(), is(false));
+  }
+
+  @Test
+  void aPostViewedByItsIdentifierIsTracked() {
+    PostDetail post = aPostIn(BLOG_ID);
+    when(post.getTitle()).thenReturn("The post");
+    when(post.getPermalink()).thenReturn("/silverpeas/Post/" + POST_ID);
+
+    TrackableContent content = provider.get(aPostViewRequestOf(POST_ID));
+
+    assertThat(content.isContent(), is(true));
+    assertThat(content.getContentType(), is("Post"));
+    assertThat(content.getContentId(), is(POST_ID));
+    assertThat(content.getContentName(), is("The post"));
+    assertThat(content.getPermalink(), is("/silverpeas/Post/" + POST_ID));
+  }
+
+  @Test
+  void aPostViewedWithoutItsIdentifierIsNotTracked() {
+    TrackableContent content = provider.get(aPostViewRequestOf(null));
+
+    assertThat(content.isContent(), is(false));
+    verify(blogService, never()).getContributionById(any());
+  }
+
+  @Test
+  void aPostNotFoundIsNotTracked() {
+    TrackableContent content = provider.get(aPostViewRequestOf("404"));
+
+    assertThat(content.isContent(), is(false));
+  }
+
+  @Test
+  void aPostNotInTheViewedBlogIsNotTracked() {
+    aPostIn("blog7");
+
+    TrackableContent content = provider.get(aPostViewRequestOf(POST_ID));
+
+    assertThat(content.isContent(), is(false));
+  }
+
+  private PostDetail aPostIn(String blogId) {
+    PostDetail post = mock(PostDetail.class);
+    when(post.getComponentInstanceId()).thenReturn(blogId);
+    when(blogService.getContributionById(
+        ContributionIdentifier.from(BLOG_ID, POST_ID, PostDetail.getResourceType())))
+        .thenReturn(Optional.of(post));
+    return post;
+  }
+
+  private static HttpServletRequest aPostViewRequestOf(String postId) {
+    HttpServletRequest request = mock(HttpServletRequest.class);
+    when(request.getRequestURI()).thenReturn("/silverpeas/Rblog/" + BLOG_ID + "/ViewPost");
+    when(request.getParameter("PostId")).thenReturn(postId);
+    return request;
   }
 
   private static HttpServletRequest aPublicationViewRequestOf(String publicationId) {
