@@ -10,6 +10,7 @@ import org.silverpeas.core.calendar.CalendarEvent;
 import org.silverpeas.core.contribution.publication.model.PublicationDetail;
 import org.silverpeas.core.contribution.publication.model.PublicationPK;
 import org.silverpeas.core.contribution.publication.service.PublicationService;
+import org.silverpeas.kernel.util.StringUtil;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -116,11 +117,19 @@ class TrackableContentProvider {
 
   private void setContentFromPublication(HttpServletRequest httpReq,
       TrackableContent content) {
-    content.setContentType("Publication");
-    content.setContent(true);
-    content.setContentId(httpReq.getParameter("PubId"));
-    PublicationDetail pub = publicationService.getDetail(new PublicationPK(content.getContentId()));
-    content.setContentName(pub.getTitle());
-    content.setPermalink(pub.getPermalink());
+    // the publication isn't identified when the page is reloaded (for example after a change in
+    // its attachments): Kmelia then displays the publication in session.
+    String publicationId = httpReq.getParameter("PubId");
+    if (!StringUtil.isDefined(publicationId)) {
+      return;
+    }
+    PublicationDetail pub = publicationService.getDetail(new PublicationPK(publicationId));
+    if (pub != null) {
+      content.setContentType("Publication");
+      content.setContent(true);
+      content.setContentId(publicationId);
+      content.setContentName(pub.getTitle());
+      content.setPermalink(pub.getPermalink());
+    }
   }
 }

@@ -28,6 +28,8 @@ import org.silverpeas.components.blog.service.BlogService;
 import org.silverpeas.components.quickinfo.model.News;
 import org.silverpeas.components.quickinfo.model.QuickInfoService;
 import org.silverpeas.core.ResourceReference;
+import org.silverpeas.core.contribution.publication.model.PublicationDetail;
+import org.silverpeas.core.contribution.publication.model.PublicationPK;
 import org.silverpeas.core.contribution.publication.service.PublicationService;
 import org.silverpeas.core.test.unit.extention.JEETestContext;
 import org.silverpeas.kernel.test.annotations.TestManagedMock;
@@ -38,18 +40,24 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests on the tracking of the news viewed in a QuickInfo instance: the news is looked for
- * in the instance targeted by the request.
+ * Unit tests on the tracking of the contents viewed: the news viewed in a QuickInfo instance are
+ * looked for in the instance targeted by the request, and the publications viewed are tracked
+ * only when the request identifies them.
  */
 @EnableSilverTestEnv(context = JEETestContext.class)
 class TrackableContentProviderTest {
 
   private static final String QUICKINFO_ID = "quickinfo12";
   private static final String NEWS_ID = "news_1";
+  private static final String KMELIA_ID = "kmelia1327";
+  private static final String PUBLICATION_ID = "128";
 
   @TestManagedMock
   private BlogService blogService;
@@ -88,6 +96,45 @@ class TrackableContentProviderTest {
     TrackableContent content = provider.get(aViewRequestOf("128", "/ViewOnly"));
 
     assertThat(content.isContent(), is(false));
+  }
+
+  @Test
+  void aPublicationViewedByItsIdentifierIsTracked() {
+    PublicationDetail publication = mock(PublicationDetail.class);
+    when(publication.getTitle()).thenReturn("The publication");
+    when(publication.getPermalink()).thenReturn("/silverpeas/Publication/" + PUBLICATION_ID);
+    when(publicationService.getDetail(new PublicationPK(PUBLICATION_ID))).thenReturn(publication);
+
+    TrackableContent content = provider.get(aPublicationViewRequestOf(PUBLICATION_ID));
+
+    assertThat(content.isContent(), is(true));
+    assertThat(content.getContentType(), is("Publication"));
+    assertThat(content.getContentId(), is(PUBLICATION_ID));
+    assertThat(content.getContentName(), is("The publication"));
+    assertThat(content.getPermalink(), is("/silverpeas/Publication/" + PUBLICATION_ID));
+  }
+
+  @Test
+  void aPublicationViewedWithoutItsIdentifierIsNotTracked() {
+    TrackableContent content = provider.get(aPublicationViewRequestOf(null));
+
+    assertThat(content.isContent(), is(false));
+    verify(publicationService, never()).getDetail(any());
+  }
+
+  @Test
+  void aPublicationNotFoundIsNotTracked() {
+    TrackableContent content = provider.get(aPublicationViewRequestOf("404"));
+
+    assertThat(content.isContent(), is(false));
+  }
+
+  private static HttpServletRequest aPublicationViewRequestOf(String publicationId) {
+    HttpServletRequest request = mock(HttpServletRequest.class);
+    when(request.getRequestURI()).thenReturn("/silverpeas/Rkmelia/" + KMELIA_ID +
+        "/ViewPublication");
+    when(request.getParameter("PubId")).thenReturn(publicationId);
+    return request;
   }
 
   private static HttpServletRequest aViewRequestOf(String newsId, String function) {
