@@ -30,6 +30,7 @@ import org.silverpeas.components.quickinfo.model.QuickInfoService;
 import org.silverpeas.core.ResourceReference;
 import org.silverpeas.core.annotation.Provider;
 import org.silverpeas.core.calendar.CalendarEvent;
+import org.silverpeas.core.contribution.model.ContributionIdentifier;
 import org.silverpeas.core.contribution.publication.model.PublicationDetail;
 import org.silverpeas.core.contribution.publication.model.PublicationPK;
 import org.silverpeas.core.contribution.publication.service.PublicationService;
@@ -37,7 +38,6 @@ import org.silverpeas.kernel.util.StringUtil;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.Collection;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -46,6 +46,7 @@ class TrackableContentProvider {
 
   private static final Pattern QUICKINFO_INSTANCE_PATTERN =
       Pattern.compile("/Rquickinfo/([^/]+)/");
+  private static final Pattern BLOG_INSTANCE_PATTERN = Pattern.compile("Rblog/([^/]+)");
 
   @Inject
   private BlogService blogService;
@@ -78,24 +79,22 @@ class TrackableContentProvider {
   }
 
   private void setContentFromPost(HttpServletRequest httpReq, String path, TrackableContent content) {
-    String id = httpReq.getParameter("PostId");
-    String blogId = "";
-    Pattern pattern = Pattern.compile("Rblog/([^/]+)");
-    Matcher matcher = pattern.matcher(path);
-    if (matcher.find()) {
-      blogId = matcher.group(1);
+    String postId = httpReq.getParameter("PostId");
+    Matcher matcher = BLOG_INSTANCE_PATTERN.matcher(path);
+    if (!StringUtil.isDefined(postId) || !matcher.find()) {
+      return;
     }
-    content.setContentType("Post");
-    content.setContent(true);
-    content.setContentId(id);
-    Collection<PostDetail> posts = blogService.getAllPosts(blogId);
-    for (PostDetail post : posts) {
-      if (post.getId().equals(id)) {
-        content.setContentName(post.getTitle());
-        content.setPermalink(post.getPermalink());
-        break;
-      }
-    }
+    String blogId = matcher.group(1);
+    blogService.getContributionById(
+            ContributionIdentifier.from(blogId, postId, PostDetail.getResourceType()))
+        .filter(post -> blogId.equals(post.getComponentInstanceId()))
+        .ifPresent(post -> {
+          content.setContentType("Post");
+          content.setContent(true);
+          content.setContentId(postId);
+          content.setContentName(post.getTitle());
+          content.setPermalink(post.getPermalink());
+        });
   }
 
   private void setContentFromResourcePath(TrackableContent content, String path,
