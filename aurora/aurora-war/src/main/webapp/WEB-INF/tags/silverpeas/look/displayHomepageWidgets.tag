@@ -246,12 +246,28 @@
       </c:url>
       <view:setBundle bundle="${sessionScope.Silverpeas_LookHelper.localizedBundle}" var="widgetEditBundle"/>
       <fmt:message var="editWidgetLabel" key="look.home.ui.manage.modifier" bundle="${widgetEditBundle}"/>
-      <template class="homepage-widget-edit-action">
+      <fmt:message var="moveWidgetLabel" key="look.home.ui.widgetMove.handle" bundle="${widgetEditBundle}"/>
+      <c:set var="moveZones"><c:if test="${not empty requestScope.homepageWidgetExtensions[widget.type]}">
+        <c:forEach items="${requestScope.homepageWidgetExtensions[widget.type].zones()}"
+            var="moveZone"><c:out value="${moveZone}"/> </c:forEach>
+      </c:if></c:set>
+      <template class="homepage-widget-edit-action" data-widget-id="<c:out value='${widget.id}'/>"
+                data-move-zones="<c:out value='${moveZones}'/>">
         <button type="button" class="homepage-widget-edit-button"
                 data-editor-url="<c:out value='${widgetEditUrl}'/>"
                 aria-haspopup="dialog" aria-label="<c:out value='${editWidgetLabel} ${widget.title}'/>"
                 title="<c:out value='${editWidgetLabel} ${widget.title}'/>">
           <%@ include file="/WEB-INF/homepage/editIcon.jspf" %>
+        </button>
+        <button type="button" class="homepage-widget-move-handle" draggable="true"
+                aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+                aria-label="<c:out value='${moveWidgetLabel} ${widget.title}'/>"
+                title="<c:out value='${moveWidgetLabel}'/>">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+            <circle cx="6" cy="4" r="1.5"/><circle cx="12" cy="4" r="1.5"/>
+            <circle cx="6" cy="9" r="1.5"/><circle cx="12" cy="9" r="1.5"/>
+            <circle cx="6" cy="14" r="1.5"/><circle cx="12" cy="14" r="1.5"/>
+          </svg>
         </button>
       </template>
     </c:if>

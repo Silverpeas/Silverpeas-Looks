@@ -271,6 +271,19 @@ public class HomepageContentServlet extends HttpServlet {
         return;
       }
       String csrf = csrfToken(session);
+      if ("reorderWidgets".equals(action)) {
+        if (!write) {
+          response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        } else if (!controller.getCurrentUserDetail().isActivatedState()
+            || !validToken(csrf, request.getHeader("X-Aurora-CSRF"))
+            || ("skins".equals(kind) && !page.owner().equals(activeSkin))
+            || !isAllowed(controller, page, false, activeSkin)) {
+          response.sendError(HttpServletResponse.SC_FORBIDDEN);
+        } else {
+          reorderWidgets(request, response, page, controller);
+        }
+        return;
+      }
       if ("saveGroupVariants".equals(action)) {
         if (!write) {
           response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
@@ -586,7 +599,7 @@ public class HomepageContentServlet extends HttpServlet {
 
   static boolean spaceAction(String action) {
     return java.util.Set.of("extensionEditor", "saveGroupVariants", "appearance", "appearanceCss", "applyAppearance", "saveContentWidth", "savePageTemplate", "applyPageTemplate", "mediasEditor", "loadMedias", "saveMedias", "sources", "selectedUsersEditor", "loadSelectedUsers", "saveSelectedUsers", "selectableUsers", "usersEditor", "loadUsers", "saveUsers", "manage", "editor", "load", "save", "upload", "asset", "view",
-        "applyLayout", "moveWidget", "updateLayouts", "deleteWidget", "newsEditor", "loadNews", "saveNews", "publicationsEditor",
+        "applyLayout", "moveWidget", "reorderWidgets", "updateLayouts", "deleteWidget", "newsEditor", "loadNews", "saveNews", "publicationsEditor",
         "loadPublications", "savePublications", "eventsEditor", "loadEvents", "saveEvents",
         "shortcutsEditor", "loadShortcuts", "saveShortcuts", "searchEditor", "loadSearch",
         "saveSpaceAdmins", "loadSpaceAdmins", "spaceAdminsEditor", "saveSearch", "imageEditor", "loadImage", "saveImage", "navigationEditor", "loadNavigation", "saveNavigation", "renderFeed", "renderSearch").contains(action == null ? "" : action);
@@ -645,6 +658,44 @@ public class HomepageContentServlet extends HttpServlet {
 
   private String encode(String value) {
     return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8);
+  }
+
+  public static void prepareWidgetReordering(HttpServletRequest request, HomepageContentStore store,
+      HomepagePage page) throws IOException {
+    if (!Boolean.TRUE.equals(request.getAttribute("homepageWidgetEditing"))) {
+      return;
+    }
+    request.setAttribute("homepageCsrf", csrfToken(request.getSession(false)));
+    request.setAttribute("homepageLayoutRevision", store.layoutRevision(page));
+    if (page.groupId() != null) {
+      Group group = OrganizationController.get().getGroup(page.groupId());
+      request.setAttribute("homepageAudienceName", group == null ? page.groupId() : group.getName());
+    }
+  }
+
+  private void reorderWidgets(HttpServletRequest request, HttpServletResponse response,
+      HomepagePage page, MainSessionController controller) throws IOException {
+    String[] widgets = request.getParameterValues("widgets");
+    String[] zones = request.getParameterValues("zones");
+    String[] anchors = request.getParameterValues("before");
+    if (widgets == null || zones == null || anchors == null || widgets.length == 0
+        || widgets.length != zones.length || widgets.length != anchors.length) {
+      throw new IllegalArgumentException("Invalid widget moves");
+    }
+    var moves = new java.util.ArrayList<HomepageContentStore.WidgetMove>();
+    for (int i = 0; i < widgets.length; i++) {
+      moves.add(new HomepageContentStore.WidgetMove(widgets[i], zones[i], anchors[i]));
+    }
+    var extensions = HomepageWidgetExtensions.forPage(request.getServletContext(), page);
+    synchronized (store) {
+      if (!page.equals(store.pageForUser(page, controller.getUserId()))) {
+        throw new ConcurrentModificationException("Homepage audience changed");
+      }
+      store.reorderWidgets(page, controller.getFavoriteLanguage(), controller.getUserId(), moves,
+          extensions, request.getParameter("layoutRevision"));
+      response.setHeader("X-Aurora-Layout-Revision", store.layoutRevision(page));
+    }
+    response.setStatus(HttpServletResponse.SC_NO_CONTENT);
   }
 
   private void write(HttpServletRequest request, HttpServletResponse response, HomepagePage page,
