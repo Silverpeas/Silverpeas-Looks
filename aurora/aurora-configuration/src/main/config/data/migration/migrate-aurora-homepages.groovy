@@ -622,15 +622,19 @@ class AuroraHomepageMigration {
 }
 
 if (args.length == 0 || args.toList() == ['--mode=off']) {
-  println 'Migration disabled. Use --mode=preview or --mode=apply with --silverpeas-home=/path.'
+  println 'Migration disabled. Use --mode=preview or --mode=apply.'
   return
 }
 def mode = args.find { it.startsWith('--mode=') }
 def home = args.find { it.startsWith('--silverpeas-home=') }
-if (args.length != 2 || !(mode in ['--mode=preview', '--mode=apply']) || !home) {
-  throw new IllegalArgumentException('Usage: --mode=preview|apply --silverpeas-home=/path')
+if (args.length != (home ? 2 : 1) || !(mode in ['--mode=preview', '--mode=apply'])) {
+  throw new IllegalArgumentException('Usage: --mode=preview|apply [--silverpeas-home=/path]')
 }
-Path installation = Paths.get(home.substring('--silverpeas-home='.length())).toRealPath()
+String installationPath = home ? home.substring('--silverpeas-home='.length()) : System.getenv('SILVERPEAS_HOME')
+if (!installationPath?.trim()) {
+  throw new IllegalArgumentException('Set SILVERPEAS_HOME or pass --silverpeas-home=/path.')
+}
+Path installation = Paths.get(installationPath).toRealPath()
 AuroraHomepageMigration.withInstanceConnection(installation, System.getenv()) { connection ->
   connection.readOnly = true
   AuroraHomepageMigration.run(installation.resolve('properties'), installation.resolve('data'),
