@@ -50,13 +50,7 @@ class MatomoScriptBuilder {
       template.setAttribute(MatomoInjectionPoints.TITLE, content.getContentName());
       template.setAttribute(MatomoInjectionPoints.VIRTUAL_PAGE, content.getPermalink());
 
-      String script = template.applyFileTemplate("matomo");
-      script = script.replace(MatomoInjectionPoints.START_TAG_SCRIPT,
-          MatomoInjectionPoints.START_TAG_SCRIPT + "if (!document.body.dataset.matomoExecuted) " +
-          "{document.body.dataset.matomoExecuted = 'true';");
-      script = script.replace(MatomoInjectionPoints.END_TAG_SCRIPT,
-          "}" + MatomoInjectionPoints.END_TAG_SCRIPT);
-      return script;
+      return template.applyFileTemplate("matomo");
     } else {
       String spaceId = request.getParameter("SpaceId");
       String componentId = request.getParameter("ComponentId");

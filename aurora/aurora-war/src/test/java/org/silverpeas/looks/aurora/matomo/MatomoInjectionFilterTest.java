@@ -30,6 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class MatomoInjectionFilterTest {
 
+  private static final String MATOMO_SCRIPT = "<script>/* matomo */</script>";
+
   @Test
   void shouldNormalizeMatomoUrl() {
     assertEquals("https://matomo.fr/", MatomoInjectionFilter.normalizeMatomoUrl("https://matomo.fr"));
@@ -51,5 +53,46 @@ class MatomoInjectionFilterTest {
         "https://user@matomo.fr", "https://matomo.fr/invalid path"}) {
       assertNull(MatomoInjectionFilter.normalizeMatomoUrl(url), url);
     }
+  }
+
+  @Test
+  void shouldInjectTheScriptOnceJustBeforeTheEndOfTheBodyOfAPage() {
+    String page = """
+        <html><head><script src="a.js"></script><script>init();</script></head>
+        <body><p>content</p><script>run();</script></body></html>""";
+
+    String result = MatomoInjectionFilter.injectScript(page, MATOMO_SCRIPT, false);
+
+    assertEquals(page.replace("</body>", MATOMO_SCRIPT + "</body>"), result);
+  }
+
+  @Test
+  void shouldInjectTheScriptBeforeTheLastEndOfBodyWhateverItsCase() {
+    String page = """
+        <HTML><BODY><script>const html = '<body></body>';</script></BODY></HTML>""";
+
+    String result = MatomoInjectionFilter.injectScript(page, MATOMO_SCRIPT, false);
+
+    assertEquals("""
+        <HTML><BODY><script>const html = '<body></body>';</script>%s</BODY></HTML>"""
+        .formatted(MATOMO_SCRIPT), result);
+  }
+
+  @Test
+  void shouldAppendTheScriptOnceToTheBodyPartFragment() {
+    String fragment = "<div id=\"body\"></div><script>a();</script><script>b();</script>";
+
+    String result = MatomoInjectionFilter.injectScript(fragment, MATOMO_SCRIPT, true);
+
+    assertEquals(fragment + MATOMO_SCRIPT, result);
+  }
+
+  @Test
+  void shouldNotInjectTheScriptIntoAContentWithoutBody() {
+    String fragment = "<div>content</div><script>a();</script>";
+
+    String result = MatomoInjectionFilter.injectScript(fragment, MATOMO_SCRIPT, false);
+
+    assertEquals(fragment, result);
   }
 }
