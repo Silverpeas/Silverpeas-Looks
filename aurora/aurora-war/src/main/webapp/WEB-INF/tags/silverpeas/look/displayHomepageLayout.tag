@@ -24,6 +24,7 @@
 <%@ tag pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 <%@ taglib tagdir="/WEB-INF/tags/silverpeas/look" prefix="viewTags" %>
 <c:set var="layoutZones" value="${requestScope.homepageLayout.zoneIds}"/>
@@ -32,7 +33,7 @@
   <c:forEach items="${requestScope.homepageLayout.rows}" var="row" varStatus="rowStatus">
     <div class="homepage-layout-row" style="--homepage-layout-tracks: ${row.tracks}">
       <c:forEach items="${row.zones}" var="zone" varStatus="zoneStatus">
-        <div class="homepage-layout-zone">
+        <div class="homepage-layout-zone" data-homepage-zone="${zone.id}">
           <viewTags:displayHomepageWidgets widgets="${requestScope.homepageWidgets}"
               news="${requestScope.homepageNews}" publications="${requestScope.homepagePublications}"
               questions="${requestScope.homepageQuestions}" users="${requestScope.homepageUsers}"
@@ -46,6 +47,31 @@
 <c:if test="${requestScope.homepageWidgetEditing}">
   <view:setBundle bundle="${sessionScope.Silverpeas_LookHelper.localizedBundle}" var="widgetEditBundle"/>
   <fmt:message var="widgetEditTitle" key="look.home.ui.manage.modifier" bundle="${widgetEditBundle}"/>
+  <c:url value="/AuroraHomepageContent" var="widgetMoveEndpoint"/>
+  <fmt:message var="widgetMoveError" key="look.home.ui.widgetMove.saveError" bundle="${widgetEditBundle}"/>
+  <fmt:message var="widgetMoveConflict" key="look.home.ui.widgetMove.conflict" bundle="${widgetEditBundle}"/>
+  <div class="homepage-widget-move-bar" hidden
+       data-endpoint="<c:out value='${widgetMoveEndpoint}'/>"
+       data-kind="<c:out value='${requestScope.homepageKind}'/>"
+       data-owner="<c:out value='${requestScope.homepageOwner}'/>"
+       data-revision="<c:out value='${requestScope.homepageLayoutRevision}'/>"
+       data-csrf="<c:out value='${requestScope.homepageCsrf}'/>"
+       data-save-error="<c:out value='${widgetMoveError}'/>"
+       data-conflict-error="<c:out value='${widgetMoveConflict}'/>">
+    <strong>
+      <c:choose>
+        <c:when test="${empty requestScope.homepageAudienceName}">
+          <fmt:message key="look.home.ui.manage.accueil.par.defaut" bundle="${widgetEditBundle}"/>
+        </c:when>
+        <c:otherwise>
+          <fmt:message key="look.home.ui.widgetMove.audience" bundle="${widgetEditBundle}">
+            <fmt:param value="${fn:escapeXml(requestScope.homepageAudienceName)}"/>
+          </fmt:message>
+        </c:otherwise>
+      </c:choose>
+    </strong>
+    <span role="status" data-widget-move-status></span>
+  </div>
   <dialog class="homepage-widget-edit-dialog" aria-label="<c:out value='${widgetEditTitle}'/>">
     <form method="dialog">
       <button type="submit" class="simple-button"><fmt:message key="look.home.ui.common.back" bundle="${widgetEditBundle}"/></button>

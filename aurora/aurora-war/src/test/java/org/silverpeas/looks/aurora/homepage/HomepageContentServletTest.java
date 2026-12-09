@@ -172,6 +172,55 @@ class HomepageContentServletTest {
   }
 
   @Test
+  void reordersWidgetsOnlyOnTheDisplayedAudienceAndRejectsStaleMoves() throws Exception {
+    var fallback = new HomepagePage("skins", "waves");
+    var audience = new HomepagePage("skins", "waves~12");
+    store.saveGroupVariants(fallback, java.util.List.of("12", "34"));
+    for (var page : java.util.List.of(fallback, audience, new HomepagePage("skins", "waves~34"))) {
+      store.saveConfigured(page, "welcome", "fr", "Bienvenue", "<p>Public</p>", "",
+          new HomepageContentStore.Layout("main", 1, true));
+    }
+    store.applyLayout(audience, HomepageLayout.Preset.EQUAL, null, null, store.layoutRevision(audience));
+    store.saveConfigured(audience, "hidden", "fr", "Masqué", "<p>Privé</p>", "",
+        new HomepageContentStore.Layout("right", 3, false));
+    var homeRevision = store.layoutRevision(fallback);
+    var audienceRevision = store.layoutRevision(audience);
+    when(user.isAccessAdmin()).thenReturn(true);
+    when(controller.getFavoriteLanguage()).thenReturn("fr");
+    when(controller.getUserId()).thenReturn("42");
+    when(request.getParameter("action")).thenReturn("reorderWidgets");
+    when(request.getParameter("owner")).thenReturn(audience.reference());
+    when(request.getHeader("X-Aurora-CSRF")).thenReturn("test-token");
+    when(request.getParameter("layoutRevision")).thenReturn(audienceRevision);
+    when(request.getParameterValues("widgets")).thenReturn(new String[]{"welcome"});
+    when(request.getParameterValues("zones")).thenReturn(new String[]{"right"});
+    when(request.getParameterValues("before")).thenReturn(new String[]{""});
+    var organization = mock(OrganizationController.class);
+    when(organization.getAllGroupIdsOfUser("42")).thenReturn(new String[]{"12"});
+
+    try (var provider = mockStatic(OrganizationController.class)) {
+      provider.when(OrganizationController::get).thenReturn(organization);
+      servlet.doPost(request, response);
+      verify(response).setStatus(HttpServletResponse.SC_NO_CONTENT);
+      verify(response).setHeader("X-Aurora-Layout-Revision", store.layoutRevision(audience));
+      assertEquals("right", store.read(audience, "welcome", "fr").layout().zone());
+      assertFalse(store.read(audience, "hidden", "fr").layout().enabled());
+      assertEquals(homeRevision, store.layoutRevision(fallback));
+      assertEquals("main",
+          store.read(new HomepagePage("skins", "waves~34"), "welcome", "fr").layout().zone());
+
+      servlet.doPost(request, response);
+      verify(response).sendError(HttpServletResponse.SC_CONFLICT);
+
+      when(request.getParameter("owner")).thenReturn(fallback.reference());
+      when(request.getParameter("layoutRevision")).thenReturn(homeRevision);
+      servlet.doPost(request, response);
+      verify(response, times(2)).sendError(HttpServletResponse.SC_CONFLICT);
+      assertEquals(homeRevision, store.layoutRevision(fallback));
+    }
+  }
+
+  @Test
   void layoutPreviewMovesWidgetWithoutPublishingTheLayout() throws Exception {
     var page = new HomepagePage("skins", "waves");
     var layout = new HomepageContentStore.Layout("main", 10, true);

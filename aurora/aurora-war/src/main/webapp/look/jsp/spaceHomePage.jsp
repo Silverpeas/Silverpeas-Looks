@@ -84,6 +84,7 @@
   response.setHeader("Cache-Control", "private, no-store");
   request.setAttribute("homepageWidgetEditing", homepageAdmin && controller.getCurrentUserDetail().isActivatedState()
       && widgetPreview == null && previewReference == null);
+  HomepageContentServlet.prepareWidgetReordering(request, store, homepagePage);
   request.setAttribute("homepageOwner", homepagePage.reference());
   request.setAttribute("homepageBaseOwner", homepagePage.owner());
   request.setAttribute("homepageLanguage", homepageLanguage);
@@ -139,10 +140,10 @@
     <view:link href="/look/jsp/css/aurora.css?version=15592-faq-card-v4"/>
     <view:link href="/look/jsp/css/responsiveslides.css"/>
     <view:link href="/look/jsp/css/themes.css"/>
-    <view:link href="/look/jsp/css/homepage-main.css?version=15592-widget-edit-v2"/>
-    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-widget-edit-v2"/>
+    <view:link href="/look/jsp/css/homepage-main.css?version=15592-widget-move-v1"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-widget-move-v1"/>
     <c:if test="${homepageWidgetEditing}">
-      <view:script src="/look/jsp/js/homepage-widget-edit.js?version=1"/>
+      <view:script src="/look/jsp/js/homepage-widget-edit.js?version=3"/>
     </c:if>
     <view:script src="/look/jsp/js/homepage-width.js?version=15592-width-v1"/>
     <view:link href="/look/jsp/css/homepage-space.css?version=15592-qvf-v1"/>

@@ -63,6 +63,32 @@ class HomepageContentStoreTest {
   }
 
   @Test
+  void reordersVisibleWidgetsAroundHiddenOnesWithoutChangingTheLayout() throws Exception {
+    var store = new HomepageContentStore(root);
+    var page = new HomepagePage("spaces", "WA1~34");
+    store.applyLayout(page, HomepageLayout.Preset.EQUAL, null, null, store.layoutRevision(page));
+    int order = 0;
+    for (String widget : List.of("first", "second", "hidden", "last")) {
+      store.saveConfigured(page, widget, "fr", widget, "<p>Content</p>", "",
+          new HomepageContentStore.Layout("first".equals(widget) ? "main" : "right",
+              order++, !"hidden".equals(widget)));
+    }
+    var layout = store.readLayout(page);
+    var revision = store.layoutRevision(page);
+    var move = new HomepageContentStore.WidgetMove("first", "right", "last");
+    var invalid = new HomepageContentStore.WidgetMove("hidden", "main", "");
+    assertThrows(IllegalArgumentException.class,
+        () -> store.reorderWidgets(page, "fr", null, List.of(move, invalid), java.util.Map.of(), revision));
+    assertEquals(revision, store.layoutRevision(page));
+
+    store.reorderWidgets(page, "fr", null, List.of(move), java.util.Map.of(), revision);
+    assertEquals(List.of("second", "hidden", "first", "last"),
+        store.widgets(page, "fr").stream().map(HomepageContentStore.Widget::id).toList());
+    assertEquals(layout, store.readLayout(page));
+    assertFalse(store.read(page, "hidden", "fr").layout().enabled());
+  }
+
+  @Test
   void storesGroupVariantSettingsAndAppearanceSeparatelyFromDefaultPage() throws Exception {
     var store = new HomepageContentStore(root);
     var fallback = new HomepagePage("spaces", "WA1");

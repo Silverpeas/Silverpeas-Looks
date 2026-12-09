@@ -1272,6 +1272,57 @@ public class HomepageContentStore {
     }
   }
 
+  record WidgetMove(String widget, String zone, String before) { }
+
+  synchronized void reorderWidgets(HomepagePage page, String language, String userId,
+      java.util.List<WidgetMove> moves, java.util.Map<String, HomepageWidgetExtensions.Definition>
+      extensions, String expectedRevision) throws IOException {
+    var settings = properties(page);
+    if (!layoutRevision(settings).equals(expectedRevision)) {
+      throw new ConcurrentModificationException("Homepage changed");
+    }
+    var zones = readLayout(page).getOrderedZoneIds();
+    var widgets = HomepageWidgets.all(this, page, language);
+    var movable = HomepageWidgets.visibleTo(widgets, userId).stream().filter(Widget::isEnabled)
+        .collect(Collectors.toMap(Widget::id, widget -> widget));
+    var byZone = new java.util.LinkedHashMap<String, java.util.List<String>>();
+    var currentZone = new java.util.HashMap<String, String>();
+    zones.forEach(zone -> byZone.put(zone, new java.util.ArrayList<>()));
+    for (var widget : widgets) {
+      String zone = zones.contains(widget.getZone()) ? widget.getZone() : zones.getFirst();
+      byZone.get(zone).add(widget.id());
+      currentZone.put(widget.id(), zone);
+    }
+    for (var move : moves) {
+      var widget = movable.get(move.widget());
+      var target = byZone.get(move.zone());
+      if (widget == null || target == null || move.widget().equals(move.before())) {
+        throw new IllegalArgumentException("Invalid widget move");
+      }
+      var from = byZone.get(currentZone.get(move.widget()));
+      var extension = extensions.get(widget.type());
+      if (from != target && widget.isExtension()
+          && (extension == null || !extension.availableZones(zones).contains(move.zone()))) {
+        throw new IllegalArgumentException("Invalid extension widget zone");
+      }
+      from.remove(move.widget());
+      int index = move.before().isEmpty() ? target.size() : target.indexOf(move.before());
+      if (index < 0 || !move.before().isEmpty() && !movable.containsKey(move.before())) {
+        throw new IllegalArgumentException("Invalid widget move anchor");
+      }
+      target.add(index, move.widget());
+      currentZone.put(move.widget(), move.zone());
+      settings.setProperty("widget." + move.widget() + ".zone", move.zone());
+    }
+    int order = 0;
+    for (var occupants : byZone.values()) {
+      for (String widget : occupants) {
+        settings.setProperty("widget." + widget + ".order", Integer.toString(order++));
+      }
+    }
+    saveProperties(page, settings);
+  }
+
   public synchronized void updateLayouts(HomepagePage page, String language,
       java.util.List<LayoutUpdate> updates) throws IOException {
     updateLayoutChoice(page, language, updates, null, null);

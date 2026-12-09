@@ -723,7 +723,7 @@
   position: relative;
 }
 
-.homepage-widget-editable > .homepage-widget-edit-button {
+.homepage-widget-editable > :is(.homepage-widget-edit-button, .homepage-widget-move-handle) {
   position: absolute;
   inset-block-start: .5rem;
   inset-inline-end: .5rem;
@@ -732,7 +732,7 @@
 }
 
 @media (hover: hover) {
-  .homepage-widget-editable:not(:hover):not(:focus-within) > .homepage-widget-edit-button {
+  .homepage-widget-editable:not(:hover):not(:focus-within) > :is(.homepage-widget-edit-button, .homepage-widget-move-handle) {
     opacity: 0;
     pointer-events: none;
   }
@@ -766,4 +766,60 @@
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+.homepage-widget-editable > .homepage-widget-move-handle {
+  inset-inline-end: 2.85rem;
+  cursor: grab;
+}
+
+.homepage-widget-dragging iframe {
+  pointer-events: none;
+}
+
+.homepage-widget-dragging .homepage-widget-drop-zone {
+  min-block-size: 4rem;
+  outline: 2px dashed #598871;
+  outline-offset: -2px;
+}
+
+.homepage-widget-dragging .homepage-widget-drop-target {
+  outline-style: solid;
+}
+
+.homepage-widget-dragged {
+  opacity: .5;
+}
+
+.homepage-widget-insert-before {
+  box-shadow: 0 -3px #598871;
+}
+
+.homepage-widget-moves-pending .homepage-widget-edit-button {
+  visibility: hidden;
+}
+
+.homepage-widget-move-bar:not([hidden]) {
+  position: fixed;
+  inset-block-end: 1rem;
+  inset-inline: max(1rem, (100% - 45rem) / 2);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem 1rem;
+  border: 1px solid #6b837a;
+  border-radius: .5rem;
+  box-shadow: 0 .25rem 1rem rgb(0 0 0 / 15%);
+  background: #fff;
+  color: #233930;
+}
+
+.homepage-widget-move-bar > strong {
+  margin-inline-end: auto;
+}
+
+.homepage-widget-move-bar > [role="status"]:empty {
+  display: none;
 }
