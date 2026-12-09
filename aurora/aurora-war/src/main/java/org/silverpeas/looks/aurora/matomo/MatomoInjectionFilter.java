@@ -36,6 +36,7 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.regex.Matcher;
 
 /**
  * Servlet {@link Filter} responsible for injecting the Matomo tracking script into generated JSP
@@ -99,20 +100,35 @@ public class MatomoInjectionFilter implements Filter {
         new ContentResponseWrapper((HttpServletResponse) response);
     chain.doFilter(request, responseWrapper);
 
-    // Inject the Matomo script just before the closing </body> tag if present.
-    String originalContent = responseWrapper.toString();
-    if (originalContent.contains(MatomoInjectionPoints.END_TAG_SCRIPT)) {
-      String matomoScript = MatomoScriptBuilder.build((HttpServletRequest) request, content,
-          getCurrentUserId((HttpServletRequest) request), matomoUrl,
-          settings.getString("matomo.siteId"));
-      originalContent = originalContent.replace(MatomoInjectionPoints.END_TAG_SCRIPT,
-          MatomoInjectionPoints.END_TAG_SCRIPT + matomoScript);
-    }
+    String matomoScript = MatomoScriptBuilder.build(httpReq, content, getCurrentUserId(httpReq),
+        matomoUrl, settings.getString("matomo.siteId"));
+    String originalContent = injectScript(responseWrapper.toString(), matomoScript, isBodyPart);
 
     // Write the modified content back to the original response output stream.
     byte[] bytes = originalContent.getBytes(response.getCharacterEncoding());
     response.setContentLength(bytes.length);
     response.getOutputStream().write(bytes);
+  }
+
+  /**
+   * Injects once the specified script into the given HTML content: just before the closing tag
+   * of the body of a page, or at the end of the body part, which is an HTML fragment loaded into
+   * the main page. Any other content is left unchanged.
+   * @param content the HTML content.
+   * @param script the script to inject.
+   * @param isBodyPart is the content the body part of the look?
+   * @return the HTML content with the script injected.
+   */
+  static String injectScript(String content, String script, boolean isBodyPart) {
+    Matcher matcher = MatomoInjectionPoints.END_TAG_BODY.matcher(content);
+    int endOfBody = -1;
+    while (matcher.find()) {
+      endOfBody = matcher.start();
+    }
+    if (endOfBody >= 0) {
+      return content.substring(0, endOfBody) + script + content.substring(endOfBody);
+    }
+    return isBodyPart ? content + script : content;
   }
 
   static String normalizeMatomoUrl(String url) {

@@ -24,6 +24,8 @@
 
 package org.silverpeas.looks.aurora.matomo;
 
+import java.util.regex.Pattern;
+
 /**
  * Injections points in HTML pages for Matomo.
  *
@@ -31,9 +33,9 @@ package org.silverpeas.looks.aurora.matomo;
  */
 final class MatomoInjectionPoints {
 
-  // HTML closing tag used as injection point.
-  public static final String START_TAG_SCRIPT = "<script>";
-  public static final String END_TAG_SCRIPT = "</script>";
+  // HTML closing tag of the body, used as injection point.
+  public static final Pattern END_TAG_BODY = Pattern.compile("</body\\s*>",
+      Pattern.CASE_INSENSITIVE);
   public static final String VIRTUAL_PAGE = "virtualPage";
   public static final String TITLE = "title";
 
