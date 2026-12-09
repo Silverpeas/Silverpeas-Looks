@@ -120,7 +120,7 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid #fff;
-  border-radius: 50%;
+  border-radius: 4px;
   background: #222e;
   color: #fff;
   font-size: 0;
