@@ -1406,6 +1406,7 @@ class HomepageContentServletTest {
     when(request.getParameter("size")).thenReturn("100");
     when(request.getParameter("avatar")).thenReturn("true");
     when(request.getParameter("fields")).thenReturn("phone");
+    when(request.getParameter("group")).thenReturn("");
     when(request.getParameter("userIds")).thenReturn("2 1");
     when(request.getParameter("revision")).thenReturn("");
     servlet.doPost(request, response);
@@ -1424,6 +1425,18 @@ class HomepageContentServletTest {
     assertEquals("Équipe", saved.getTitle());
     servlet.doPost(request, response);
     verify(response).sendError(409);
+
+    clearInvocations(response);
+    when(request.getParameter("revision")).thenReturn(saved.getRevision());
+    when(request.getParameter("group")).thenReturn("42");
+    when(request.getParameter("presentation")).thenReturn("cards");
+    servlet.doPost(request, response);
+    verify(response, never()).sendError(anyInt());
+    var group = store.readWidget(new HomepagePage("spaces", "WA1"), "selected-test", "fr")
+        .usersConfiguration();
+    assertEquals("42", group.group());
+    assertEquals("", group.userIds());
+    assertEquals("cards", group.presentation());
   }
 
   @Test

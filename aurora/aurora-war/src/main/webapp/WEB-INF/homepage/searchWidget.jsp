@@ -33,13 +33,14 @@
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 <fmt:message var="labelSearchButton" key="look.home.search.button"/>
 <fmt:message var="labelSearchInput" key="look.home.search.input"/>
+<fmt:message var="labelNoFilter" key="look.home.search.noFilter"/>
 <c:set var="advanced" value="${searchWidget.searchConfiguration.mode == 'advanced'}"/>
 <c:url var="searchAction" value="${advanced ? '/RpdcSearch/jsp/XMLSearch' : '/RpdcSearch/jsp/AdvancedSearch'}"/>
 <view:sp-page>
   <view:sp-head-part>
     <view:includePlugin name="pdc"/>
-    <view:link href="/look/jsp/css/homepage-search.css?version=15592-search-button"/>
-    <view:script src="/look/jsp/js/homepage-search-frame.js?version=15592-spaces-v1"/>
+    <view:link href="/look/jsp/css/homepage-search.css?version=15592-search-axes"/>
+    <view:script src="/look/jsp/js/homepage-search-frame.js?version=15592-search-axes"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-search-document">
     <c:choose>
@@ -51,6 +52,7 @@
             action="<c:out value='${searchAction}'/>" target="_parent"
             data-mode="${searchWidget.searchConfiguration.mode}"
             data-space-id="<c:out value='${searchSpaceId}'/>"
+            data-no-filter="<c:out value='${labelNoFilter}'/>"
             data-labels-inside="${searchWidget.searchConfiguration.labelsInside}">
           <label for="query" class="accessibility"><fmt:message key="look.home.ui.searchWidget.recherche"/></label>
           <input type="text" id="query" name="${advanced ? 'TitleNotInXMLForm' : 'query'}"
@@ -62,22 +64,24 @@
           <c:choose>
             <c:when test="${advanced}">
               <input type="hidden" name="xmlSearchSelectedForm" value="<c:out value='${searchForm.formName}'/>.xml"/>
-              <%
-                Form form = (Form) request.getAttribute("searchForm");
-                HomepageContentStore.SearchConfiguration configuration = ((HomepageContentStore.Widget) request.getAttribute("searchWidget")).searchConfiguration();
-                PagesContext formContext = new PagesContext();
-                formContext.setLanguage(User.getCurrentRequester().getUserPreferences().getLanguage());
-                formContext.setUserId(User.getCurrentRequester().getId());
-                formContext.setFormName("TemplateSearch");
-                formContext.setExtraSearchFieldPeriod(configuration.period());
-                formContext.setExtraSearchFieldSpace(configuration.space() &&
-                    String.valueOf(request.getAttribute("searchSpaceId")).isEmpty());
-                form.display(out, formContext);
-              %>
+              <div class="homepage-search-filters">
+                <%
+                  Form form = (Form) request.getAttribute("searchForm");
+                  HomepageContentStore.SearchConfiguration configuration = ((HomepageContentStore.Widget) request.getAttribute("searchWidget")).searchConfiguration();
+                  PagesContext formContext = new PagesContext();
+                  formContext.setLanguage(User.getCurrentRequester().getUserPreferences().getLanguage());
+                  formContext.setUserId(User.getCurrentRequester().getId());
+                  formContext.setFormName("TemplateSearch");
+                  formContext.setExtraSearchFieldPeriod(configuration.period());
+                  formContext.setExtraSearchFieldSpace(configuration.space() &&
+                      String.valueOf(request.getAttribute("searchSpaceId")).isEmpty());
+                  form.display(out, formContext);
+                %>
+              </div>
             </c:when>
             <c:otherwise>
               <input type="hidden" name="AxisValueCouples"/>
-              <fieldset id="used_pdc" class="skinFieldset"></fieldset>
+              <fieldset id="used_pdc" class="skinFieldset homepage-search-filters"></fieldset>
             </c:otherwise>
           </c:choose>
           <button type="submit" class="sp_button homepage-search-submit"><c:out value="${labelSearchButton}"/></button>

@@ -126,7 +126,7 @@ class HomepageWidgetsTest {
     var space = new HomepagePage("spaces", "WA1");
     var helper = mock(LookAuroraHelper.class);
     var widget = HomepageWidgets.communityWidget(store, space, "selected-test", "fr", helper, "selectedUsers");
-    assertEquals("Utilisateurs sélectionnés", widget.getTitle());
+    assertEquals("Utilisateurs", widget.getTitle());
     var configuration = new HomepageContentStore.UsersConfiguration("", 100, true, "phone", "2 1");
     store.saveCommunityWidget(space, widget.id(), "fr", widget.getTitle(),
         new HomepageContentStore.Layout("right", 4, true), "selectedUsers", null, configuration, "");
@@ -148,6 +148,26 @@ class HomepageWidgetsTest {
         new HomepageContentStore.Layout("right", 4, false), "selectedUsers", null, configuration, saved.getRevision());
     HomepageWidgets.users(space, store.widgets(space, "fr"), helper);
     verifyNoInteractions(helper);
+  }
+
+  @Test
+  void selectedUsersGroupAndPresentationsArePersistedAndVersioned() throws Exception {
+    var store = new HomepageContentStore(root);
+    var space = new HomepagePage("spaces", "WA1");
+    var layout = new HomepageContentStore.Layout("main", 4, true);
+    String revision = "";
+    for (String presentation : List.of("list", "cards", "tiles")) {
+      var configuration = new HomepageContentStore.UsersConfiguration("42", 25, true, "phone",
+          "", presentation);
+      store.saveCommunityWidget(space, "directory", "fr", "Utilisateurs", layout, "selectedUsers",
+          null, configuration, revision);
+      var saved = store.readWidget(space, "directory", "fr");
+      assertEquals(configuration, saved.usersConfiguration());
+      assertNotEquals(revision, saved.getRevision());
+      revision = saved.getRevision();
+    }
+    assertThrows(IllegalArgumentException.class, () ->
+        new HomepageContentStore.UsersConfiguration("42", 25, true, "", "", "invalid"));
   }
 
   @Test
@@ -440,6 +460,14 @@ class HomepageWidgetsTest {
     when(helper.getNewsOfSpace("WA1", false, false, 5)).thenReturn(list);
     var widgets = HomepageWidgets.all(store, space, "fr", helper);
     assertEquals(list, HomepageWidgets.news(store, space, widgets, helper).get("news-local"));
+    String revision = store.read(space, "news-local", "fr").revision();
+    store.saveNewsWidget(space, "news-local", "fr", "Infos", layout,
+        new HomepageContentStore.NewsConfiguration("*", 5, false, "LIST", true, revision,
+            true, true, true), 0);
+    when(helper.getNewsOfSpace("WA1", true, false, 5)).thenReturn(list);
+    widgets = HomepageWidgets.all(store, space, "fr", helper);
+    assertEquals(list, HomepageWidgets.news(store, space, widgets, helper).get("news-local"));
+    verify(helper).getNewsOfSpace("WA1", true, false, 5);
     HomepageWidgets.publications(space, widgets, helper);
     verify(helper).getLatestPublications("WA1", 5);
     verify(helper, never()).getConfiguredNews(anyInt(), any());

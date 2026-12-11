@@ -315,7 +315,8 @@ public final class HomepageWidgets {
     }
     boolean faq = "faq".equals(type);
     String titleType = "users".equals(type) && "spaces".equals(page.kind()) ? "spaceUsers" : type;
-    var users = faq ? null : new HomepageContentStore.UsersConfiguration("", 5, true, "title phone fonction");
+    var users = faq ? null : new HomepageContentStore.UsersConfiguration("",
+        "selectedUsers".equals(type) ? 100 : 5, true, "title phone fonction");
     return new HomepageContentStore.Widget(id,
         new HomepageContentStore.Content(defaultTitle(titleType, language), "", "",
             new HomepageContentStore.Layout(faq ? "right" : "main", faq ? 20 : 60,
@@ -480,7 +481,8 @@ public final class HomepageWidgets {
         var configuration = widget.newsConfiguration();
         NewsList list;
         if ("spaces".equals(page.kind())) {
-          list = helper.getNewsOfSpace(page.owner(), false, configuration.importantOnly(), configuration.size());
+          list = helper.getNewsOfSpace(page.owner(), configuration.includeSubspaces(),
+              configuration.importantOnly(), configuration.size());
           list.setRenderingType(NewsList.RenderingType.valueOf(configuration.rendering()));
         } else {
           list = helper.getConfiguredNews(1, configuration);

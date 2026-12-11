@@ -22,6 +22,43 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 window.AuroraSelectedUsers = {
+  configureSource() {
+    const source = document.getElementById('selected-users-source');
+    const group = document.getElementById('news-group');
+    const groupSection = document.getElementById('selected-users-group');
+    const manualSection = document.getElementById('selected-users-manual');
+    const limit = document.getElementById('news-size');
+    const picker = document.getElementById('selected-users-group-picker');
+    source.value = group.value ? 'group' : 'manual';
+    const refresh = () => {
+      groupSection.hidden = source.value !== 'group';
+      manualSection.hidden = !groupSection.hidden;
+      limit.disabled = groupSection.hidden;
+    };
+    source.addEventListener('change', refresh);
+    refresh();
+    new window.UserGroupSelect({
+      rootContainerId: picker.id,
+      selectionType: 'GROUP',
+      multiple: false,
+      initialGroupIds: group.value ? [group.value] : [],
+      userPanelButtonLabel: picker.dataset.label,
+      onChange(selection) {
+        group.value = selection.getSelectedGroupIds()[0] || '';
+      }
+    });
+  },
+
+  serializeSource(body) {
+    if (document.getElementById('selected-users-source').value === 'group') {
+      body.set('userIds', '');
+      return Boolean(body.get('group'));
+    }
+    body.set('group', '');
+    body.set('size', '100');
+    return true;
+  },
+
   load(initial, request) {
     const picker = document.getElementById('selected-users-picker');
     const list = document.getElementById('selected-users-list');

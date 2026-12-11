@@ -24,9 +24,27 @@
 whenSilverpeasReady(function() {
   const form = document.getElementById('homepage-search-form');
   if (!form) { return; }
+  const widget = window.frameElement?.closest('.homepage-search');
+  if (widget) {
+    const title = widget.querySelector('h4') || widget;
+    form.style.setProperty('--homepage-search-text',
+        widget.ownerDocument.defaultView.getComputedStyle(title).color);
+  }
   if (form.dataset.mode === 'taxonomy') {
     const taxonomy = $('#used_pdc');
     taxonomy.pdc('used', {...(form.dataset.spaceId ? {workspace: form.dataset.spaceId} : {}), axisTypeDisplay: false, labelInsideSelect: form.dataset.labelsInside === 'true'});
+    if (form.dataset.labelsInside !== 'true') {
+      const axes = taxonomy[0];
+      const labelEmptyOptions = function() {
+        axes.querySelectorAll('option.no-value:not(:disabled)').forEach(function(option) {
+          if (!option.textContent.trim()) {
+            option.textContent = form.dataset.noFilter;
+          }
+        });
+      };
+      new MutationObserver(labelEmptyOptions).observe(axes, {childList: true, subtree: true});
+      labelEmptyOptions();
+    }
     form.addEventListener('submit', function() {
       const values = taxonomy.pdc('selectedValues');
       form.elements.AxisValueCouples.value = values.length ? values.flatten() : '';

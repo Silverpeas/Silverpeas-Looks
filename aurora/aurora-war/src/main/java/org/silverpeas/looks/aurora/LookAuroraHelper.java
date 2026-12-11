@@ -1297,13 +1297,30 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
         ? new ArrayList<>(getOrganisationController().searchUsers(new UserDetailsSearchCriteria()
             .onUserStatesToExclude(BLOCKED, DEACTIVATED, REMOVED).onUserIds(ids.toArray(String[]::new))))
         : getSelectableSpaceUsers(spaceId);
-    List<User> users = ids.stream().distinct()
+    List<User> users = configuration.usesGroup()
+        ? getHomepageGroupMembers(getOrganisationController(), getUserDetail(), configuration)
+        : ids.stream().distinct()
         .flatMap(id -> available.stream().filter(user -> id.equals(user.getId())).findFirst().stream())
         .toList();
     NewUsersList result = new NewUsersList(users);
     result.setAvatar(configuration.avatar());
     result.setFields(configuration.fields().isEmpty() ? List.of() : List.of(configuration.fields().split(" ")));
     return result;
+  }
+
+  public static List<User> getHomepageGroupMembers(OrganizationController organization, User viewer,
+      HomepageContentStore.UsersConfiguration configuration) {
+    var criteria = new UserDetailsSearchCriteria().onGroupIds(configuration.group())
+        .onUserStatesToExclude(BLOCKED, DEACTIVATED, REMOVED);
+    if (viewer.isDomainRestricted()) {
+      criteria.onDomainIds(viewer.getDomainId());
+    }
+    return organization.searchUsers(criteria).stream()
+        .distinct()
+        .sorted(java.util.Comparator.comparing(User::getDisplayedName, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(User::getId))
+        .limit(configuration.size())
+        .toList();
   }
 
   private NewUsersList getNewUsersList(boolean spaceScope, List<User> users) {

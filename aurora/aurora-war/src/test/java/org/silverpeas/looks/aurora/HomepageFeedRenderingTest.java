@@ -198,6 +198,30 @@ class HomepageFeedRenderingTest {
   }
 
   @Test
+  void groupMembersAreSortedAndLimitedIndependentlyOfSpaceAccess() {
+    var organization = mock(OrganizationController.class);
+    var viewer = new org.silverpeas.core.admin.user.model.UserDetail();
+    var first = new org.silverpeas.core.admin.user.model.UserDetail();
+    first.setId("1");
+    first.setLastName("Martin");
+    var second = new org.silverpeas.core.admin.user.model.UserDetail();
+    second.setId("2");
+    second.setLastName("Bernard");
+    var outside = new org.silverpeas.core.admin.user.model.UserDetail();
+    outside.setId("3");
+    outside.setLastName("Arnaud");
+    when(organization.searchUsers(any())).thenReturn(
+        new org.silverpeas.core.util.SilverpeasArrayList<>(List.of(first, outside, second)));
+    var configuration = new HomepageContentStore.UsersConfiguration("42", 2, true, "", "", "tiles");
+    assertEquals(List.of(outside, second), LookAuroraHelper.getHomepageGroupMembers(
+        organization, viewer, configuration));
+    var criteria = org.mockito.ArgumentCaptor.forClass(
+        org.silverpeas.core.admin.user.model.UserDetailsSearchCriteria.class);
+    verify(organization).searchUsers(criteria.capture());
+    assertArrayEquals(new String[]{"42"}, criteria.getValue().getCriterionOnGroupIds());
+  }
+
+  @Test
   void spaceNewUsersAreDistinctSortedActiveAndBounded() {
     var organization = mock(OrganizationController.class);
     var helper = helper(organization);

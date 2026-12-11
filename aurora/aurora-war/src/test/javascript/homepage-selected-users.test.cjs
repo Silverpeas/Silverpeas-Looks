@@ -72,3 +72,41 @@ test('standard picker adds eligible users in order and lets the editor remove th
   alice.children[1].handlers.click();
   assert.equal(elements['news-user-ids'].value, '2');
 });
+
+test('the group picker restores the group and submits only the active source', () => {
+  const elements = Object.fromEntries([
+    'selected-users-source', 'news-group', 'selected-users-group', 'selected-users-manual',
+    'news-size', 'selected-users-group-picker'
+  ].map(id => [id, {id, value: '', dataset: {}, addEventListener(type, handler) {
+    this[type] = handler;
+  }}]));
+  elements['news-group'].value = '42';
+  let picker;
+  const window = {UserGroupSelect: function(options) { picker = options; }};
+  const document = {getElementById: id => elements[id]};
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,
+    '../../main/webapp/look/jsp/js/homepage-selected-users.js'), 'utf8'), {window, document});
+
+  window.AuroraSelectedUsers.configureSource();
+  const source = elements['selected-users-source'];
+  assert.equal(source.value, 'group');
+  assert.equal(picker.selectionType, 'GROUP');
+  assert.equal(picker.multiple, false);
+  assert.equal(picker.initialGroupIds.join(), '42');
+  assert.equal(elements['selected-users-manual'].hidden, true);
+
+  picker.onChange({getSelectedGroupIds: () => ['43']});
+  const body = new URLSearchParams({group: elements['news-group'].value, userIds: '1 2', size: '20'});
+  assert.equal(window.AuroraSelectedUsers.serializeSource(body), true);
+  assert.equal(body.get('group'), '43');
+  assert.equal(body.get('userIds'), '');
+
+  source.value = 'manual';
+  source.change();
+  assert.equal(elements['selected-users-group'].hidden, true);
+  assert.equal(elements['news-size'].disabled, true);
+  body.set('userIds', '1 2');
+  assert.equal(window.AuroraSelectedUsers.serializeSource(body), true);
+  assert.equal(body.get('group'), '');
+  assert.equal(body.get('userIds'), '1 2');
+});

@@ -40,10 +40,10 @@
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="look.home.ui.selectedUsersEditor.configurer.les.utilisateurs.selectionnes"/></title>
     <view:includePlugin name="listOfUsersAndGroups"/>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-selected-users-v2"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15630"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
-    <view:script src="/look/jsp/js/homepage-news.js?v=15592-standard-picker"/>
-    <view:script src="/look/jsp/js/homepage-selected-users.js?v=15592-standard-picker"/>
+    <view:script src="/look/jsp/js/homepage-news.js?v=15630"/>
+    <view:script src="/look/jsp/js/homepage-selected-users.js?v=15630"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="news,selected-users"/>
@@ -70,14 +70,35 @@
                   <input id="news-order" type="number" min="0" max="10000" required>
                 </div>
               </div>
-              <div class="homepage-field homepage-user-picker" role="group" aria-labelledby="selected-users-label">
+              <div class="homepage-field">
+                <label for="selected-users-source"><fmt:message key="look.home.selectedUsers.source"/></label>
+                <select id="selected-users-source">
+                  <option value="manual"><fmt:message key="look.home.selectedUsers.manual"/></option>
+                  <option value="group"><fmt:message key="look.home.selectedUsers.group"/></option>
+                </select>
+              </div>
+              <fmt:message var="groupLabel" key="look.home.selectedUsers.group"/>
+              <div id="selected-users-group" class="homepage-field homepage-user-picker" hidden>
+                <p class="homepage-user-picker-label"><c:out value="${groupLabel}"/></p>
+                <div id="selected-users-group-picker" data-label="<c:out value='${groupLabel}'/>"></div>
+                <label for="news-size"><fmt:message key="look.home.selectedUsers.limit"/></label>
+                <input id="news-size" type="number" min="1" max="100" required>
+              </div>
+              <input id="news-group" type="hidden" value="">
+              <div id="selected-users-manual" class="homepage-field homepage-user-picker" role="group" aria-labelledby="selected-users-label">
                 <p id="selected-users-label" class="homepage-user-picker-label"><fmt:message key="look.home.ui.selectedUsersEditor.utilisateurs.selectionnes"/></p>
                 <div id="selected-users-picker" data-label="<c:out value='${auroraLabel1}'/>"></div>
                 <ul id="selected-users-list" class="homepage-selected-users" aria-label="<c:out value='${auroraLabel1}'/>"></ul>
                 <p id="selected-users-status" role="status" aria-live="polite"></p>
                 <input id="news-user-ids" type="hidden" value="">
-                <input id="news-group" type="hidden" value="">
-                <input id="news-size" type="hidden" value="100">
+              </div>
+              <div class="homepage-field">
+                <label for="news-presentation"><fmt:message key="look.home.selectedUsers.presentation"/></label>
+                <select id="news-presentation">
+                  <option value="list"><fmt:message key="look.home.selectedUsers.list"/></option>
+                  <option value="cards"><fmt:message key="look.home.selectedUsers.cards"/></option>
+                  <option value="tiles"><fmt:message key="look.home.selectedUsers.tiles"/></option>
+                </select>
               </div>
               <div class="homepage-field">
                 <label for="news-fields"><fmt:message key="look.home.ui.selectedUsersEditor.champs.de.profil.supplementaires"/></label>

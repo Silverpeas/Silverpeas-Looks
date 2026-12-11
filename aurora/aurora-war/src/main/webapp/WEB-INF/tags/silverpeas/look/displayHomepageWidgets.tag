@@ -36,6 +36,7 @@
 <%@ attribute name="subscriptions" type="java.util.Map" required="false" %>
 <%@ attribute name="fallbackForUnknownZones" type="java.lang.Boolean" required="false" %>
 <%@ attribute name="layoutZones" type="java.util.Set" required="false" %>
+<view:setBundle bundle="${sessionScope.Silverpeas_LookHelper.localizedBundle}" var="widgetTitleBundle"/>
 <c:forEach items="${widgets}" var="widget">
   <c:if test="${widget.enabled and (widget.zone == zone or (fallbackForUnknownZones and not layoutZones.contains(widget.zone)))}">
     <c:set var="renderedWidget">
@@ -54,8 +55,9 @@
         </c:if>
       </c:when>
       <c:when test="${widget.type == 'spaceAdmins' and homepageKind == 'spaces'}">
+        <fmt:message var="defaultWidgetTitle" key="look.home.widget.defaultTitle.spaceAdmins" bundle="${widgetTitleBundle}"/>
         <div class="secteur-container homepage-space-admins" id="homepage-widget-${widget.id}">
-          <h4><c:out value="${widget.title}"/></h4>
+          <h4><c:out value="${empty widget.title ? defaultWidgetTitle : widget.title}"/></h4>
           <c:choose>
             <c:when test="${empty requestScope.homepageSpaceAdmins}">
               <p class="homepage-space-admins-empty">Aucun responsable n’est défini pour cet espace.</p>
@@ -74,15 +76,17 @@
         </div>
       </c:when>
       <c:when test="${widget.type == 'medias'}">
-        <viewTags:displayHomepageMedias showMediaNames="${widget.mediaConfiguration.showMediaNames}" display="${widget.mediaConfiguration.display}" medias="${requestScope.homepageMedias[widget.id]}" title="${widget.title}" id="homepage-widget-${widget.id}"/>
+        <fmt:message var="defaultWidgetTitle" key="look.home.widget.defaultTitle.medias" bundle="${widgetTitleBundle}"/>
+        <viewTags:displayHomepageMedias showMediaNames="${widget.mediaConfiguration.showMediaNames}" display="${widget.mediaConfiguration.display}" medias="${requestScope.homepageMedias[widget.id]}" title="${empty widget.title ? defaultWidgetTitle : widget.title}" id="homepage-widget-${widget.id}"/>
       </c:when>
       <c:when test="${widget.type == 'news'}">
-        <viewTags:displayNews listOfNews="${news[widget.id]}" id="homepage-widget-${widget.id}" title="${widget.title}" spaceId="${homepageKind == 'spaces' ? homepageBaseOwner : ''}" showMoreNews="${widget.newsConfiguration.showMoreNews}" showAllNews="${widget.newsConfiguration.showAllNews}"/>
+        <viewTags:displayNews listOfNews="${news[widget.id]}" id="homepage-widget-${widget.id}" title="${widget.title}" spaceId="${homepageKind == 'spaces' ? homepageBaseOwner : ''}" showMoreNews="${widget.newsConfiguration.showMoreNews}" showAllNews="${widget.newsConfiguration.showAllNews}" includeSubspaces="${widget.newsConfiguration.includeSubspaces}"/>
       </c:when>
       <c:when test="${widget.type == 'publications'}">
+        <fmt:message var="defaultWidgetTitle" key="look.home.widget.defaultTitle.publications" bundle="${widgetTitleBundle}"/>
         <viewTags:displayPublications lookHelper="${sessionScope['Silverpeas_LookHelper']}"
             publications="${publications[widget.id]}" id="homepage-widget-${widget.id}"
-            title="${widget.title}" spaceId="${homepageKind == 'spaces' ? homepageBaseOwner : ''}" showMore="${widget.publicationsConfiguration.showMore}"/>
+            title="${empty widget.title ? defaultWidgetTitle : widget.title}" spaceId="${homepageKind == 'spaces' ? homepageBaseOwner : ''}" showMore="${widget.publicationsConfiguration.showMore}"/>
       </c:when>
       <c:when test="${widget.type == 'image'}">
         <c:if test="${not empty widget.imageConfiguration.fileName}">
@@ -108,9 +112,10 @@
         </c:if>
       </c:when>
       <c:when test="${widget.type == 'navigation' and homepageKind == 'spaces'}">
+        <fmt:message var="defaultWidgetTitle" key="look.home.widget.defaultTitle.navigation" bundle="${widgetTitleBundle}"/>
         <c:if test="${not empty homepageNavigation[widget.id]}">
           <section class="secteur-container homepage-navigation" id="homepage-widget-${widget.id}">
-            <h4><c:out value="${widget.title}"/></h4>
+            <h4><c:out value="${empty widget.title ? defaultWidgetTitle : widget.title}"/></h4>
             <c:forTokens items="spaces,apps" delims="," var="group">
               <c:set var="hasNavigationGroup" value="${false}"/>
               <c:forEach var="item" items="${homepageNavigation[widget.id]}">
@@ -193,15 +198,17 @@
         <viewTags:displayFAQ questions="${questions[widget.id]}" id="homepage-content-${widget.id}" title="${widget.title}"/>
       </c:when>
       <c:when test="${widget.type == 'selectedUsers' or widget.type == 'users'}">
+        <fmt:message var="selectedUsersEmpty" key="look.home.selectedUsers.empty"/>
         <c:choose>
           <c:when test="${empty users[widget.id].users}">
             <div class="secteur-container homepage-users" id="homepage-content-${widget.id}">
               <h4><c:out value="${widget.title}"/></h4>
-              <p>${widget.type == 'selectedUsers' ? 'Aucun utilisateur sélectionné à afficher.' : (homepageKind == 'spaces' ? 'Aucun nouvel utilisateur à afficher pour cet espace.' : 'Aucun nouvel utilisateur à afficher.')}</p>
+              <p>${widget.type == 'selectedUsers' ? selectedUsersEmpty : (homepageKind == 'spaces' ? 'Aucun nouvel utilisateur à afficher pour cet espace.' : 'Aucun nouvel utilisateur à afficher.')}</p>
             </div>
           </c:when>
           <c:otherwise>
-            <viewTags:displayNewUsers newUsers="${users[widget.id]}" id="homepage-content-${widget.id}" title="${widget.title}"/>
+            <viewTags:displayNewUsers newUsers="${users[widget.id]}" id="homepage-content-${widget.id}" title="${widget.title}"
+                presentation="${widget.type == 'selectedUsers' ? widget.usersConfiguration.presentation : ''}"/>
           </c:otherwise>
         </c:choose>
       </c:when>

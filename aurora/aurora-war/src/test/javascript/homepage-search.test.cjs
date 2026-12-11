@@ -35,7 +35,7 @@ test('taxonomy submits its own selected values and clears stale values', () => {
     elements: {AxisValueCouples: {value: 'old'}}, addEventListener: (name, callback) => { submit = callback; }};
   const calls = [];
   vm.runInNewContext(source('homepage-search-frame.js'), {
-    whenSilverpeasReady: callback => callback(), document: {getElementById: () => form},
+    window: {}, whenSilverpeasReady: callback => callback(), document: {getElementById: () => form},
     $: () => ({pdc(action, options) { calls.push([action, options]); return selection; }})
   });
   assert.equal(calls[0][0], 'used');
@@ -49,7 +49,7 @@ test('taxonomy submits its own selected values and clears stale values', () => {
 
 test('advanced forms do not initialize taxonomy', () => {
   vm.runInNewContext(source('homepage-search-frame.js'), {
-    whenSilverpeasReady: callback => callback(),
+    window: {}, whenSilverpeasReady: callback => callback(),
     document: {getElementById: () => ({dataset: {mode: 'advanced'}})},
     $: () => { throw new Error('Unexpected taxonomy access'); }
   });
@@ -94,9 +94,36 @@ test('hides an empty bookmarks frame without affecting another instance', () => 
  test('space taxonomy initializes with the current workspace', () => {
   let options;
   vm.runInNewContext(source('homepage-search-frame.js'), {
-    whenSilverpeasReady: callback => callback(),
-    document: {getElementById: () => ({dataset: {mode: 'taxonomy', spaceId: 'WA1'}, addEventListener() {}})},
+    window: {}, whenSilverpeasReady: callback => callback(),
+    document: {getElementById: () => ({dataset: {mode: 'taxonomy', labelsInside: 'true', spaceId: 'WA1'}, addEventListener() {}})},
     $: () => ({pdc(action, value) { options = value; }})
   });
   assert.equal(options.workspace, 'WA1');
+});
+
+
+test('taxonomy labels empty enabled options when labels are outside the menus', () => {
+  const blankOption = {textContent: '\u00a0'};
+  const namedOption = {textContent: 'Typologie'};
+  let options = [blankOption, namedOption];
+  let refresh;
+  const axes = {querySelectorAll(selector) {
+    assert.equal(selector, 'option.no-value:not(:disabled)');
+    return options;
+  }};
+  const form = {dataset: {mode: 'taxonomy', noFilter: 'Sans filtre'}, addEventListener() {}};
+  vm.runInNewContext(source('homepage-search-frame.js'), {
+    window: {}, whenSilverpeasReady: callback => callback(),
+    document: {getElementById: () => form},
+    $: () => ({0: axes, pdc() {}}),
+    MutationObserver: class {
+      constructor(callback) { refresh = callback; }
+      observe(target) { assert.equal(target, axes); }
+    }
+  });
+  assert.equal(blankOption.textContent, 'Sans filtre');
+  assert.equal(namedOption.textContent, 'Typologie');
+  options = [{textContent: ''}];
+  refresh();
+  assert.equal(options[0].textContent, 'Sans filtre');
 });

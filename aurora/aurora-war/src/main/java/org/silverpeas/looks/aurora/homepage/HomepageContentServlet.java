@@ -756,7 +756,8 @@ public class HomepageContentServlet extends HttpServlet {
                 Boolean.parseBoolean(request.getParameter("importantOnly")),
                 request.getParameter("rendering"), Boolean.parseBoolean(request.getParameter("enabled")),
                 request.getParameter("revision"), option(request, "showMoreNews"),
-                option(request, "showAllNews")), 0);
+                option(request, "showAllNews"), "spaces".equals(page.kind()) &&
+                Boolean.parseBoolean(request.getParameter("includeSubspaces"))), 0);
         if (!preview) {
           newsWidgetResponse(request, response, page, widget, language, "");
         }
@@ -873,10 +874,12 @@ public class HomepageContentServlet extends HttpServlet {
               Boolean.parseBoolean(request.getParameter("enabled"))), type,
           faq ? new HomepageContentStore.FaqConfiguration(request.getParameter("source"),
               Integer.parseInt(request.getParameter("size")), request.getParameter("selection")) : null,
-          faq ? null : new HomepageContentStore.UsersConfiguration("spaces".equals(page.kind()) ? "" : request.getParameter("group"),
+          faq ? null : new HomepageContentStore.UsersConfiguration(
+              "spaces".equals(page.kind()) && "users".equals(type) ? "" : request.getParameter("group"),
               Integer.parseInt(request.getParameter("size")),
               Boolean.parseBoolean(request.getParameter("avatar")), request.getParameter("fields"),
-              "selectedUsers".equals(type) ? request.getParameter("userIds") : ""),
+              "selectedUsers".equals(type) ? request.getParameter("userIds") : "",
+              java.util.Objects.toString(request.getParameter("presentation"), "list")),
           request.getParameter("revision"));
       if (!preview) {
         communityResponse(request, response, page, widget, language, "", type);
@@ -1482,8 +1485,8 @@ public class HomepageContentServlet extends HttpServlet {
         var configuration = model.usersConfiguration();
         o.put("group", configuration.group()).put("size", configuration.size())
             .put("avatar", configuration.avatar()).put("fields", configuration.fields())
-            .put("userIds", configuration.userIds());
-        if ("selectedUsers".equals(type)) {
+            .put("userIds", configuration.userIds()).put("presentation", configuration.presentation());
+        if ("selectedUsers".equals(type) && !configuration.usesGroup()) {
           var helper = (org.silverpeas.looks.aurora.LookAuroraHelper)
               request.getSession(false).getAttribute("Silverpeas_LookHelper");
           var selected = helper.getConfiguredSelectedUsers("spaces".equals(page.kind()) ? page.owner() : "", configuration);
@@ -1580,6 +1583,7 @@ public class HomepageContentServlet extends HttpServlet {
         .put("order", content.layout().order()).put("enabled", content.layout().enabled())
         .put("source", news.source()).put("size", news.size()).put("importantOnly", news.importantOnly())
         .put("showMoreNews", news.showMoreNews()).put("showAllNews", news.showAllNews())
+        .put("includeSubspaces", news.includeSubspaces())
         .put("rendering", news.rendering()).put("revision", content.revision()).put("csrf", csrf)));
   }
 
@@ -1611,7 +1615,7 @@ public class HomepageContentServlet extends HttpServlet {
     }
   }
 
-  private String csrfToken(HttpSession session) {
+  private static String csrfToken(HttpSession session) {
     synchronized (session) {
       String token = (String) session.getAttribute(TOKEN);
       if (token == null) {

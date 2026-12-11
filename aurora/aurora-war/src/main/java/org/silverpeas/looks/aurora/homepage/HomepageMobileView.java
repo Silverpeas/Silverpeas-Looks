@@ -257,7 +257,7 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
       String language) {
     var config = widget.newsConfiguration();
     NewsList news = spaceId.isEmpty() ? LookAuroraHelper.readNewsFromSources(config, userId)
-        : LookAuroraHelper.getNewsOfSpace(spaceId, userId, false, config.importantOnly(),
+        : LookAuroraHelper.getNewsOfSpace(spaceId, userId, config.includeSubspaces(), config.importantOnly(),
             config.size());
     var items = news.getNews();
     if (!"SLIDER".equals(config.rendering()) || items.isEmpty()) {
@@ -333,27 +333,31 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
     var organization = OrganizationController.get();
     boolean selected = "selectedUsers".equals(widget.type());
     String[] selectedIds = configuration.userIds().split(" ");
-    if (selected && configuration.userIds().isEmpty()) {
+    boolean groupSelection = selected && configuration.usesGroup();
+    if (selected && !groupSelection && configuration.userIds().isEmpty()) {
       return "";
     }
     var criteria = new UserDetailsSearchCriteria().onUserStatesToExclude(BLOCKED, DEACTIVATED, REMOVED);
-    if (selected) {
+    if (selected && !groupSelection) {
       criteria.onUserIds(selectedIds);
     } else if (!configuration.group().isBlank() && !"-1".equals(configuration.group())) {
       criteria.onGroupIds(configuration.group());
     }
-    Stream<User> members = spaceId.isEmpty() ? organization.searchUsers(criteria).stream()
+    Stream<User> members = groupSelection
+        ? org.silverpeas.looks.aurora.LookAuroraHelper
+            .getHomepageGroupMembers(organization, viewer, configuration).stream()
+        : spaceId.isEmpty() ? organization.searchUsers(criteria).stream()
         : Arrays.stream(organization.getAvailCompoIds(spaceId, viewer.getId()))
             .flatMap(id -> Arrays.stream(organization.getAllUsers(id))).map(User.class::cast);
     members = members
         .filter(member -> (!selected && !spaceId.isEmpty()) || !viewer.isDomainRestricted()
             || member.isAccessAdmin() || viewer.getDomainId().equals(member.getDomainId()))
         .filter(member -> !List.of(BLOCKED, DEACTIVATED, REMOVED).contains(member.getState()));
-    if (selected) {
+    if (selected && !groupSelection) {
       var byId = members.collect(Collectors.toMap(User::getId, Function.identity(),
           (first, duplicate) -> first));
       members = Arrays.stream(selectedIds).distinct().filter(byId::containsKey).map(byId::get);
-    } else {
+    } else if (!groupSelection) {
       members = members.distinct().sorted(new UserDetail.OnCreationDate().reversed())
           .limit(configuration.size());
     }
