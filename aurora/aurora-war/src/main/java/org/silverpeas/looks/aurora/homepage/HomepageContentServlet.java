@@ -747,9 +747,7 @@ public class HomepageContentServlet extends HttpServlet {
     } else if ("saveNews".equals(action)) {
       if (widget != null && !widget.isBlank()) {
         store.saveNewsWidget(page, widget, language, request.getParameter("title"),
-            new HomepageContentStore.Layout(request.getParameter("zone"),
-                Integer.parseInt(request.getParameter("order")),
-                Boolean.parseBoolean(request.getParameter("enabled"))),
+            submittedLayout(request, Boolean.parseBoolean(request.getParameter("enabled"))),
             new HomepageContentStore.NewsConfiguration(
                 "spaces".equals(page.kind()) ? "*" : request.getParameter("source"),
                 Integer.parseInt(request.getParameter("size")),
@@ -766,16 +764,14 @@ public class HomepageContentServlet extends HttpServlet {
       }
     } else if ("saveWeather".equals(action)) {
       store.saveWeatherWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")), option(request, "enabled")),
+          submittedLayout(request, option(request, "enabled")),
           request.getParameter("revision"));
       if (!preview) {
         weatherResponse(request, response, page, widget, language, "");
       }
     } else if ("saveBookmarks".equals(action)) {
       store.saveBookmarksWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")), option(request, "enabled")),
+          submittedLayout(request, option(request, "enabled")),
           new HomepageContentStore.BookmarksConfiguration(option(request, "showWhenEmpty"),
               request.getParameter("emptyFragment")), request.getParameter("revision"));
       if (!preview) {
@@ -783,16 +779,14 @@ public class HomepageContentServlet extends HttpServlet {
       }
     } else if ("saveSpaceAdmins".equals(action)) {
       store.saveSpaceAdminsWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")), option(request, "enabled")),
+          submittedLayout(request, option(request, "enabled")),
           request.getParameter("revision"));
       if (!preview) {
         spaceAdminsResponse(response, page, widget, language, "");
       }
     } else if ("saveNavigation".equals(action)) {
       store.saveNavigationWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")), option(request, "enabled")),
+          submittedLayout(request, option(request, "enabled")),
           new HomepageContentStore.NavigationConfiguration(option(request, "apps"),
               option(request, "subspaces"), option(request, "appsHeading"),
               option(request, "subspacesHeading")), request.getParameter("revision"));
@@ -801,8 +795,7 @@ public class HomepageContentServlet extends HttpServlet {
       }
     } else if ("saveSearch".equals(action)) {
       store.saveSearchWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")), option(request, "enabled")),
+          submittedLayout(request, option(request, "enabled")),
           new HomepageContentStore.SearchConfiguration(request.getParameter("mode"),
               request.getParameter("template"), option(request, "labelsInside"),
               option(request, "period"), option(request, "space")), request.getParameter("revision"));
@@ -811,8 +804,7 @@ public class HomepageContentServlet extends HttpServlet {
       }
     } else if ("saveImage".equals(action)) {
       store.saveImageWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")), option(request, "enabled")),
+          submittedLayout(request, option(request, "enabled")),
           new HomepageContentStore.ImageConfiguration(request.getParameter("image"),
               request.getParameter("alt"), request.getParameter("url"), request.getParameter("target"),
               request.getParameter("width"), request.getParameter("alignment"),
@@ -844,9 +836,7 @@ public class HomepageContentServlet extends HttpServlet {
       var user = MainSessionController.getInstance(request.getSession(false)).getCurrentUserDetail();
       validateGroups(visibilityGroups, existingGroups, user);
       store.saveShortcutsWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")),
-              Boolean.parseBoolean(request.getParameter("enabled"))),
+          submittedLayout(request, Boolean.parseBoolean(request.getParameter("enabled"))),
           new HomepageContentStore.ShortcutsConfiguration(entries,
               HomepageContentStore.ShortcutsConfiguration.presentation(
                   request.getParameter("presentation"), Boolean.parseBoolean(request.getParameter("tiles"))),
@@ -857,9 +847,7 @@ public class HomepageContentServlet extends HttpServlet {
       }
     } else if ("saveSubscriptions".equals(action)) {
       store.saveSubscriptionsWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")),
-              Boolean.parseBoolean(request.getParameter("enabled"))),
+          submittedLayout(request, Boolean.parseBoolean(request.getParameter("enabled"))),
           new HomepageContentStore.SubscriptionsConfiguration(Integer.parseInt(request.getParameter("size")),
               option(request, "showMore")), request.getParameter("revision"));
       if (!preview) {
@@ -869,9 +857,7 @@ public class HomepageContentServlet extends HttpServlet {
       boolean faq = "saveFaq".equals(action);
       String type = faq ? "faq" : "saveSelectedUsers".equals(action) ? "selectedUsers" : "users";
       store.saveCommunityWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")),
-              Boolean.parseBoolean(request.getParameter("enabled"))), type,
+          submittedLayout(request, Boolean.parseBoolean(request.getParameter("enabled"))), type,
           faq ? new HomepageContentStore.FaqConfiguration(request.getParameter("source"),
               Integer.parseInt(request.getParameter("size")), request.getParameter("selection")) : null,
           faq ? null : new HomepageContentStore.UsersConfiguration(
@@ -887,9 +873,7 @@ public class HomepageContentServlet extends HttpServlet {
     } else if ("saveEvents".equals(action) || "saveRss".equals(action)) {
       boolean events = "saveEvents".equals(action);
       store.saveFeedWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")),
-              Boolean.parseBoolean(request.getParameter("enabled"))), events ? "events" : "rss",
+          submittedLayout(request, Boolean.parseBoolean(request.getParameter("enabled"))), events ? "events" : "rss",
           events ? new HomepageContentStore.EventsConfiguration(
               "spaces".equals(page.kind()) ? "" : request.getParameter("source"),
               Integer.parseInt(request.getParameter("maxDays")), option(request, "includeToday"),
@@ -902,9 +886,7 @@ public class HomepageContentServlet extends HttpServlet {
       }
     } else if ("saveEphemeris".equals(action)) {
       store.saveEphemerisWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")),
-              Boolean.parseBoolean(request.getParameter("enabled"))), request.getParameter("revision"));
+          submittedLayout(request, Boolean.parseBoolean(request.getParameter("enabled"))), request.getParameter("revision"));
       if (!preview) {
         ephemerisResponse(request, response, page, widget, language, "");
       }
@@ -925,17 +907,14 @@ public class HomepageContentServlet extends HttpServlet {
         return;
       }
       store.saveMediaWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")), Boolean.parseBoolean(request.getParameter("enabled"))),
+          submittedLayout(request, Boolean.parseBoolean(request.getParameter("enabled"))),
           configuration, request.getParameter("revision"));
       if (!preview) {
         mediaResponse(response, page, widget, language, "");
       }
     } else if ("savePublications".equals(action)) {
       store.savePublicationsWidget(page, widget, language, request.getParameter("title"),
-          new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")),
-              Boolean.parseBoolean(request.getParameter("enabled"))),
+          submittedLayout(request, Boolean.parseBoolean(request.getParameter("enabled"))),
           new HomepageContentStore.PublicationsConfiguration(
               "spaces".equals(page.kind()) ? page.owner() : request.getParameter("spaceId"),
               Integer.parseInt(request.getParameter("size")), option(request, "showMore")),
@@ -958,9 +937,7 @@ public class HomepageContentServlet extends HttpServlet {
       String sanitized = HomepageContentSanitizer.sanitize(html);
       var previous = store.read(page, widget, language);
       var layout = request.getParameter("zone") == null ? previous.layout()
-          : new HomepageContentStore.Layout(request.getParameter("zone"),
-              Integer.parseInt(request.getParameter("order")),
-              Boolean.parseBoolean(request.getParameter("enabled")));
+          : submittedLayout(request, Boolean.parseBoolean(request.getParameter("enabled")));
       store.saveConfigured(page, widget, language, title, sanitized,
           request.getParameter("revision"), layout);
       if (!preview) {
@@ -1284,7 +1261,7 @@ public class HomepageContentServlet extends HttpServlet {
         }
       }
       store.saveExtensionWidget(page, id, language, definition, request.getParameter("title"),
-          request.getParameter("zone"), values, request.getParameter("revision"));
+          request.getParameter("zone"), values, request.getParameter("revision"), submittedShowTitle(request));
       if (!preview) {
         response.sendRedirect(request.getContextPath() + "/AuroraHomepageContent?action=manage&kind="
             + page.kind() + "&owner=" + encode(page.reference()) + "&language=" + encode(language));
@@ -1310,6 +1287,7 @@ public class HomepageContentServlet extends HttpServlet {
     request.setAttribute("homepageCsrf", csrf);
     request.setAttribute("auroraWidgetId", id);
     request.setAttribute("auroraWidgetType", definition.type());
+    request.setAttribute("auroraWidgetTitleVisible", widget.isTitleVisible());
     request.setAttribute("auroraWidgetRevision", widget.getRevision());
     request.setAttribute("auroraWidgetTitle", existing ? widget.getTitle() : definition.title(language));
     request.setAttribute("auroraWidgetSettings", widget.getExtensionSettings());
@@ -1330,7 +1308,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> o
         .put("configured", !content.revision().isEmpty()).put("title", content.title())
         .put("zone", displayedZone).put("order", content.layout().order())
-        .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)));
+        .put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)));
   }
 
   private void bookmarksResponse(HttpServletRequest request, HttpServletResponse response,
@@ -1343,7 +1321,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> o
         .put("configured", !content.revision().isEmpty()).put("title", content.title())
         .put("zone", displayedZone).put("order", content.layout().order())
-        .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
+        .put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
         .put("showWhenEmpty", model.bookmarksConfiguration().showWhenEmpty())
         .put("emptyFragment", model.bookmarksConfiguration().emptyFragment())));
   }
@@ -1359,7 +1337,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> o
         .put("configured", !content.revision().isEmpty()).put("title", content.title())
         .put("zone", displayedZone).put("order", content.layout().order())
-        .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
+        .put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
         .put("mode", configuration.mode()).put("template", configuration.template())
         .put("labelsInside", configuration.labelsInside()).put("period", configuration.period())
         .put("space", configuration.space())));
@@ -1395,7 +1373,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> o
         .put("configured", !content.revision().isEmpty()).put("title", content.title())
         .put("zone", displayedZone).put("order", content.layout().order())
-        .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
+        .put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
         .put("tiles", model.shortcutsConfiguration().tiles())
         .put("presentation", model.shortcutsConfiguration().presentation())
         .put("visibilityGroups", String.join(",", model.visibilityGroups()))
@@ -1417,7 +1395,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> o
         .put("configured", !content.revision().isEmpty()).put("title", content.title())
         .put("zone", displayedZone).put("order", content.layout().order())
-        .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
+        .put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
         .put("image", image.fileName()).put("alt", image.alt())
         .put("url", image.url()).put("target", image.target())
         .put("width", image.width()).put("alignment", image.alignment())
@@ -1433,7 +1411,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> o
         .put("configured", !content.revision().isEmpty()).put("title", content.title())
         .put("zone", displayedZone).put("order", content.layout().order())
-        .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)));
+        .put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)));
   }
 
   private void navigationResponse(HttpServletResponse response, HomepagePage page, String widget,
@@ -1444,7 +1422,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> o
         .put("configured", !content.revision().isEmpty()).put("title", content.title())
         .put("zone", displayedZone).put("order", content.layout().order())
-        .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
+        .put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
         .put("apps", model.navigationConfiguration().apps())
         .put("subspaces", model.navigationConfiguration().subspaces())
         .put("appsHeading", model.navigationConfiguration().appsHeading())
@@ -1461,7 +1439,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> o
         .put("configured", !content.revision().isEmpty()).put("title", content.title())
         .put("zone", displayedZone).put("order", content.layout().order())
-        .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
+        .put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf)
         .put("size", model.subscriptionsConfiguration().size())
         .put("showMore", model.subscriptionsConfiguration().showMore())));
   }
@@ -1476,7 +1454,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> {
       o.put("configured", !content.revision().isEmpty()).put("title", content.title())
           .put("zone", displayedZone).put("order", content.layout().order())
-          .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf);
+          .put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf);
       if ("faq".equals(type)) {
         var configuration = model.faqConfiguration();
         o.put("source", configuration.source()).put("size", configuration.size())
@@ -1511,7 +1489,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> {
       o.put("configured", !content.revision().isEmpty()).put("title", content.title())
           .put("zone", displayedZone).put("order", content.layout().order())
-          .put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf);
+          .put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled()).put("revision", content.revision()).put("csrf", csrf);
       if ("events".equals(type)) {
         var configuration = model.eventsConfiguration();
         o.put("source", configuration.source()).put("maxDays", configuration.maxDays())
@@ -1533,8 +1511,18 @@ public class HomepageContentServlet extends HttpServlet {
     String displayedZone = store.displayedZone(page, content.layout().zone());
     json(response, JSONCodec.encodeObject(o -> o.put("configured", !content.revision().isEmpty())
         .put("title", content.title()).put("zone", displayedZone)
-        .put("order", content.layout().order()).put("enabled", content.layout().enabled())
+        .put("order", content.layout().order()).put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled())
         .put("revision", content.revision()).put("csrf", csrf)));
+  }
+
+  private HomepageContentStore.Layout submittedLayout(HttpServletRequest request, boolean enabled) {
+    return new HomepageContentStore.Layout(request.getParameter("zone"),
+        Integer.parseInt(request.getParameter("order")), enabled, submittedShowTitle(request));
+  }
+
+  private Boolean submittedShowTitle(HttpServletRequest request) {
+    String value = request.getParameter("showTitle");
+    return value == null ? null : Boolean.valueOf(value);
   }
 
   private boolean option(HttpServletRequest request, String name) {
@@ -1549,7 +1537,7 @@ public class HomepageContentServlet extends HttpServlet {
     String displayedZone = store.displayedZone(page, content.layout().zone());
     json(response, JSONCodec.encodeObject(o -> o.put("configured", !content.revision().isEmpty())
         .put("title", content.title()).put("zone", displayedZone)
-        .put("order", content.layout().order()).put("enabled", content.layout().enabled())
+        .put("order", content.layout().order()).put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled())
         .put("display", configuration.display()).put("showMediaNames", configuration.showMediaNames())
         .put("sourceType", configuration.sourceType()).put("source", configuration.source())
         .put("size", configuration.size()).put("revision", content.revision()).put("csrf", csrf)));
@@ -1565,7 +1553,7 @@ public class HomepageContentServlet extends HttpServlet {
     String displayedZone = store.displayedZone(page, content.layout().zone());
     json(response, JSONCodec.encodeObject(o -> o.put("configured", !content.revision().isEmpty())
         .put("title", content.title()).put("zone", displayedZone)
-        .put("order", content.layout().order()).put("enabled", content.layout().enabled())
+        .put("order", content.layout().order()).put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled())
         .put("spaceId", configuration.spaceId()).put("size", configuration.size())
         .put("showMore", configuration.showMore()).put("revision", content.revision()).put("csrf", csrf)));
   }
@@ -1580,7 +1568,7 @@ public class HomepageContentServlet extends HttpServlet {
     String displayedZone = store.displayedZone(page, content.layout().zone());
     json(response, JSONCodec.encodeObject(o -> o.put("configured", !content.revision().isEmpty())
         .put("title", content.title()).put("zone", displayedZone)
-        .put("order", content.layout().order()).put("enabled", content.layout().enabled())
+        .put("order", content.layout().order()).put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled())
         .put("source", news.source()).put("size", news.size()).put("importantOnly", news.importantOnly())
         .put("showMoreNews", news.showMoreNews()).put("showAllNews", news.showAllNews())
         .put("includeSubspaces", news.includeSubspaces())
@@ -1637,7 +1625,7 @@ public class HomepageContentServlet extends HttpServlet {
     json(response, JSONCodec.encodeObject(o -> o.put("title", content.title())
         .put("html", content.html()).put("revision", content.revision()).put("csrf", csrf)
         .put("zone", displayedZone).put("order", content.layout().order())
-        .put("enabled", content.layout().enabled())));
+        .put("showTitle", content.layout().isTitleVisible()).put("enabled", content.layout().enabled())));
   }
 
   private void json(HttpServletResponse response, String json) throws IOException {

@@ -110,12 +110,15 @@ class HomepageWidgetExtensionsTest {
     assertThrows(IllegalArgumentException.class, () -> store.saveExtensionWidget(page, first, "fr",
         definition, "Links", "main", Map.of("undeclared", "value"), ""));
     store.saveExtensionWidget(page, first, "fr", definition, "Links", "main",
-        Map.of("label", "Documentation"), "");
+        Map.of("label", "Documentation"), "", false);
     store.saveExtensionWidget(page, second, "fr", definition, "More links", "main",
         Map.of("label", "Support"), "");
     var reloaded = new HomepageContentStore(root);
     var widget = reloaded.readWidget(page, first, "fr");
     assertTrue(widget.isExtension());
+    assertFalse(widget.isTitleVisible());
+    assertEquals("Links", widget.getTitle());
+    assertTrue(reloaded.readWidget(page, second, "fr").isTitleVisible());
     assertEquals("addon-acme-links", widget.type());
     assertEquals(Map.of("label", "Documentation"), widget.getExtensionSettings());
     assertEquals(Map.of("label", "Support"),

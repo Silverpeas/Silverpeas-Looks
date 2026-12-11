@@ -25,6 +25,7 @@
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="id" required="true" type="java.lang.String" %>
 <%@ attribute name="title" required="false" type="java.lang.String" %>
 <c:set var="ephemerisSettings" value="${sessionScope['Silverpeas_LookHelper'].lookSettings}"/>
@@ -35,7 +36,7 @@
   <fmt:message bundle="${ephemerisBundle}" key="look.home.widget.defaultTitle.ephemeris" var="ephemerisTitle"/>
 </c:if>
 <section id="${id}" class="secteur-container weather homepage-ephemeris">
-  <h4><span class="title"><c:out value="${ephemerisTitle}"/></span>
+  <h4><c:if test="${not hideTitle}"><span class="title"><c:out value="${ephemerisTitle}"/></span></c:if>
     <span class="date-today"><fmt:formatDate value="${ephemerisNow}" pattern="${ephemerisSettings.dateFormat}"/></span>
   </h4>
   <div class="homepage-ephemeris-name"><c:out value="<%=HomepageEphemeris.nameOn(LocalDate.now())%>"/></div>

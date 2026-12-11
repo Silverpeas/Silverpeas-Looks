@@ -134,7 +134,8 @@ class HomepageMobileResourceTest {
     var first = new HomepageContentStore.Widget("addon-1",
         content("Annonce", "", "banner", true), "addon-demo-annonce", null, 0);
     var second = new HomepageContentStore.Widget("addon-2",
-        content("Bonjour", "", "banner", true), "addon-demo-bonjour", null, 1);
+        new HomepageContentStore.Content("Bonjour", "", "",
+            new HomepageContentStore.Layout("banner", 10, true, false)), "addon-demo-bonjour", null, 1);
     var missing = new HomepageContentStore.Widget("addon-3",
         content("Absent", "", "banner", true), "addon-demo-missing", null, 2);
 
@@ -149,6 +150,8 @@ class HomepageMobileResourceTest {
     var widgets = view.rows().getFirst().zones().getFirst().widgets();
     assertEquals(List.of("addon-demo-annonce", "addon-demo-bonjour"),
         widgets.stream().map(HomepageMobileView.Widget::type).toList());
+    assertEquals("Annonce", widgets.getFirst().title());
+    assertEquals("", widgets.getLast().title());
     assertEquals("<p>Élus</p>", widgets.getFirst().html());
     assertTrue(widgets.getLast().html().contains("/silverpeas/Publication/12"));
   }

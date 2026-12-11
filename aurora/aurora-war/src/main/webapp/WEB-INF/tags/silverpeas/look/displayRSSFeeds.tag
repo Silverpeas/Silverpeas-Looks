@@ -30,6 +30,7 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="rssFeeds"
               required="true"
               type="org.silverpeas.looks.aurora.RSSFeeds" %>
@@ -56,7 +57,7 @@
   <c:set var="rssItems" value="${rssFeeds.aggregatedItems}"/>
 
   <div id="${rssId}" class="homepage-rss feed-home secteur-container ${rssDisplayMode} onceChannel-${onceChannel}">
-    <h4><c:out value="${empty title ? labelRSS : title}"/></h4>
+    <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelRSS : title}"/></h4></c:if>
     <c:choose>
       <c:when test="${rssFeeds.carrousel}">
         <ul id="${rssSliderId}" class="homepage-rss-slider">

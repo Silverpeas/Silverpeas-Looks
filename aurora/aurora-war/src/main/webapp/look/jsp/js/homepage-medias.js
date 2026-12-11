@@ -73,6 +73,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       const input = control('news-' + key);
       if (key !== 'zone' || revision || !input.selectedOptions[0]?.defaultSelected) { input.value = data[key]; }
     });
+    control('news-show-title').checked = data.showTitle;
     control('news-enabled').checked = data.enabled;
     control('media-show-names').checked = data.showMediaNames !== false;
     sourceType.value = data.sourceType;
@@ -88,7 +89,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (!source) { status.textContent = window.auroraHomepageMessage("medias.selectionnez-un-espace-ou-une-galerie"); return; }
     save.disabled = true;
     const body = new URLSearchParams({revision, sourceType: sourceType.value, source,
-      enabled: control('news-enabled').checked, showMediaNames: control('media-show-names').checked});
+      showTitle: control('news-show-title').checked, enabled: control('news-enabled').checked, showMediaNames: control('media-show-names').checked});
     ['title', 'zone', 'order', 'size', 'display'].forEach(key => body.set(key, control('news-' + key).value));
     try {
       if (window.AuroraWidgetPreview.submit(event, endpoint('saveMedias'), body, csrf)) { return; }

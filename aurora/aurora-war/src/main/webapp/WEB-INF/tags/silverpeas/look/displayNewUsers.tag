@@ -30,6 +30,7 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="newUsers"
               required="true"
               type="org.silverpeas.looks.aurora.NewUsersList" %>
@@ -41,7 +42,7 @@
 
 <c:if test="${not empty newUsers.users}">
   <div class="secteur-container homepage-users ${empty presentation ? '' : 'homepage-configured-users'}" data-presentation="<c:out value='${presentation}'/>" id="${empty id ? 'new-users-home' : id}">
-    <h4><c:out value="${empty title ? labelNewUsers : title}"/></h4>
+    <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelNewUsers : title}"/></h4></c:if>
     <div class="new-users-main-container">
       <ul class="new-users-list">
         <c:forEach var="user" items="${newUsers.users}">

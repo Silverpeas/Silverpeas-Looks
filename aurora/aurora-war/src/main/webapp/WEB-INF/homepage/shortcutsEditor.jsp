@@ -41,7 +41,7 @@
     <view:includePlugin name="listOfUsersAndGroups"/>
     <view:script src="/look/jsp/js/homepage-shortcuts-editor.js?v=15592-presentations"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
-    <view:script src="/look/jsp/js/homepage-news.js?v=15592-shortcut-presentations"/>
+    <view:script src="/look/jsp/js/homepage-news.js?v=15592-title"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="news,shortcuts-editor"/>
@@ -58,6 +58,7 @@
                 <label for="news-title"><fmt:message key="look.home.ui.common.title"/></label>
                 <input id="news-title" type="text" maxlength="200">
               </div>
+              <label><input id="news-show-title" type="checkbox" name="showTitle" value="true" checked><fmt:message key="look.home.widget.showTitle"/></label>
               <div hidden>
                 <div class="homepage-field">
                   <label for="news-zone"><fmt:message key="look.home.ui.common.column"/></label>

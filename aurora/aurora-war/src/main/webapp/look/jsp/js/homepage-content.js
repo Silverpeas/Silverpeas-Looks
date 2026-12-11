@@ -89,6 +89,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     title.value = content.title;
     if (revision || !zone.selectedOptions[0]?.defaultSelected) { zone.value = content.zone; }
     order.value = content.order;
+    document.getElementById('news-show-title').checked = content.showTitle;
     enabled.checked = content.enabled;
     document.getElementById('homepage-html').value = content.html;
     editor = CKEDITOR.replace('homepage-html', {
@@ -123,7 +124,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     image.disabled = true;
     try {
       const data = new URLSearchParams({html: editor.getData(), title: title.value, revision,
-        zone: zone.value, order: order.value, enabled: String(enabled.checked)});
+        zone: zone.value, order: order.value, showTitle: document.getElementById('news-show-title').checked, enabled: String(enabled.checked)});
       if (window.AuroraWidgetPreview.submit(event, url('save'), data, csrf)) { return; }
       const content = await request(url('save'), {
         method: 'POST', headers: {'X-Aurora-CSRF': csrf}, body: data
