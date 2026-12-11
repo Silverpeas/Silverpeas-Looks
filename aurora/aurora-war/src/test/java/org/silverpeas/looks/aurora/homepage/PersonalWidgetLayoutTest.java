@@ -37,6 +37,23 @@ class PersonalWidgetLayoutTest {
     assertNotEquals(expected, PersonalWidgetLayout.load(root, "WA23", "17", "other", catalog));
   }
 
+  @Test void profileFormSelectsTheSavedHomepage() {
+    assertTrue(ProfileStartPageFilter.renderRow(true, "Accueil", "Général", "Perso")
+        .contains("value=\"personal\" selected"));
+    assertTrue(ProfileStartPageFilter.renderRow(false, "Accueil", "Général", "Perso")
+        .contains("value=\"general\" selected"));
+  }
+
+  @Test void startPageChoiceIsPersistentAndSpecificToOneUser() throws Exception {
+    assertFalse(PersonalDashboard.startsOnPersonalPage(root, "17"));
+    PersonalDashboard.saveStartPage(root, "17", "personal");
+    PersonalDashboard.saveStartPage(root, "17", "personal");
+    assertTrue(PersonalDashboard.startsOnPersonalPage(root, "17"));
+    assertFalse(PersonalDashboard.startsOnPersonalPage(root, "23"));
+    PersonalDashboard.saveStartPage(root, "17", "general");
+    assertFalse(PersonalDashboard.startsOnPersonalPage(root, "17"));
+  }
+
   @Test void intentionallyEmptyPageRemainsEmpty() throws Exception {
     var empty = new PersonalWidgetLayout(List.of(), List.of());
     empty.save(root, "WA42", "17", catalog);

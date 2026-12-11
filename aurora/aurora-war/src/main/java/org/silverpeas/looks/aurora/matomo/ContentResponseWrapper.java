@@ -32,7 +32,7 @@ import java.io.PrintWriter;
  * Wrapper used to capture the response output as a character stream in order to modify it before
  * sending it to the client.
  */
-class ContentResponseWrapper extends HttpServletResponseWrapper {
+public class ContentResponseWrapper extends HttpServletResponseWrapper {
   private final CharArrayWriter charWriter = new CharArrayWriter();
   private PrintWriter writer;
 

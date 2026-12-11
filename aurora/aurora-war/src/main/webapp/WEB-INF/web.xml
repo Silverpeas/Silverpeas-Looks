@@ -13,6 +13,15 @@
     <filter-class>org.silverpeas.looks.aurora.matomo.MatomoInjectionFilter</filter-class>
     <async-supported>true</async-supported>
   </filter>
+  <filter>
+    <filter-name>ProfileStartPageFilter</filter-name>
+    <filter-class>org.silverpeas.looks.aurora.homepage.ProfileStartPageFilter</filter-class>
+  </filter>
+  <filter-mapping>
+    <filter-name>ProfileStartPageFilter</filter-name>
+    <url-pattern>/socialNetwork/jsp/myProfil/myProfile.jsp</url-pattern>
+    <dispatcher>FORWARD</dispatcher>
+  </filter-mapping>
   <filter-mapping>
     <filter-name>MatomoInjectionFilter</filter-name>
     <url-pattern>/*</url-pattern>

@@ -45,6 +45,31 @@ public final class PersonalDashboard {
     return prepare(request, response, user, space, skin, widgets);
   }
 
+  private static Path preferenceFile(Path root, String user) {
+    if (!user.matches("[0-9]+")) throw new IllegalArgumentException("Invalid user");
+    return root.resolve("homepages/personalspaces/preferences").resolve(user + ".personal");
+  }
+
+  public static boolean startsOnPersonalPage(Path root, String user) {
+    return java.nio.file.Files.isRegularFile(preferenceFile(root, user));
+  }
+
+  static void saveStartPage(Path root, String user, String choice) throws IOException {
+    Path file = preferenceFile(root, user);
+    switch (choice) {
+      case "general" -> java.nio.file.Files.deleteIfExists(file);
+      case "personal" -> {
+        java.nio.file.Files.createDirectories(file.getParent());
+        try {
+          java.nio.file.Files.createFile(file);
+        } catch (java.nio.file.FileAlreadyExistsException ignored) {
+          // The same preference has already been saved.
+        }
+      }
+      default -> throw new IllegalArgumentException("Invalid homepage choice");
+    }
+  }
+
   static List<HomepageContentStore.Widget> prepare(HttpServletRequest request,
       HttpServletResponse response, String user, String space, String skin,
       List<HomepageContentStore.Widget> widgets) throws IOException {
