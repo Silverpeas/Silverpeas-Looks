@@ -196,7 +196,7 @@
     <c:if test="${auroraPersonalHomepage}">
       <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-content.css'/>">
       <script defer src="<c:url value='/look/jsp/js/personal-dashboard.js?v=9'/>"></script>
-      <link rel="stylesheet" href="<c:url value='/look/jsp/css/personal-dashboard.css?v=3'/>">
+      <link rel="stylesheet" href="<c:url value='/look/jsp/css/personal-dashboard.css?v=4'/>">
     </c:if>
     <view:script src="/look/jsp/js/silverpeas-weather.js"/>
     <view:script src="/look/jsp/js/silverpeas-weather-yahoo.js"/>
