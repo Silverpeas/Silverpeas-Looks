@@ -215,7 +215,7 @@
     <view:link href="/look/jsp/css/homepage-main.css?version=15592-widget-popup-v1"/>
     <view:link href="/look/jsp/css/homepage-layout.css?version=15592-widget-popup-v1"/>
     <c:if test="${homepageWidgetEditing}">
-      <view:script src="/look/jsp/js/homepage-widget-edit.js?version=5"/>
+      <view:script src="/look/jsp/js/homepage-widget-edit.js?version=6"/>
     </c:if>
     <view:script src="/look/jsp/js/homepage-width.js?version=15592-width-v1"/>
     <script type="text/javascript" src="js/responsiveslides.min.js"></script>

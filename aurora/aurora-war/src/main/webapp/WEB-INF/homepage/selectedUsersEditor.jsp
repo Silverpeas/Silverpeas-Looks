@@ -40,15 +40,15 @@
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="look.home.ui.selectedUsersEditor.configurer.les.utilisateurs.selectionnes"/></title>
     <view:includePlugin name="listOfUsersAndGroups"/>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15630"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15630-widget-chrome-v1"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
     <view:script src="/look/jsp/js/homepage-news.js?v=15592-title"/>
     <view:script src="/look/jsp/js/homepage-selected-users.js?v=15630"/>
   </view:sp-head-part>
-  <view:sp-body-part cssClass="homepage-content-page">
+  <view:sp-body-part cssClass="homepage-content-page homepage-widget-editor-page">
     <c:set var="homepageMessageGroups" value="news,selected-users"/>
     <%@ include file="clientMessages.jspf" %>
-    <view:window><view:frame>
+    <view:window browseBarVisible="false"><view:frame>
       <main class="homepage-content-editor">
         <h1><fmt:message key="look.home.ui.selectedUsersEditor.configurer.les.utilisateurs.selectionnes"/></h1>
         <p id="news-context" class="homepage-introduction"></p>

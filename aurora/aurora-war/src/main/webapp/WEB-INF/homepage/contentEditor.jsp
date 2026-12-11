@@ -40,12 +40,12 @@
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="look.home.ui.contentEditor.modifier.une.zone.libre"/></title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3-widget-chrome-v1"/>
     <view:includePlugin name="wysiwyg"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
     <view:script src="/look/jsp/js/homepage-content.js?v=15592-title"/>
   </view:sp-head-part>
-  <view:sp-body-part cssClass="homepage-content-page">
+  <view:sp-body-part cssClass="homepage-content-page homepage-widget-editor-page">
     <c:set var="homepageMessageGroups" value="content"/>
     <%@ include file="clientMessages.jspf" %>
     <view:browseBar>
@@ -53,7 +53,7 @@
       <view:browseBarElt label="${auroraLabel2}" link="${manageUrl}"/>
       <view:browseBarElt label="${auroraLabel3}"/>
     </view:browseBar>
-    <view:window>
+    <view:window browseBarVisible="false">
       <view:frame>
         <main class="homepage-content-editor" data-language="<c:out value='${homepageLanguage}'/>">
           <h1><fmt:message key="look.home.ui.contentEditor.modifier.une.zone.libre"/></h1>

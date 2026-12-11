@@ -21,6 +21,10 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+.homepage-widget-editor-page .sp_goToTop {
+  display: none;
+}
+
 .homepage-content-page .homepage-content-editor {
   max-width: 1100px;
   margin: 0 auto;

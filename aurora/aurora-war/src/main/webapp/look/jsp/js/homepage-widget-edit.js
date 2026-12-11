@@ -28,6 +28,17 @@ whenSilverpeasReady(function() {
   const popup = jQuery(dialog);
   let editorUrl;
   let submitButton;
+  const editorResizeObserver = new ResizeObserver(entries => {
+    const editorContent = entries[0].target;
+    const bottom = editorContent.getBoundingClientRect().bottom +
+        editorContent.ownerDocument.defaultView.scrollY;
+    // The iframe's CSS height still caps long editors and allows them to scroll.
+    const previousHeight = frame.offsetHeight;
+    frame.style.maxHeight = Math.ceil(bottom) + 'px';
+    if (frame.offsetHeight !== previousHeight) {
+      popup.dialog('option', 'position', popup.dialog('option', 'position'));
+    }
+  });
 
   function isManagementLink(href) {
     if (!editorUrl || !href) { return false; }
@@ -39,6 +50,8 @@ whenSilverpeasReady(function() {
   }
 
   frame.addEventListener('load', function() {
+    editorResizeObserver.disconnect();
+    frame.style.maxHeight = '';
     if (!editorUrl || !frame.contentDocument) { return; }
     const editor = frame.contentDocument;
     if (isManagementLink(editor.URL)) {
@@ -49,6 +62,10 @@ whenSilverpeasReady(function() {
     submitButton = editor.querySelector('.homepage-actions [type="submit"]');
     if (submitButton) {
       submitButton.closest('.homepage-actions').style.display = 'none';
+    }
+    const editorContent = editor.querySelector('.homepage-widget-editor-page .homepage-content-editor');
+    if (editorContent) {
+      editorResizeObserver.observe(editorContent, {box: 'border-box'});
     }
     editor.addEventListener('click', function(event) {
       if (isManagementLink(event.target.closest('a[href]')?.href)) {
@@ -82,6 +99,8 @@ whenSilverpeasReady(function() {
         callbackOnClose: () => {
           editorUrl = undefined;
           submitButton = undefined;
+          editorResizeObserver.disconnect();
+          frame.style.maxHeight = '';
           frame.removeAttribute('src');
           button.focus();
         }
