@@ -705,6 +705,13 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
       login = null;
     }
 
+    if ("1".equals(login) && !isAccessGuest() &&
+        org.silverpeas.looks.aurora.homepage.PersonalDashboard.startsOnPersonalPage(
+            java.nio.file.Path.of(System.getProperty("SILVERPEAS_DATA_HOME")), getUserId())) {
+      fromMySpace = "1";
+      login = null;
+    }
+
     //Allow to force a page only on login and when user clicks on logo
     boolean displayLoginHomepage = false;
     String loginHomepage = getSettings("loginHomepage", "");
