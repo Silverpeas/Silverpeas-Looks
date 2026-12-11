@@ -23,6 +23,15 @@ body:is(.spaceHome, .main-home-page) {
   border-radius: .8rem;
   background: #393e34;
 }
+:is(.spaceHome, body.main-home-page) .homepage-widget-editable > :is(.homepage-widget-edit-button, .homepage-widget-move-handle) {
+  background-color: #444a3e;
+  border-color: #a1ab98;
+  color: #f5f5f5;
+}
+:is(.spaceHome, body.main-home-page) .homepage-widget-editable > :is(.homepage-widget-edit-button, .homepage-widget-move-handle):is(:hover, :focus-visible) {
+  background-color: #526748;
+  border-color: #b5de88;
+}
 :is(.spaceHome, body.main-home-page) .homepage-space-columns .secteur-container :is(h1, h2, h3, h4, h5, p) {
   color: inherit;
 }
