@@ -1024,6 +1024,10 @@ public class HomepageContentServlet extends HttpServlet {
         return;
       }
       var bookmarks = helper.getBookmarks();
+      if (request.getParameter("personalLimit") != null) {
+        int limit = PersonalWidgetLayout.parseLimit(request.getParameter("personalLimit"));
+        bookmarks = bookmarks.stream().limit(limit).toList();
+      }
       request.setAttribute("bookmarksWidget", model);
       request.setAttribute("bookmarks", bookmarks);
       request.setAttribute("bookmarksJson", JSONCodec.encode(bookmarks.stream()
@@ -1064,6 +1068,9 @@ public class HomepageContentServlet extends HttpServlet {
         if (events == null || events.getNextEventsDates().isEmpty()) {
           response.setStatus(HttpServletResponse.SC_NO_CONTENT);
           return;
+        }
+        if (request.getParameter("personalLimit") != null) {
+          request.setAttribute("feedLimit", PersonalWidgetLayout.parseLimit(request.getParameter("personalLimit")));
         }
         request.setAttribute("feedEvents", events);
       } else {

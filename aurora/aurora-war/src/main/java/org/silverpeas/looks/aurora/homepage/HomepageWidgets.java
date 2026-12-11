@@ -254,12 +254,17 @@ public final class HomepageWidgets {
 
   public static Map<String, List<PublicationDetail>>
       publications(List<HomepageContentStore.Widget> widgets, LookAuroraHelper helper) {
+    return publications(widgets, helper, Map.of());
+  }
+
+  public static Map<String, List<PublicationDetail>> publications(List<HomepageContentStore.Widget> widgets,
+      LookAuroraHelper helper, Map<String, Integer> limits) {
     Map<String, List<PublicationDetail>> result = new LinkedHashMap<>();
     for (var widget : widgets) {
       if ("publications".equals(widget.type()) && widget.isEnabled()) {
         var configuration = widget.publicationsConfiguration();
         result.put(widget.id(), helper.getLatestPublications(
-            configuration.spaceId().isEmpty() ? null : configuration.spaceId(), configuration.size()));
+            configuration.spaceId().isEmpty() ? null : configuration.spaceId(), limits.getOrDefault(widget.id(), configuration.size())));
       }
     }
     return result;
@@ -439,9 +444,21 @@ public final class HomepageWidgets {
 
   public static Map<String, List<org.silverpeas.looks.aurora.AuroraNews>> subscriptions(
       List<HomepageContentStore.Widget> widgets, LookAuroraHelper helper) {
+    return subscriptions(widgets, helper, Map.of());
+  }
+
+  public static Map<String, List<org.silverpeas.looks.aurora.AuroraNews>> subscriptions(
+      List<HomepageContentStore.Widget> widgets, LookAuroraHelper helper, Map<String, Integer> limits) {
     Map<String, List<org.silverpeas.looks.aurora.AuroraNews>> result = new LinkedHashMap<>();
     widgets.stream().filter(widget -> widget.isEnabled() && "subscriptions".equals(widget.type()))
-        .forEach(widget -> result.put(widget.id(), helper.getConfiguredSubscriptions(widget.subscriptionsConfiguration())));
+        .forEach(widget -> {
+          var configuration = widget.subscriptionsConfiguration();
+          var limit = limits.get(widget.id());
+          if (limit != null) {
+            configuration = new HomepageContentStore.SubscriptionsConfiguration(limit, configuration.showMore());
+          }
+          result.put(widget.id(), helper.getConfiguredSubscriptions(configuration));
+        });
     return result;
   }
 

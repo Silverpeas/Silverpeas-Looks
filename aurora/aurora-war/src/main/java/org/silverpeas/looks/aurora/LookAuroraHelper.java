@@ -720,7 +720,8 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
       }
     }
 
-    if (displayLoginHomepage || StringUtil.getBooleanValue(fromMySpace)) {
+    boolean personalSpaceRequested = StringUtil.getBooleanValue(fromMySpace);
+    if (displayLoginHomepage || personalSpaceRequested) {
       setSpaceId(null);
       setSubSpaceId(null);
     }
@@ -728,8 +729,15 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     StringBuilder paramsForDomainsBar = new StringBuilder().append("{");
     buildDomainsBar(paramsForDomainsBar, spaceId, subSpaceId, fromTopBar, componentId, fromMySpace);
 
-    String frameURL = getFrameURL(bodyPartSettings, strGoToNew, spaceId, componentId,
-        displayLoginHomepage, loginHomepage);
+    String frameURL;
+    if (personalSpaceRequested && !StringUtil.isDefined(componentId)) {
+      String homepage = getLookSettings().getPersonalHomepageURL();
+      String separator = homepage.contains("?") ? "&" : "?";
+      frameURL = URLUtil.getApplicationURL() + homepage + separator + "SpaceId=-10";
+    } else {
+      frameURL = getFrameURL(bodyPartSettings, strGoToNew, spaceId, componentId,
+          displayLoginHomepage, loginHomepage);
+    }
 
     session.removeAttribute("goto");
     session.removeAttribute(WebRedirection.REDIRECT_URL);
