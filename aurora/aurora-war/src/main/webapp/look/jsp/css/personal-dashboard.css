@@ -1,12 +1,18 @@
-.personal-dashboard { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; row-gap:1rem; box-sizing:border-box; width:100%; padding-inline:clamp(.5rem,1.5vw,1.5rem); }
+.personal-dashboard { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; row-gap:.35rem; box-sizing:border-box; width:100%; padding-inline:clamp(.5rem,1.5vw,1.5rem); }
 .personal-dashboard > .personal-save { display:none; }
 .personal-widget-columns { display:grid; align-items:start; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
 .personal-widget-columns > .homepage-layout-zone { display:grid; align-content:start; gap:1rem; min-width:0; min-height:5rem; margin:0; padding:0; }
-.personal-dashboard .personal-add, .personal-controls button {
+.personal-controls button {
   background:white; color:inherit; border:1px solid #b8c5bd; border-radius:.45rem;
   padding:.45rem .7rem; cursor:pointer;
 }
-.personal-dashboard .personal-add { display:block; justify-self:end; margin:1rem 0 0; }
+.personal-dashboard .personal-add {
+  justify-self:end; margin:.25rem 0 0; padding:.25rem .4rem; min-height:2rem;
+  background:transparent; color:inherit; border:0; box-shadow:none; cursor:pointer;
+}
+.personal-dashboard .personal-add:hover,
+.personal-dashboard .personal-add:focus-visible { text-decoration:underline; }
+.personal-dashboard .personal-add:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 .personal-settings .personal-limit-label { display:block; margin-bottom:.35rem; }
 .personal-settings input[type="number"][name="limit"] { box-sizing:border-box; width:9rem; max-width:100%; }
 .personal-card { position:relative; display:flow-root; min-height:3rem; }
