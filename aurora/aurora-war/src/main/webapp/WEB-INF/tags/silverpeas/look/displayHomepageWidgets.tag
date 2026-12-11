@@ -154,6 +154,9 @@
       <c:when test="${widget.type == 'bookmarks'}">
         <c:url value="/AuroraHomepageContent" var="bookmarksUrl">
           <c:param name="action" value="renderBookmarks"/>
+          <c:if test="${not empty personalLimits[widget.id]}">
+            <c:param name="personalLimit" value="${personalLimits[widget.id]}"/>
+          </c:if>
           <c:param name="kind" value="${empty homepageKind ? 'skins' : homepageKind}"/>
           <c:param name="owner" value="${homepageOwner}"/>
           <c:param name="widget" value="${widget.id}"/>
@@ -222,6 +225,9 @@
       <c:when test="${widget.type == 'events' or widget.type == 'rss'}">
         <c:url value="/AuroraHomepageContent" var="feedUrl">
           <c:param name="action" value="renderFeed"/>
+          <c:if test="${not empty personalLimits[widget.id]}">
+            <c:param name="personalLimit" value="${personalLimits[widget.id]}"/>
+          </c:if>
           <c:param name="kind" value="${empty homepageKind ? 'skins' : homepageKind}"/>
           <c:param name="owner" value="${homepageOwner}"/>
           <c:param name="widget" value="${widget.id}"/>

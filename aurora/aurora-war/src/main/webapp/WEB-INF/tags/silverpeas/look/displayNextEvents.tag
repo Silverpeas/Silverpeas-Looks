@@ -29,6 +29,7 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="maxEvents" required="false" type="java.lang.Integer" %>
 <%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="nextEvents"
               required="true"
@@ -60,14 +61,16 @@
     </div>
     <div class="portlet-content" id="${calendarId}">
       <ul class="eventList" id="${eventsListId}">
+        <c:set var="remaining" value="${empty maxEvents or maxEvents le 0 ? 2147483647 : maxEvents}"/>
         <c:forEach var="date" items="${nextEvents.nextEventsDates}">
-          <li class="events">
+          <c:if test="${remaining gt 0}"><li class="events">
             <div class="eventShortDate">
               <span class="number">${date.dayInMonth}</span>/<span class="month">${date.month}</span>
             </div>
             <div class="eventLongDate">
               <fmt:formatDate value="${date.date}" pattern="${dateFormat}"/></div>
-            <c:forEach var="eventFull" items="${date.events}">
+            <c:forEach var="eventFull" items="${date.events}" end="${remaining - 1}">
+              <c:set var="remaining" value="${remaining - 1}"/>
               <c:set var="event" value="${eventFull.detail}"/>
               <c:set var="eventAppShortcut" value="${eventFull.appShortcut}"/>
               <div class="event eventFrom-${event.instanceId}">
@@ -98,7 +101,7 @@
                 </c:if>
               </div>
             </c:forEach>
-          </li>
+          </li></c:if>
         </c:forEach>
       </ul>
     </div>

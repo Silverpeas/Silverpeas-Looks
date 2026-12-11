@@ -45,12 +45,17 @@
 <%@ page import="org.silverpeas.core.web.mvc.controller.MainSessionController" %>
 <%
   MainSessionController homepageController = MainSessionController.getInstance(session);
+  boolean personalHome = Boolean.TRUE.equals(request.getAttribute("auroraPersonalHomepage"));
+  if (personalHome && (homepageController == null || homepageController.getCurrentUserDetail().isAnonymous())) {
+    response.sendError(403);
+    return;
+  }
   GraphicElementFactory homepageFactory = (GraphicElementFactory) session.getAttribute(GraphicElementFactory.GE_FACTORY_SESSION_ATT);
   request.setAttribute("homepageKind", "skins");
-  request.setAttribute("homepageAdmin", HomepageContentServlet.canManageTemplates(homepageController));
+  request.setAttribute("homepageAdmin", !personalHome && HomepageContentServlet.canManageTemplates(homepageController));
   HomepageContentStore homepageStore = HomepageContentStore.forInstallation();
   HomepagePage basePage = new HomepagePage("skins", HomepageContentServlet.skinId(homepageFactory));
-  String widgetPreviewToken = request.getParameter("auroraWidgetPreview");
+  String widgetPreviewToken = personalHome ? null : request.getParameter("auroraWidgetPreview");
   HomepageContentServlet.WidgetPreview widgetPreview = (HomepageContentServlet.canManageTemplates(homepageController))
       ? HomepageContentServlet.widgetPreview(session, widgetPreviewToken, basePage) : null;
   if (widgetPreviewToken != null && widgetPreview == null) {
@@ -64,7 +69,7 @@
   }
   String homepageLanguage = widgetPreview == null ? homepageController.getFavoriteLanguage()
       : widgetPreview.language();
-  String previewReference = request.getParameter("auroraHomepagePreview");
+  String previewReference = personalHome ? null : request.getParameter("auroraHomepagePreview");
   boolean homepagePreview = previewReference != null && HomepageContentServlet.canManageTemplates(homepageController);
   if (!homepagePreview && widgetPreview == null) {
     homepageStore.initializeSkinHomepage(basePage.owner());
@@ -77,15 +82,63 @@
   response.setHeader("Cache-Control", "private, no-store");
   request.setAttribute("homepageLanguage", homepageLanguage);
   request.setAttribute("homepageBaseOwner", homepagePage.owner());
-  request.setAttribute("homepageWidgetEditing", HomepageContentServlet.canManageTemplates(homepageController)
+  request.setAttribute("homepageWidgetEditing", !personalHome && HomepageContentServlet.canManageTemplates(homepageController)
       && widgetPreview == null && previewReference == null);
-  HomepageContentServlet.prepareWidgetReordering(request, homepageStore, homepagePage);
+  if (!personalHome) {
+    HomepageContentServlet.prepareWidgetReordering(request, homepageStore, homepagePage);
+  }
   request.setAttribute("homepageOwner", homepagePage.reference());
   LookAuroraHelper homepageHelper = (LookAuroraHelper) session.getAttribute("Silverpeas_LookHelper");
   java.util.List<HomepageContentStore.Widget> homepageWidgets = HomepageWidgets.visibleTo(
       HomepageWidgets.all(
       homepageStore, homepagePage, homepageLanguage, homepageHelper),
       homepageController.getCurrentUserDetail().isAnonymous() ? null : homepageController.getUserId());
+  if (personalHome) {
+    java.util.Set<String> personalTypes = org.silverpeas.looks.aurora.homepage.PersonalWidgetLayout.inheritedWidgetTypes();
+    homepageWidgets = homepageWidgets.stream().filter(widget -> personalTypes.contains(widget.getType())).toList();
+    final String personalEventsId = "personal-calendar-events";
+    request.setAttribute("personalEventsId", personalEventsId);
+    HomepageContentStore.Content calendarContent = new HomepageContentStore.Content(
+        homepageHelper.getLocalizedBundle().getString("look.home.ui.manage.prochains.evenements"), "", "", new HomepageContentStore.Layout("left", 0, true, true));
+    homepageWidgets = new java.util.ArrayList<>(homepageWidgets);
+    homepageWidgets.add(new HomepageContentStore.Widget(personalEventsId, calendarContent, "events", null, 0));
+    homepageWidgets.add(HomepageWidgets.ephemerisWidget(homepageStore, homepagePage,
+        "personal-ephemeris", homepageLanguage, homepageHelper));
+    homepageWidgets.add(new HomepageContentStore.Widget("personal-reserved-files",
+        new HomepageContentStore.Content(homepageHelper.getLocalizedBundle().getString("look.personal.title.reserved-files"), "", "",
+            new HomepageContentStore.Layout("left", 0, true, true)), "reserved-files", null, 0));
+    homepageWidgets.add(new HomepageContentStore.Widget("personal-rss",
+        new HomepageContentStore.Content(homepageHelper.getLocalizedBundle().getString("look.home.ui.manage.flux.rss"), "", "",
+            new HomepageContentStore.Layout("left", 0, true, true)), "personal-rss", null, 0));
+    homepageWidgets.add(new HomepageContentStore.Widget("personal-tasks",
+        new HomepageContentStore.Content(homepageHelper.getLocalizedBundle().getString("look.personal.title.tasks"), "", "",
+            new HomepageContentStore.Layout("left", 0, true, true)), "tasks", null, 0));
+    homepageWidgets.add(new HomepageContentStore.Widget("recent-apps",
+        new HomepageContentStore.Content(homepageHelper.getLocalizedBundle().getString("look.personal.title.recent-apps"), "", "",
+            new HomepageContentStore.Layout("left", 0, true, true)), "recent-apps", null, 0));
+    homepageWidgets.add(new HomepageContentStore.Widget("personal-frequent-spaces",
+        new HomepageContentStore.Content(homepageHelper.getLocalizedBundle().getString("look.personal.title.frequent-spaces"), "", "",
+            new HomepageContentStore.Layout("left", 0, true, true)), "frequent-spaces", null, 0));
+    homepageWidgets.add(new HomepageContentStore.Widget("personal-recent-reads",
+        new HomepageContentStore.Content(homepageHelper.getLocalizedBundle().getString("look.personal.title.recent-reads"), "", "",
+            new HomepageContentStore.Layout("left", 0, true, true)), "recent-reads", null, 0));
+    homepageWidgets.add(new HomepageContentStore.Widget("personal-notifications",
+        new HomepageContentStore.Content(homepageHelper.getLocalizedBundle().getString("look.personal.title.notifications"), "", "",
+            new HomepageContentStore.Layout("left", 0, true, true)), "notifications", null, 0));
+    homepageWidgets = org.silverpeas.looks.aurora.homepage.PersonalDashboard.prepare(
+        request, response, homepageController.getUserId(), basePage.owner(), homepageWidgets);
+    if (homepageWidgets == null) {
+      return;
+    }
+    if (homepageWidgets.stream().anyMatch(widget -> personalEventsId.equals(widget.getId()))) {
+      java.util.List<String> calendars = new java.util.ArrayList<>();
+      org.silverpeas.core.admin.component.model.PersonalComponent.getByName("userCalendar")
+          .ifPresent(calendar -> calendars.add(org.silverpeas.core.admin.component.model.PersonalComponentInstance
+              .from(homepageController.getCurrentUserDetail(), calendar).getId()));
+      request.setAttribute("personalNextEvents", LookAuroraHelper.readNextEvents(calendars, true,
+          homepageHelper.getDefaultEventsConfiguration().maxDays(), false));
+    }
+  }
   java.util.Map<String, NewsList> homepageNews = HomepageWidgets.news(
       homepageStore, homepagePage, homepageWidgets, homepageHelper);
   request.setAttribute("homepageContentWidth", homepageStore.readContentWidth(homepagePage));
@@ -96,10 +149,14 @@
   request.setAttribute("homepageWidgets", homepageWidgets);
   request.setAttribute("homepageNews", homepageNews);
   request.setAttribute("homepageQuestions", HomepageWidgets.questions(homepageWidgets, homepageHelper));
-  request.setAttribute("homepageSubscriptions", HomepageWidgets.subscriptions(homepageWidgets, homepageHelper));
+  request.setAttribute("homepageSubscriptions", personalHome
+      ? HomepageWidgets.subscriptions(homepageWidgets, homepageHelper,
+          (java.util.Map<String, Integer>) request.getAttribute("personalLimits"))
+      : HomepageWidgets.subscriptions(homepageWidgets, homepageHelper));
   request.setAttribute("homepageUsers", HomepageWidgets.users(homepagePage, homepageWidgets, homepageHelper));
   request.setAttribute("homepageMedias", HomepageWidgets.medias(homepageWidgets, homepageHelper));
-  request.setAttribute("homepagePublications", HomepageWidgets.publications(homepageWidgets, homepageHelper));
+  request.setAttribute("homepagePublications", HomepageWidgets.publications(homepageWidgets, homepageHelper,
+      personalHome ? (java.util.Map<String, Integer>) request.getAttribute("personalLimits") : java.util.Map.of()));
   request.setAttribute("isAtLeastOneCarousel", homepageNews.values().stream()
       .filter(news -> !news.isEmpty()).anyMatch(news -> news.getRenderingType().isCarousel()) || homepageWidgets.stream()
       .filter(widget -> widget.isEnabled() && "rss".equals(widget.type()))
@@ -136,6 +193,11 @@
     <view:link href="/look/jsp/css/aurora.css?version=15592-faq-card-v4"/>
   </jsp:attribute>
   <jsp:body>
+    <c:if test="${auroraPersonalHomepage}">
+      <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-content.css'/>">
+      <script defer src="<c:url value='/look/jsp/js/personal-dashboard.js?v=9'/>"></script>
+      <link rel="stylesheet" href="<c:url value='/look/jsp/css/personal-dashboard.css?v=3'/>">
+    </c:if>
     <view:script src="/look/jsp/js/silverpeas-weather.js"/>
     <view:script src="/look/jsp/js/silverpeas-weather-yahoo.js"/>
     <view:script src="/look/jsp/js/silverpeas-weather-openweathermap.js"/>
@@ -203,7 +265,12 @@
   <div class="main wrapper homepage-space-columns"
        data-homepage-content-width="<c:out value='${homepageContentWidth}'/>"
        data-homepage-content-max-width="<c:out value='${homepageContentMaxWidth}'/>">
-    <viewTags:displayHomepageLayout/>
+    <c:choose>
+      <c:when test="${auroraPersonalHomepage}">
+        <%@ include file="/WEB-INF/homepage/personalDashboard.jspf" %>
+      </c:when>
+      <c:otherwise><viewTags:displayHomepageLayout/></c:otherwise>
+    </c:choose>
   </div>
 </div>
 </view:sp-body-part>

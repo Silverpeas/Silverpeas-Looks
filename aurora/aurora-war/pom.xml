@@ -102,7 +102,7 @@
       <groupId>org.silverpeas.core.services</groupId>
       <artifactId>silverpeas-core-silverstatistics</artifactId>
       <version>${core.version}</version>
-      <scope>test</scope>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>org.silverpeas.core.services</groupId>
@@ -139,6 +139,7 @@
         <directory>../aurora-configuration/src/main/config/properties</directory>
         <includes>
           <include>org/silverpeas/looks/aurora/multilang/lookBundle*.properties</include>
+          <include>org/silverpeas/looks/aurora/settings/homepage.properties</include>
         </includes>
       </testResource>
     </testResources>

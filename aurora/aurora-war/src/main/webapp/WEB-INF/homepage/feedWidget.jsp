@@ -26,7 +26,7 @@
 <%@ taglib tagdir="/WEB-INF/tags/silverpeas/look" prefix="viewTags" %>
 <c:choose>
   <c:when test="${feedWidget.type == 'events'}">
-    <viewTags:displayNextEvents hideTitle="${not feedWidget.titleVisible}" nextEvents="${feedEvents}"
+    <viewTags:displayNextEvents hideTitle="${not feedWidget.titleVisible}" nextEvents="${feedEvents}" maxEvents="${feedLimit}"
         dateFormat="${sessionScope['Silverpeas_LookHelper'].lookSettings.eventDateFormat}"
         id="homepage-content-${feedWidget.id}" title="${feedWidget.title}"
         showMore="${feedWidget.eventsConfiguration.showMore}"/>
