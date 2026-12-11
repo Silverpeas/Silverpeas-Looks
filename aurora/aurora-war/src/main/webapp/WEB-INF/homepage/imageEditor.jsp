@@ -40,7 +40,7 @@
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v7"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
-    <view:script src="/look/jsp/js/homepage-image.js?v=15592-image-size"/>
+    <view:script src="/look/jsp/js/homepage-image.js?v=15592-title"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="image"/>
@@ -57,6 +57,7 @@
                 <label for="news-title"><fmt:message key="look.home.ui.imageEditor.nom.du.widget"/></label>
                 <input id="news-title" type="text" maxlength="200">
               </div>
+              <label><input id="news-show-title" type="checkbox" name="showTitle" value="true" checked><fmt:message key="look.home.widget.showTitle"/></label>
               <div hidden>
                 <div class="homepage-field">
                   <label for="news-zone"><fmt:message key="look.home.ui.common.column"/></label>

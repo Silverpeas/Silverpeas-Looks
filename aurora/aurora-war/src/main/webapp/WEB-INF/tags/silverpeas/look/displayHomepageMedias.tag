@@ -25,6 +25,7 @@
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="medias" required="true" type="java.util.List" %>
 <%@ attribute name="title" required="true" type="java.lang.String" %>
 <%@ attribute name="display" required="true" type="java.lang.String" %>
@@ -34,7 +35,7 @@
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 <view:setConstant var="homepageMediaResolution" constant="org.silverpeas.components.gallery.constant.MediaResolution.PREVIEW"/>
 <section class="secteur-container homepage-medias" data-display="${display}" id="<c:out value='${id}'/>">
-  <h4><c:out value="${title}"/></h4>
+  <c:if test="${not hideTitle}"><h4><c:out value="${title}"/></h4></c:if>
   <c:choose>
     <c:when test="${empty medias}"><p>Aucun média à afficher.</p></c:when>
     <c:otherwise>

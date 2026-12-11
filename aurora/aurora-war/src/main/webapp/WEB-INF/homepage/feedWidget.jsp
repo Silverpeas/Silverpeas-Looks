@@ -26,12 +26,12 @@
 <%@ taglib tagdir="/WEB-INF/tags/silverpeas/look" prefix="viewTags" %>
 <c:choose>
   <c:when test="${feedWidget.type == 'events'}">
-    <viewTags:displayNextEvents nextEvents="${feedEvents}"
+    <viewTags:displayNextEvents hideTitle="${not feedWidget.titleVisible}" nextEvents="${feedEvents}"
         dateFormat="${sessionScope['Silverpeas_LookHelper'].lookSettings.eventDateFormat}"
         id="homepage-content-${feedWidget.id}" title="${feedWidget.title}"
         showMore="${feedWidget.eventsConfiguration.showMore}"/>
   </c:when>
   <c:when test="${feedWidget.type == 'rss'}">
-    <viewTags:displayRSSFeeds rssFeeds="${feedRss}" id="homepage-content-${feedWidget.id}" title="${feedWidget.title}"/>
+    <viewTags:displayRSSFeeds hideTitle="${not feedWidget.titleVisible}" rssFeeds="${feedRss}" id="homepage-content-${feedWidget.id}" title="${feedWidget.title}"/>
   </c:when>
 </c:choose>

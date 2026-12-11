@@ -29,6 +29,7 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="nextEvents"
               required="true"
               type="org.silverpeas.looks.aurora.NextEvents"
@@ -55,7 +56,7 @@
 <c:if test="${not empty nextEvents.nextEventsDates}">
   <div class="secteur-container events portlet homepage-events" id="${eventsId}">
     <div class="header">
-      <h4 class="portlet-title"><c:out value="${empty title ? labelEvents : title}"/></h4>
+      <c:if test="${not hideTitle}"><h4 class="portlet-title"><c:out value="${empty title ? labelEvents : title}"/></h4></c:if>
     </div>
     <div class="portlet-content" id="${calendarId}">
       <ul class="eventList" id="${eventsListId}">

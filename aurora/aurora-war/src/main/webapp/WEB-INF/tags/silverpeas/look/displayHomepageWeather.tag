@@ -34,7 +34,7 @@
 <c:if test="${not empty configuredWeatherCities}">
   <div id="homepage-widget-${widget.id}" class="secteur-container weather homepage-weather"
       data-widget-id="<c:out value='${widget.id}'/>" data-unavailable="<c:out value='${weatherUnavailable}'/>">
-    <c:if test="${not empty widget.title}"><h4><c:out value="${widget.title}"/></h4></c:if>
+    <c:if test="${widget.titleVisible and not empty widget.title}"><h4><c:out value="${widget.title}"/></h4></c:if>
     <div class="homepage-weather-cities">
       <c:forEach items="${configuredWeatherCities}" var="city">
         <button type="button" data-city="<c:out value='${city.id}'/>" aria-pressed="false"><c:out value="${city.name}"/></button>

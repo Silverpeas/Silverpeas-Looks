@@ -639,7 +639,7 @@ class HomepageWidgetsTest {
         widget.news-old.rendering=LIST
         widget.news-old.legacyIndex=0
         """);
-    String previousInput = "Infos" + new HomepageContentStore.Layout("main", 10, true)
+    String previousInput = "InfosLayout[zone=main, order=10, enabled=true]"
         + String.join("\u0000", "*", "5", "false", "LIST", "0") + "\u0000";
     String previousRevision = java.util.HexFormat.of().formatHex(
         java.security.MessageDigest.getInstance("SHA-256").digest(

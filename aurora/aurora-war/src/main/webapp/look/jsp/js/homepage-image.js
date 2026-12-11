@@ -35,7 +35,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   const pixelDefaults = {pixelWidth: '', pixelHeight: ''};
   const displayDefaults = {width: 'original', alignment: 'left', ratio: 'original', fit: 'contain'};
   const fields = {title: 'news-title', zone: 'news-zone', order: 'news-order',
-    enabled: 'news-enabled', image: 'image-name', alt: 'image-alt', url: 'image-url', target: 'image-target',
+    showTitle: 'news-show-title', enabled: 'news-enabled', image: 'image-name', alt: 'image-alt', url: 'image-url', target: 'image-target',
     width: 'image-width', alignment: 'image-alignment', ratio: 'image-ratio', fit: 'image-fit',
     cropX: 'image-crop-x', cropY: 'image-crop-y', cropZoom: 'image-crop-zoom',
     pixelWidth: 'image-pixel-width', pixelHeight: 'image-pixel-height'};

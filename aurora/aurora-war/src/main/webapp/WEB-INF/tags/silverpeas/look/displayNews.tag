@@ -34,6 +34,7 @@
 
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="listOfNews"
               required="true"
               type="org.silverpeas.looks.aurora.NewsList" %>
@@ -78,7 +79,7 @@
 
 <c:if test="${not empty listOfNews.news}">
   <div class="secteur-container homepage-news ${carousel ? 'homepage-news-carousel' : ''}" id="${id}">
-    <h4><c:out value="${empty title ? labelNews : title}"/></h4>
+    <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelNews : title}"/></h4></c:if>
     <div class="homepage-news-items">
       <ul class="${newsClass}" data-manual="${manualSlider}"
           data-previous="<c:out value='${previousNews}'/>" data-next="<c:out value='${nextNews}'/>">

@@ -30,6 +30,7 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="shortcuts"
               required="true"
               type="java.util.List" %>
@@ -43,7 +44,7 @@
 
 <c:if test="${not empty shortcuts}">
   <div class="secteur-container ${empty id ? 'cg-favorit' : 'homepage-shortcuts'} ${empty presentation ? '' : 'homepage-shortcuts-'.concat(presentation)}" id="<c:out value='${empty id ? "cg-favorit-home" : id}'/>">
-    <h4><c:out value="${empty title ? labelShortcuts : title}"/></h4>
+    <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelShortcuts : title}"/></h4></c:if>
     <div class="${empty id ? 'cg-favorit-main-container' : 'homepage-shortcuts-container'}">
       <ul class="${empty id ? 'cg-favorit-list' : 'homepage-shortcuts-list'}">
         <c:forEach var="shortcut" items="${shortcuts}">

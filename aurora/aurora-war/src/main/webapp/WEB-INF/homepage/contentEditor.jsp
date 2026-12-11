@@ -43,7 +43,7 @@
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
     <view:includePlugin name="wysiwyg"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
-    <view:script src="/look/jsp/js/homepage-content.js?v=15592-widget-preview"/>
+    <view:script src="/look/jsp/js/homepage-content.js?v=15592-title"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="content"/>
@@ -67,6 +67,7 @@
                   <input id="homepage-title" maxlength="200" type="text" aria-describedby="homepage-title-help">
                   <small id="homepage-title-help"><fmt:message key="look.home.ui.contentEditor.facultatif.il.saffiche.au.dessus.du.contenu"/></small>
                 </div>
+                <label><input id="news-show-title" type="checkbox" name="showTitle" value="true" checked><fmt:message key="look.home.widget.showTitle"/></label>
                 <div hidden>
                   <div class="homepage-field">
                     <label for="homepage-zone"><fmt:message key="look.home.ui.common.column"/></label>

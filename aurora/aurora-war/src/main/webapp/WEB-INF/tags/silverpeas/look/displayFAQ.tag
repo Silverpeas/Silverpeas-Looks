@@ -29,6 +29,7 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="questions"
               required="true"
               type="org.silverpeas.looks.aurora.Questions" %>
@@ -41,7 +42,7 @@
 
 <c:if test="${not empty questions.list}">
   <div class="secteur-container homepage-faq faq" id="${empty id ? 'faq-home' : id}">
-    <h4><c:out value="${empty title ? labelQuestions : title}"/></h4>
+    <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelQuestions : title}"/></h4></c:if>
     <ul class="homepage-faq-questions" role="list">
       <c:forEach var="question" items="${questions.list}" varStatus="status">
         <c:url var="questionURL" value="${question.permalink}"/>

@@ -35,6 +35,7 @@
 <fmt:message var="labelPublishedBy" key="look.subscription.news.publishedby"/>
 <fmt:message var="labelAllPublished" key="look.subscription.news.allpublished"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="enabled"
               required="true"
               type="java.lang.Boolean" %>
@@ -50,7 +51,7 @@
 <c:if test="${enabled}">
     <c:if test="${not empty listOfNews}">
         <div class="secteur-container subscription-news" id="${empty id ? 'myNews-subscription' : id}">
-            <h4><c:out value="${empty title ? labelTitle : title}"/></h4>
+            <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelTitle : title}"/></h4></c:if>
             <ul class="listing-news">
                 <c:forEach var="news" items="${listOfNews}">
                     <c:choose>

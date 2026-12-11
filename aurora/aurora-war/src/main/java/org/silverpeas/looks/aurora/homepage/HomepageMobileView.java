@@ -220,7 +220,7 @@ public record HomepageMobileView(String kind, String owner, List<Row> rows) {
           : null;
       if (!html.isBlank() || search || widgetWeather != null) {
         byZone.getOrDefault(widget.getZone(), firstZone)
-            .add(new Widget(widget.id(), widget.type(), widget.getTitle(), html, widgetWeather, taxonomy));
+            .add(new Widget(widget.id(), widget.type(), widget.isTitleVisible() ? widget.getTitle() : "", html, widgetWeather, taxonomy));
       }
     }
     var rows = layout.rows().stream().map(row -> new Row(row.zones().stream()

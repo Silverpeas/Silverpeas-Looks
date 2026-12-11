@@ -108,7 +108,15 @@ public class HomepageContentStore {
     return templateNameLimit;
   }
 
-  public record Layout(String zone, int order, boolean enabled) {
+  public record Layout(String zone, int order, boolean enabled, Boolean showTitle) {
+    public Layout(String zone, int order, boolean enabled) {
+      this(zone, order, enabled, null);
+    }
+
+    public boolean isTitleVisible() {
+      return !Boolean.FALSE.equals(showTitle);
+    }
+
     public Layout {
       HomepagePage.validateIdentifier(zone);
       if (order < 0 || order > 10000) {
@@ -1050,6 +1058,8 @@ public class HomepageContentStore {
     public java.util.Map<String, String> getExtensionSettings() { return extensionSettings; }
     public String getId() { return id; }
     public String getTitle() { return content.title(); }
+    public boolean isTitleVisible() { return content.layout().isTitleVisible(); }
+    public boolean isImageTitleVisible() { return Boolean.TRUE.equals(content.layout().showTitle()); }
     public String getRevision() { return content.revision(); }
     public String getHtml() { return content.html(); }
     public String getZone() { return content.layout().zone(); }
@@ -1125,7 +1135,8 @@ public class HomepageContentStore {
   private static Layout widgetLayout(Properties properties, String prefix) {
     return new Layout(properties.getProperty(prefix + ".zone", "main"),
         Integer.parseInt(properties.getProperty(prefix + ".order", "10")),
-        Boolean.parseBoolean(properties.getProperty(prefix + ".enabled", "true")));
+        Boolean.parseBoolean(properties.getProperty(prefix + ".enabled", "true")),
+        properties.containsKey(prefix + ".showTitle") ? Boolean.valueOf(properties.getProperty(prefix + ".showTitle")) : null);
   }
 
   public synchronized Content read(HomepagePage page, String widget, String language)
@@ -1202,9 +1213,13 @@ public class HomepageContentStore {
           .map(entry -> entry.getKey() + "=" + entry.getValue().length() + ":" + entry.getValue())
           .collect(Collectors.joining());
     }
+    String layoutVersion = "Layout[zone=" + layout.zone() + ", order=" + layout.order() + ", enabled=" + layout.enabled() + "]";
+    if (layout.showTitle() != null) {
+      layoutVersion += ",showTitle=" + layout.showTitle();
+    }
     String version = properties.containsKey(prefix + ".type")
         ? revision(!"html".equals(properties.getProperty(prefix + ".type"))
-            ? title + layout + configurationVersion : title + layout, html) : "";
+            ? title + layoutVersion + configurationVersion : title + layoutVersion, html) : "";
     return new Content(title, html, version, layout);
   }
 
@@ -1219,6 +1234,12 @@ public class HomepageContentStore {
   synchronized void saveExtensionWidget(HomepagePage page, String widget, String language,
       HomepageWidgetExtensions.Definition definition, String title, String zone,
       java.util.Map<String, String> values, String expectedRevision) throws IOException {
+    saveExtensionWidget(page, widget, language, definition, title, zone, values, expectedRevision, null);
+  }
+
+  synchronized void saveExtensionWidget(HomepagePage page, String widget, String language,
+      HomepageWidgetExtensions.Definition definition, String title, String zone,
+      java.util.Map<String, String> values, String expectedRevision, Boolean showTitle) throws IOException {
     HomepageWidgetExtensions.validateInstanceId(widget);
     var settings = properties(page);
     String prefix = "widget." + widget;
@@ -1239,7 +1260,7 @@ public class HomepageContentStore {
     }
     registerWidget(settings, widget);
     configureLayout(settings, prefix, title, new Layout(zone, previous.layout().order(),
-        previous.layout().enabled()));
+        previous.layout().enabled(), showTitle));
     settings.setProperty(prefix + ".type", definition.type());
     values.forEach((key, value) -> settings.setProperty(prefix + ".extension." + key, value));
     saveProperties(page, settings);
@@ -1434,6 +1455,9 @@ public class HomepageContentStore {
     String zone = definition == null || zones.contains(layout.zone())
         ? layout.zone() : zones.getFirst();
     properties.setProperty(prefix + ".zone", zone);
+    if (layout.showTitle() != null) {
+      properties.setProperty(prefix + ".showTitle", layout.showTitle().toString());
+    }
     properties.setProperty(prefix + ".enabled", String.valueOf(layout.enabled()));
     properties.setProperty(prefix + ".order", String.valueOf(layout.order()));
   }

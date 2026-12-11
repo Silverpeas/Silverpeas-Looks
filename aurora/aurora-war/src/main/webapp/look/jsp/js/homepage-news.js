@@ -29,7 +29,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   const configurationAction = prefix => prefix + widgetType[0].toUpperCase() + widgetType.slice(1);
   const feed = ['events', 'rss'].includes(widgetType);
   const ephemeris = widgetType === 'ephemeris';
-  const commonFields = {title: 'title', zone: 'zone', order: 'order', enabled: 'enabled'};
+  const commonFields = {title: 'title', zone: 'zone', order: 'order', enabled: 'enabled', showTitle: 'show-title'};
   const publications = document.getElementById('news-space');
   const fields = widgetType === 'navigation' ? {
     ...commonFields, apps: 'apps', subspaces: 'subspaces',
@@ -37,10 +37,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   } : ['spaceAdmins', 'weather'].includes(widgetType) ? commonFields : widgetType === 'bookmarks' ? {...commonFields, showWhenEmpty: 'show-when-empty', emptyFragment: 'empty-fragment'} : widgetType === 'search' ? {...commonFields, mode: 'mode', template: 'template', labelsInside: 'labels-inside', period: 'period', space: 'space'} : widgetType === 'shortcuts' ? {...commonFields, presentation: 'presentation'} : widgetType === 'subscriptions' ? {...commonFields, size: 'size', showMore: 'show-more'} : community ? {...commonFields, size: 'size', ...(widgetType === 'faq'
     ? {source: 'source', selection: 'selection'} : {group: 'group', avatar: 'avatar', fields: 'fields', ...(widgetType === 'selectedUsers' ? {userIds: 'user-ids', presentation: 'presentation'} : {})})} : feed ? {...commonFields, source: 'source', ...(widgetType === 'events'
     ? {maxDays: 'max-days', includeToday: 'include-today', personal: 'personal', importantOnly: 'important', showMore: 'show-more'}
-    : {rendering: 'rendering'})} : ephemeris ? {title: 'title', zone: 'zone', order: 'order', enabled: 'enabled'} : publications ? {title: 'title', zone: 'zone', order: 'order', enabled: 'enabled',
+    : {rendering: 'rendering'})} : ephemeris ? {title: 'title', zone: 'zone', order: 'order', enabled: 'enabled', showTitle: 'show-title'} : publications ? {title: 'title', zone: 'zone', order: 'order', enabled: 'enabled', showTitle: 'show-title',
     spaceId: 'space', size: 'size', showMore: 'show-more'} : {source: 'source', size: 'size', rendering: 'rendering',
     ...(document.getElementById('news-include-subspaces') ? {includeSubspaces: 'include-subspaces'} : {}),
-    showMoreNews: 'show-more', showAllNews: 'show-all', importantOnly: 'important', enabled: 'enabled', title: 'title', zone: 'zone', order: 'order'};
+    showMoreNews: 'show-more', showAllNews: 'show-all', importantOnly: 'important', enabled: 'enabled', showTitle: 'show-title', title: 'title', zone: 'zone', order: 'order'};
   const control = key => document.getElementById('news-' + fields[key]);
   const endpoint = action => {
     const url = new URL(window.location.href);

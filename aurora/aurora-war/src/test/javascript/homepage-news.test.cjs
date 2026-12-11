@@ -41,14 +41,14 @@ async function editor(status = 200, configured = false, publications = false, ep
   for (const match of renderedMarkup.matchAll(/id="([^"]+)"/g)) {
     controls[match[1]] = {value: '', checked: false, disabled: false, handlers: {},
       dataset: {widgetType: feedType || (ephemeris ? 'ephemeris' : '')},
-      type: ['news-apps', 'news-subspaces', 'news-include-subspaces', 'news-important', 'news-enabled', 'news-show-more', 'news-show-all', 'news-personal', 'news-include-today', 'news-avatar', 'news-labels-inside', 'news-period', 'news-show-when-empty'].includes(match[1]) || (feedType === 'search' && match[1] === 'news-space') ? 'checkbox' : 'text',
+      type: ['news-apps', 'news-subspaces', 'news-include-subspaces', 'news-important', 'news-enabled', 'news-show-title', 'news-show-more', 'news-show-all', 'news-personal', 'news-include-today', 'news-avatar', 'news-labels-inside', 'news-period', 'news-show-when-empty'].includes(match[1]) || (feedType === 'search' && match[1] === 'news-space') ? 'checkbox' : 'text',
       addEventListener(event, callback) { this.handlers[event] = callback; }};
   }
   const location = {href: 'http://localhost/silverpeas/AuroraHomepageContent?action=newsEditor&kind=' + kind + '&owner=waves&widget=news-fourth&language=fr'};
   const calls = [];
   let start;
   const data = {visibilityGroups: "12,34", apps: true, subspaces: false, cities: "2988507|Paris", showWhenEmpty: true, emptyFragment: '/silverpeas/empty.html', mode: 'taxonomy', template: '', labelsInside: true, period: false, space: true, entries: [{label: 'Docs', url: '/docs', iconUrl: '', target: 'bottomFrame'}], userIds: '2 1', selectedUsers: [{id: '2', label: 'Alice'}, {id: '1', label: 'Bob'}], group: '12', fields: 'phone title', avatar: true, selection: 'random', maxDays: 4, personal: true, includeToday: false, title: 'Infos', zone: 'right', order: 7, source: 'quickinfo12', size: 5, importantOnly: true,
-    includeSubspaces: true, showMoreNews: true, showAllNews: false, spaceId: 'WA12', showMore: true, enabled: true, rendering: 'LIST', revision: 'first', csrf: 'token', configured};
+    includeSubspaces: true, showMoreNews: true, showAllNews: false, spaceId: 'WA12', showMore: true, showTitle: true, enabled: true, rendering: 'LIST', revision: 'first', csrf: 'token', configured};
   class XHR {
     constructor() { this.headers = {}; }
     open(method, url) { this.method = method; this.url = url; }
@@ -119,11 +119,14 @@ test('hides application input when selecting all sources', async () => {
   controls['news-source'].handlers.change();
   assert.equal(controls['news-applications-field'].hidden, true);
   assert.equal(controls['news-applications'].required, false);
+  assert.equal(controls['news-show-title'].checked, true);
+  controls['news-show-title'].checked = false;
   controls['news-enabled'].checked = false;
   await submit();
   const body = new URLSearchParams(calls.at(-1).body);
   assert.equal(body.get('source'), '*');
   assert.equal(body.get('enabled'), 'false');
+  assert.equal(body.get('showTitle'), 'false');
 });
 
 test('reports conflict and keeps original revision', async () => {

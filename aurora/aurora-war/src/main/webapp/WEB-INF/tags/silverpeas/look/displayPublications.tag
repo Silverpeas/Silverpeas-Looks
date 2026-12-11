@@ -32,6 +32,7 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="lookHelper"
               required="true"
               type="org.silverpeas.core.web.look.LookHelper" %>
@@ -54,7 +55,7 @@
 
 <c:if test="${not empty publications}">
 <div id="${empty id ? 'last-publication-home' : id}" class="secteur-container homepage-publications">
-  <h4><c:out value="${empty title ? labelPublications : title}"/></h4>
+  <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelPublications : title}"/></h4></c:if>
   <div id="last-publicationt-main-container">
     <ul class="last-publication-list">
       <c:forEach var="publication" items="${publications}">

@@ -58,6 +58,8 @@
                 <label for="extension-title"><fmt:message key="look.home.ui.imageEditor.nom.du.widget"/></label>
                 <input id="extension-title" name="title" maxlength="200" value="<c:out value='${auroraWidgetTitle}'/>">
               </div>
+              <label><input id="news-show-title" type="checkbox" name="showTitle" value="true" ${auroraWidgetTitleVisible ? 'checked' : ''}><fmt:message key="look.home.widget.showTitle"/></label>
+              <input type="hidden" name="showTitle" value="false">
               <div hidden>
                 <label for="extension-zone"><fmt:message key="look.home.ui.common.column"/></label>
                 <select id="extension-zone" name="zone">
