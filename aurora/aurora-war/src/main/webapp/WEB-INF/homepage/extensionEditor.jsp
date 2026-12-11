@@ -35,11 +35,11 @@
 <view:sp-page>
   <view:sp-head-part>
     <title><c:out value="${auroraWidgetTitle}"/></title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-extension-v5"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-extension-v5-widget-chrome-v1"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
   </view:sp-head-part>
-  <view:sp-body-part cssClass="homepage-content-page">
-    <view:window><view:frame>
+  <view:sp-body-part cssClass="homepage-content-page homepage-widget-editor-page">
+    <view:window browseBarVisible="false"><view:frame>
       <main class="homepage-content-editor">
         <h1><c:out value="${auroraWidgetTitle}"/></h1>
         <form id="homepage-extension-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">

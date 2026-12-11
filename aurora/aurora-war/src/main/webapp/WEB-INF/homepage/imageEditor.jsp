@@ -37,15 +37,15 @@
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="look.home.ui.imageEditor.configurer.limage"/></title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-editor-v3-widget-chrome-v1"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v7"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
     <view:script src="/look/jsp/js/homepage-image.js?v=15592-title"/>
   </view:sp-head-part>
-  <view:sp-body-part cssClass="homepage-content-page">
+  <view:sp-body-part cssClass="homepage-content-page homepage-widget-editor-page">
     <c:set var="homepageMessageGroups" value="image"/>
     <%@ include file="clientMessages.jspf" %>
-    <view:window><view:frame>
+    <view:window browseBarVisible="false"><view:frame>
       <main class="homepage-content-editor">
         <h1><fmt:message key="look.home.ui.imageEditor.configurer.limage"/></h1>
         <p id="news-context" class="homepage-introduction"></p>

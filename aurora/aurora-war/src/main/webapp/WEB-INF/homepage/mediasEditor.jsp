@@ -38,15 +38,15 @@
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="look.home.ui.mediasEditor.configurer.les.derniers.medias.des.galeries"/></title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-source-picker-v1"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-source-picker-v1-widget-chrome-v1"/>
     <view:script src="/look/jsp/js/homepage-source-picker.js?v=15592-labels"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
     <view:script src="/look/jsp/js/homepage-medias.js?v=15592-title"/>
   </view:sp-head-part>
-  <view:sp-body-part cssClass="homepage-content-page">
+  <view:sp-body-part cssClass="homepage-content-page homepage-widget-editor-page">
     <c:set var="homepageMessageGroups" value="source-picker,medias"/>
     <%@ include file="clientMessages.jspf" %>
-    <view:window><view:frame>
+    <view:window browseBarVisible="false"><view:frame>
       <main class="homepage-content-editor">
         <h1><fmt:message key="look.home.ui.mediasEditor.configurer.les.derniers.medias.des.galeries"/></h1>
         <p id="news-context" class="homepage-introduction"></p>
