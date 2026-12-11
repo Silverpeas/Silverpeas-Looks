@@ -48,6 +48,7 @@ import org.silverpeas.looks.aurora.service.weather.WeatherCache;
 import org.silverpeas.looks.aurora.service.weather.WeatherServiceRequester;
 import org.silverpeas.looks.aurora.service.weather.WeatherSettings;
 
+import org.silverpeas.core.admin.user.model.User;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -131,12 +132,13 @@ public class HomepageMobileResource extends RESTWebService {
     var widgets = HomepageWidgets.visibleTo(HomepageWidgets.all(store, page, language), userId);
     return Response.ok(HomepageMobileView.render(page, store.readLayout(page), widgets,
         user, language, store, weatherDetails(widgets),
-        widget -> renderExtension(page, language, widget)))
+        widget -> renderExtension(page, language, widget, user)))
         .header("Cache-Control", "private, no-store")
         .build();
   }
 
-  String renderExtension(HomepagePage page, String language, HomepageContentStore.Widget widget) {
+  String renderExtension(HomepagePage page, String language, HomepageContentStore.Widget widget,
+      User viewer) {
     // The JAX-RS request proxy does not implement ServletRequestWrapper.
     var request = new HttpServletRequestWrapper(getHttpServletRequest());
     var definition = HomepageWidgetExtensions.forPage(request.getServletContext(), page)
@@ -150,6 +152,7 @@ public class HomepageMobileResource extends RESTWebService {
         "homepageOwner", page.reference(),
         "homepageBaseOwner", page.owner(),
         "homepageLanguage", language,
+        "auroraWidgetViewer", viewer,
         "auroraWidgetId", widget.id(),
         "auroraWidgetSettings", widget.getExtensionSettings());
     var previous = new HashMap<String, Object>();
