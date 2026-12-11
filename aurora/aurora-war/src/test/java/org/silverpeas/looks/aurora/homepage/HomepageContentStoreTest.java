@@ -566,6 +566,22 @@ class HomepageContentStoreTest {
   }
 
   @Test
+  void filtersIndividualShortcutGroupsAfterReload() throws Exception {
+    var store = new HomepageContentStore(root);
+    var page = new HomepagePage("spaces", "WA12");
+    var shared = new HomepageContentStore.HomeShortcut("Support", "/support", "", "");
+    var restricted = new HomepageContentStore.HomeShortcut("RH", "/rh", "", "", "", List.of("12", "34"));
+    store.saveShortcutsWidget(page, "links", "fr", "Services",
+        new HomepageContentStore.Layout("main", 0, true),
+        new HomepageContentStore.ShortcutsConfiguration(List.of(shared, restricted)), "");
+    var widget = new HomepageContentStore(root).readWidget(page, "links", "fr");
+    assertEquals(List.of(shared), HomepageWidgets.visibleTo(List.of(widget), null)
+        .getFirst().shortcutsConfiguration().entries());
+    assertEquals(List.of(shared, restricted), widget.visibleShortcuts(java.util.Set.of("34"))
+        .shortcutsConfiguration().entries());
+  }
+
+  @Test
   void readsDefaultAndExplicitLayoutPerPage() throws Exception {
     var store = new HomepageContentStore(root);
     var space = new HomepagePage("spaces", "WA12");

@@ -47,8 +47,9 @@ function editor() {
   const add = document.createElement('button'); add.id = 'shortcut-add';
   let picker;
   const window = {auroraHomepageMessage: key => key, UserGroupSelect: function(options) {
-    picker = {options, ids: options.initialGroupIds};
-    this.getSelectedGroupIds = () => picker.ids;
+    const current = {options, ids: options.initialGroupIds};
+    picker = current;
+    this.getSelectedGroupIds = () => current.ids;
   }};
   vm.runInNewContext(source, {window, document});
   const api = window.AuroraHomeShortcuts;
@@ -122,7 +123,7 @@ test('table uses target choices and keeps existing icons and named frames withou
   const {api, elements, container} = editor();
   api.load([{...link('Docs'), target: 'customFrame', iconUrl: '/weblib/docs.svg'}]);
   assert.equal(container.children[0].tag, 'tr');
-  assert.equal(container.children[0].children.length, 7);
+  assert.equal(container.children[0].children.length, 8);
   const target = elements['shortcut-0-target'];
   assert.equal(target.tag, 'select');
   assert.ok(target.children.some(option => option.value === '_blank'));
@@ -135,7 +136,7 @@ test('table uses target choices and keeps existing icons and named frames withou
 
 test('drag handle reorders rows and preserves unsaved values and icon URLs', () => {
   const {api, elements, container} = editor();
-  api.load([{...link('A'), iconUrl: '/a.png'}, link('B'), link('C')]);
+  api.load([{...link('A'), iconUrl: '/a.png', visibilityGroups: '12,34'}, link('B'), link('C')]);
   elements['shortcut-0-label'].value = 'Edited A';
   elements['shortcut-0-description'].value = ' Contact RH ';
   const transfer = {setData() {}, setDragImage() {}};
@@ -149,6 +150,7 @@ test('drag handle reorders rows and preserves unsaved values and icon URLs', () 
   assert.equal(body.get('entry.1.label'), 'C');
   assert.equal(body.get('entry.2.label'), 'Edited A');
   assert.equal(body.get('entry.2.iconUrl'), '/a.png');
+  assert.equal(body.get('entry.2.visibilityGroups'), '12,34');
   assert.equal(body.get('entry.2.description'), 'Contact RH');
   assert.equal(container.children[2].children[0].children[0].focused, true);
 });

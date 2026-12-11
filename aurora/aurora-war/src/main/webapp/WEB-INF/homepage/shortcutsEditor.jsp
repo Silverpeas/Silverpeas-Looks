@@ -37,9 +37,9 @@
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <title><fmt:message key="look.home.ui.shortcutsEditor.configurer.les.raccourcis.de.la.page.daccueil"/></title>
-    <view:link href="/look/jsp/css/homepage-content.css?version=15592-shortcut-presentations"/>
+    <view:link href="/look/jsp/css/homepage-content.css?version=15592-shortcut-group-layout-v2"/>
     <view:includePlugin name="listOfUsersAndGroups"/>
-    <view:script src="/look/jsp/js/homepage-shortcuts-editor.js?v=15592-presentations"/>
+    <view:script src="/look/jsp/js/homepage-shortcuts-editor.js?v=15592-shortcut-groups"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
     <view:script src="/look/jsp/js/homepage-news.js?v=15592-title"/>
   </view:sp-head-part>
@@ -93,7 +93,7 @@
                   <thead><tr>
                     <th scope="col" class="homepage-shortcut-order-heading"><span class="homepage-visually-hidden"><fmt:message key="look.home.ui.common.order"/></span></th><th scope="col"><fmt:message key="look.home.ui.shortcutsEditor.libelle"/></th><th scope="col">URL</th>
                     <th scope="col"><fmt:message key="look.home.ui.shortcutsEditor.description"/></th>
-                    <th scope="col"><fmt:message key="look.home.ui.shortcutsEditor.cible"/></th><th scope="col"><fmt:message key="look.home.ui.shortcutsEditor.icone"/></th><th scope="col"><span class="homepage-visually-hidden"><fmt:message key="look.home.ui.shortcutsEditor.actions"/></span></th>
+                    <th scope="col"><fmt:message key="look.home.ui.shortcutsEditor.cible"/></th><th scope="col"><fmt:message key="look.home.ui.shortcutsEditor.icone"/></th><th scope="col"><span class="shortcut-groups-heading"><fmt:message key="look.home.ui.shortcutsEditor.visibilityGroups"/></span></th><th scope="col"><span class="homepage-visually-hidden"><fmt:message key="look.home.ui.shortcutsEditor.actions"/></span></th>
                   </tr></thead>
                   <tbody id="shortcut-entries"></tbody>
                 </table>

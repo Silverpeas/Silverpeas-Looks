@@ -1034,6 +1034,18 @@ public class HomepageContentStore {
           : shortcutsConfiguration.visibilityGroups();
     }
 
+    Widget visibleShortcuts(java.util.Set<String> groups) {
+      if (shortcutsConfiguration == null) return this;
+      var entries = shortcutsConfiguration.entries().stream().filter(entry ->
+          entry.visibilityGroups().isEmpty() || entry.visibilityGroups().stream().anyMatch(groups::contains)).toList();
+      if (entries.size() == shortcutsConfiguration.entries().size()) return this;
+      var filtered = new ShortcutsConfiguration(entries, shortcutsConfiguration.presentation(), visibilityGroups());
+      return new Widget(id, content, type, newsConfiguration, legacyIndex, publicationsConfiguration,
+          eventsConfiguration, rssConfiguration, faqConfiguration, usersConfiguration,
+          subscriptionsConfiguration, filtered, searchConfiguration, bookmarksConfiguration,
+          navigationConfiguration, imageConfiguration, mediaConfiguration, extensionSettings);
+    }
+
     public ShortcutsConfiguration getShortcutsConfiguration() { return shortcutsConfiguration; }
     public BookmarksConfiguration getBookmarksConfiguration() { return bookmarksConfiguration; }
     public SearchConfiguration getSearchConfiguration() { return searchConfiguration; }
@@ -1192,7 +1204,7 @@ public class HomepageContentStore {
       configurationVersion = shortcuts.presentation() + "\u0000"
           + String.join(",", shortcuts.visibilityGroups()) + "\u0000"
           + shortcuts.entries().stream()
-          .map(entry -> String.join("\u0000", entry.label(), entry.url(), entry.iconUrl(), entry.target(), entry.description()))
+          .map(entry -> String.join("\u0000", entry.label(), entry.url(), entry.iconUrl(), entry.target(), entry.description(), String.join(",", entry.visibilityGroups())))
           .collect(Collectors.joining("\u0000"));
     }
     if ("search".equals(properties.getProperty(prefix + ".type"))) {
@@ -1543,11 +1555,17 @@ public class HomepageContentStore {
 
   /** An ordered home shortcut, separate from the toolbar shortcuts. */
   public record HomeShortcut(String label, String url, String iconUrl, String target,
-      String description) {
+      String description, java.util.List<String> visibilityGroups) {
+    public HomeShortcut(String label, String url, String iconUrl, String target, String description) {
+      this(label, url, iconUrl, target, description, java.util.List.of());
+    }
+
     public HomeShortcut(String label, String url, String iconUrl, String target) {
       this(label, url, iconUrl, target, "");
     }
     public HomeShortcut {
+      visibilityGroups.forEach(HomepagePage::validateGroupId);
+      visibilityGroups = visibilityGroups.stream().distinct().toList();
       label = label == null ? "" : label.trim();
       url = url == null ? "" : url.trim();
       iconUrl = iconUrl == null ? "" : iconUrl.trim();
@@ -1637,7 +1655,8 @@ public class HomepageContentStore {
       String key = prefix + ".entry." + index;
       return new HomeShortcut(properties.getProperty(key + ".label", ""),
           properties.getProperty(key + ".url", ""), properties.getProperty(key + ".iconUrl", ""),
-          properties.getProperty(key + ".target", ""), properties.getProperty(key + ".description"));
+          properties.getProperty(key + ".target", ""), properties.getProperty(key + ".description"),
+          parseVisibilityGroups(properties.getProperty(key + ".visibilityGroups", "")));
     }).toList(), ShortcutsConfiguration.presentation(properties.getProperty(prefix + ".presentation"),
         Boolean.parseBoolean(properties.getProperty(prefix + ".tiles"))),
         parseVisibilityGroups(properties.getProperty(prefix + ".visibilityGroups", "")));
@@ -1678,6 +1697,9 @@ public class HomepageContentStore {
       properties.setProperty(key + ".url", entry.url());
       properties.setProperty(key + ".iconUrl", entry.iconUrl());
       properties.setProperty(key + ".target", entry.target());
+      if (!entry.visibilityGroups().isEmpty()) {
+        properties.setProperty(key + ".visibilityGroups", String.join(",", entry.visibilityGroups()));
+      }
       if (!entry.description().isEmpty()) {
         properties.setProperty(key + ".description", entry.description());
       }
