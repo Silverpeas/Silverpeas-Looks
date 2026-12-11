@@ -479,7 +479,9 @@ public final class HomepageWidgets {
 
   public static List<HomepageContentStore.Widget> visibleTo(
       List<HomepageContentStore.Widget> widgets, String userId) {
-    if (widgets.stream().allMatch(widget -> widget.visibilityGroups().isEmpty())) {
+    if (widgets.stream().allMatch(widget -> widget.visibilityGroups().isEmpty() &&
+        (widget.shortcutsConfiguration() == null || widget.shortcutsConfiguration().entries().stream()
+            .allMatch(entry -> entry.visibilityGroups().isEmpty())))) {
       return widgets;
     }
     var groups = userId == null ? java.util.Set.<String>of()
@@ -487,7 +489,8 @@ public final class HomepageWidgets {
             org.silverpeas.core.admin.service.OrganizationController.get()
                 .getAllGroupIdsOfUser(userId)));
     return widgets.stream().filter(widget -> widget.visibilityGroups().isEmpty()
-        || widget.visibilityGroups().stream().anyMatch(groups::contains)).toList();
+        || widget.visibilityGroups().stream().anyMatch(groups::contains))
+        .map(widget -> widget.visibleShortcuts(groups)).toList();
   }
 
   public static Map<String, NewsList> news(HomepageContentStore store, HomepagePage page,

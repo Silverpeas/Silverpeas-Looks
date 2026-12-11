@@ -821,20 +821,32 @@ public class HomepageContentServlet extends HttpServlet {
       if (count < 0 || count > 100) {
         throw new IllegalArgumentException("Invalid shortcut count");
       }
+      var existingWidget = HomepageWidgets.shortcutsWidget(store, page, widget, language,
+          (org.silverpeas.looks.aurora.LookAuroraHelper)
+              request.getSession(false).getAttribute("Silverpeas_LookHelper"));
+      boolean hasRestrictedEntries = existingWidget.shortcutsConfiguration().entries().stream()
+          .anyMatch(entry -> !entry.visibilityGroups().isEmpty());
       var entries = java.util.stream.IntStream.range(0, count).mapToObj(index -> {
         String prefix = "entry." + index;
+        String groups = request.getParameter(prefix + ".visibilityGroups");
+        if (groups == null && hasRestrictedEntries) {
+          throw new IllegalArgumentException("Missing shortcut visibility");
+        }
         return new HomepageContentStore.HomeShortcut(request.getParameter(prefix + ".label"),
             request.getParameter(prefix + ".url"), request.getParameter(prefix + ".iconUrl"),
-            request.getParameter(prefix + ".target"), request.getParameter(prefix + ".description"));
+            request.getParameter(prefix + ".target"), request.getParameter(prefix + ".description"),
+            HomepageContentStore.parseVisibilityGroups(groups == null ? "" : groups));
       }).toList();
-      var existingGroups = HomepageWidgets.shortcutsWidget(store, page, widget, language,
-          (org.silverpeas.looks.aurora.LookAuroraHelper)
-              request.getSession(false).getAttribute("Silverpeas_LookHelper")).visibilityGroups();
+      var existingGroups = existingWidget.visibilityGroups();
       String submittedGroups = request.getParameter("visibilityGroups");
       var visibilityGroups = submittedGroups == null ? existingGroups
           : HomepageContentStore.parseVisibilityGroups(submittedGroups);
       var user = MainSessionController.getInstance(request.getSession(false)).getCurrentUserDetail();
       validateGroups(visibilityGroups, existingGroups, user);
+      var knownGroups = existingWidget.shortcutsConfiguration().entries().stream()
+          .flatMap(entry -> entry.visibilityGroups().stream()).distinct().toList();
+      var entryGroups = entries.stream().flatMap(entry -> entry.visibilityGroups().stream()).distinct().toList();
+      validateGroups(entryGroups, knownGroups, user);
       store.saveShortcutsWidget(page, widget, language, request.getParameter("title"),
           submittedLayout(request, Boolean.parseBoolean(request.getParameter("enabled"))),
           new HomepageContentStore.ShortcutsConfiguration(entries,
@@ -1388,7 +1400,7 @@ public class HomepageContentServlet extends HttpServlet {
           model.shortcutsConfiguration().entries().forEach(entry -> array.addJSONObject(link -> link
               .put("label", entry.label()).put("url", entry.url())
               .put("iconUrl", entry.iconUrl()).put("target", entry.target())
-              .put("description", entry.description())));
+              .put("description", entry.description()).put("visibilityGroups", String.join(",", entry.visibilityGroups()))));
           return array;
         })));
   }

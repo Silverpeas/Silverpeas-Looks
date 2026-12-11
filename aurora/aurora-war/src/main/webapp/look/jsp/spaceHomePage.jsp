@@ -140,10 +140,11 @@
     <view:link href="/look/jsp/css/aurora.css?version=15592-faq-card-v4"/>
     <view:link href="/look/jsp/css/responsiveslides.css"/>
     <view:link href="/look/jsp/css/themes.css"/>
-    <view:link href="/look/jsp/css/homepage-main.css?version=15592-widget-move-v1"/>
-    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-widget-move-v1"/>
+    <view:link href="/look/jsp/css/homepage-main.css?version=15592-widget-popup-v1"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-widget-popup-v1"/>
     <c:if test="${homepageWidgetEditing}">
-      <view:script src="/look/jsp/js/homepage-widget-edit.js?version=3"/>
+      <view:includePlugin name="popup"/>
+      <view:script src="/look/jsp/js/homepage-widget-edit.js?version=5"/>
     </c:if>
     <view:script src="/look/jsp/js/homepage-width.js?version=15592-width-v1"/>
     <view:link href="/look/jsp/css/homepage-space.css?version=15592-qvf-v1"/>

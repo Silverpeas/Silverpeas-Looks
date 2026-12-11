@@ -72,10 +72,7 @@
     </strong>
     <span role="status" data-widget-move-status></span>
   </div>
-  <dialog class="homepage-widget-edit-dialog" aria-label="<c:out value='${widgetEditTitle}'/>">
-    <form method="dialog">
-      <button type="submit" class="simple-button"><fmt:message key="look.home.ui.common.back" bundle="${widgetEditBundle}"/></button>
-    </form>
+  <div class="homepage-widget-edit-dialog" style="display:none">
     <iframe title="<c:out value='${widgetEditTitle}'/>"></iframe>
-  </dialog>
+  </div>
 </c:if>

@@ -26,7 +26,8 @@ window.AuroraHomeShortcuts = (() => {
   const keys = ['label', 'url', 'iconUrl', 'target', 'description'];
   let rows = [];
   let groupPicker;
-  const values = () => rows.map(row => Object.fromEntries(keys.map(key => [key, row.inputs[key].value.trim()])));
+  const values = () => rows.map(row => ({...Object.fromEntries(keys.map(key => [key, row.inputs[key].value.trim()])),
+    visibilityGroups: row.picker.getSelectedGroupIds().join(',')}));
   let uploadImage;
   let draggedIndex = null;
   let uploading = false;
@@ -188,6 +189,9 @@ window.AuroraHomeShortcuts = (() => {
       imageControls.className = 'homepage-shortcut-image-controls';
       imageControls.append(preview, imageLabel, image);
       iconCell.append(imageControls, message);
+      const groupCell = document.createElement('div');
+      cell().append(groupCell);
+      groupCell.id = 'shortcut-' + index + '-groups';
       const actions = document.createElement('div');
       actions.className = 'homepage-shortcut-actions';
       const remove = iconButton(window.auroraHomepageMessage("shortcuts-editor.supprimer-le-raccourci") + (index + 1),
@@ -204,6 +208,7 @@ window.AuroraHomeShortcuts = (() => {
         handle, imageLabel, image, remove];
       cell().append(actions);
       container.append(fieldset);
+      row.picker = createPicker(groupCell.id, entry.visibilityGroups);
     });
     const add = document.getElementById('shortcut-add');
     add.disabled = rows.length >= 100;
@@ -217,15 +222,16 @@ window.AuroraHomeShortcuts = (() => {
     const entries = values();
     body.set('visibilityGroups', groupPicker.getSelectedGroupIds().join(','));
     body.set('count', entries.length);
-    entries.forEach((entry, index) => keys.forEach(key => body.set('entry.' + index + '.' + key, entry[key])));
+    entries.forEach((entry, index) => [...keys, 'visibilityGroups'].forEach(key => body.set('entry.' + index + '.' + key, entry[key])));
   };
-  const initializeVisibility = groups => {
-    groupPicker = new window.UserGroupSelect({
-      rootContainerId: 'shortcut-visibility-groups',
+  const createPicker = (rootContainerId, groups) => new window.UserGroupSelect({
+      rootContainerId,
       selectionType: 'GROUP',
       multiple: true,
       initialGroupIds: groups ? groups.split(',') : []
     });
+  const initializeVisibility = groups => {
+    groupPicker = createPicker('shortcut-visibility-groups', groups);
   };
   return {load, serialize, initializeVisibility};
 })();

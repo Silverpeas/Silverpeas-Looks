@@ -60,7 +60,9 @@ class HomepageJspCompatibilityTest {
     String layout = Files.readString(
         web.resolve("WEB-INF/tags/silverpeas/look/displayHomepageLayout.tag"));
     assertTrue(layout.contains("requestScope.homepageWidgetEditing"));
-    assertTrue(layout.contains("<dialog class=\"homepage-widget-edit-dialog\""));
+    assertTrue(layout.contains("<div class=\"homepage-widget-edit-dialog\""));
+    String script = Files.readString(web.resolve("look/jsp/js/homepage-widget-edit.js"));
+    assertTrue(script.contains("popup.popup('validation'"));
     String widgets = Files.readString(
         web.resolve("WEB-INF/tags/silverpeas/look/displayHomepageWidgets.tag"));
     assertTrue(widgets.contains("requestScope.homepageWidgetEditing"));

@@ -180,7 +180,36 @@
 .homepage-shortcuts-table th:nth-child(1) { width: 36px; }
 .homepage-shortcuts-table th:nth-child(5) { width: 20%; }
 .homepage-shortcuts-table th:nth-child(6) { width: 72px; }
-.homepage-shortcuts-table th:nth-child(7) { width: 60px; }
+.homepage-shortcuts-table th:nth-child(7) { width: 18%; }
+.homepage-shortcuts-table th:nth-child(8) { width: 60px; }
+
+#news-form[data-widget-type="shortcuts"] .select-user-group-container .search-input-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px;
+  float: none;
+  width: 100%;
+  min-width: 0;
+  max-width: 24rem;
+}
+#news-form[data-widget-type="shortcuts"] .select-user-group-container .selectize-control,
+#news-form[data-widget-type="shortcuts"] .select-user-group-container .selectize-control .selectize-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#news-form[data-widget-type="shortcuts"] .select-user-group-container .selectize-input.has-items {
+  padding-inline: 3px;
+  overflow-wrap: anywhere;
+}
+#news-form[data-widget-type="shortcuts"] .select-user-group-container .search-input-container > a {
+  position: static;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
 .homepage-shortcuts-table th { overflow-wrap: anywhere; }
 .homepage-content-editor .homepage-settings { min-width: 0; }
 .homepage-shortcuts-table input[type="text"],

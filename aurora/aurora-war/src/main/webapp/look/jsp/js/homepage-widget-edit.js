@@ -25,7 +25,9 @@ whenSilverpeasReady(function() {
   const dialog = document.querySelector('.homepage-widget-edit-dialog');
   if (!dialog) { return; }
   const frame = dialog.querySelector('iframe');
+  const popup = jQuery(dialog);
   let editorUrl;
+  let submitButton;
 
   function isManagementLink(href) {
     if (!editorUrl || !href) { return false; }
@@ -37,24 +39,25 @@ whenSilverpeasReady(function() {
   }
 
   frame.addEventListener('load', function() {
-    if (!dialog.open || !frame.contentDocument) { return; }
+    if (!editorUrl || !frame.contentDocument) { return; }
     const editor = frame.contentDocument;
     if (isManagementLink(editor.URL)) {
-      dialog.close();
+      popup.dialog('close');
       window.location.reload();
       return;
+    }
+    submitButton = editor.querySelector('.homepage-actions [type="submit"]');
+    if (submitButton) {
+      submitButton.closest('.homepage-actions').style.display = 'none';
     }
     editor.addEventListener('click', function(event) {
       if (isManagementLink(event.target.closest('a[href]')?.href)) {
         event.preventDefault();
-        dialog.close();
+        popup.dialog('close');
       }
     });
   });
-  dialog.addEventListener('close', function() {
-    editorUrl = undefined;
-    frame.removeAttribute('src');
-  });
+
 
   const reordering = initHomepageWidgetReordering();
   document.querySelectorAll('.homepage-layout-zone > .homepage-widget-edit-action').forEach(template => {
@@ -67,8 +70,23 @@ whenSilverpeasReady(function() {
       if (reordering.isSaving()) { return; }
       editorUrl = new URL(button.dataset.editorUrl, window.location.href);
       frame.title = button.getAttribute('aria-label');
+      popup.popup('validation', {
+        title: jQuery('<span>').text(frame.title).html(),
+        width: Math.min(1200, window.innerWidth),
+        callback: () => {
+          if (submitButton && !submitButton.disabled) {
+            submitButton.form.requestSubmit(submitButton);
+          }
+          return false;
+        },
+        callbackOnClose: () => {
+          editorUrl = undefined;
+          submitButton = undefined;
+          frame.removeAttribute('src');
+          button.focus();
+        }
+      });
       frame.src = editorUrl.href;
-      dialog.showModal();
     });
 
     function attachButton() {

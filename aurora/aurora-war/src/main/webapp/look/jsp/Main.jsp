@@ -212,10 +212,10 @@
     <view:script src="/look/jsp/js/homepage-media-viewer.js?version=15592-v3"/>
     <view:link href="/look/jsp/css/homepage-medias.css?version=15592-viewer-v4"/>
     <view:link href="/look/jsp/css/homepage-image.css?version=15592-image-v7"/>
-    <view:link href="/look/jsp/css/homepage-main.css?version=15592-widget-move-v1"/>
-    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-widget-move-v1"/>
+    <view:link href="/look/jsp/css/homepage-main.css?version=15592-widget-popup-v1"/>
+    <view:link href="/look/jsp/css/homepage-layout.css?version=15592-widget-popup-v1"/>
     <c:if test="${homepageWidgetEditing}">
-      <view:script src="/look/jsp/js/homepage-widget-edit.js?version=3"/>
+      <view:script src="/look/jsp/js/homepage-widget-edit.js?version=5"/>
     </c:if>
     <view:script src="/look/jsp/js/homepage-width.js?version=15592-width-v1"/>
     <script type="text/javascript" src="js/responsiveslides.min.js"></script>
