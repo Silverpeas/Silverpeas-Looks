@@ -35,10 +35,11 @@ window.addEventListener('DOMContentLoaded', async () => {
     ...commonFields, apps: 'apps', subspaces: 'subspaces',
     appsHeading: 'apps-heading', subspacesHeading: 'subspaces-heading'
   } : ['spaceAdmins', 'weather'].includes(widgetType) ? commonFields : widgetType === 'bookmarks' ? {...commonFields, showWhenEmpty: 'show-when-empty', emptyFragment: 'empty-fragment'} : widgetType === 'search' ? {...commonFields, mode: 'mode', template: 'template', labelsInside: 'labels-inside', period: 'period', space: 'space'} : widgetType === 'shortcuts' ? {...commonFields, presentation: 'presentation'} : widgetType === 'subscriptions' ? {...commonFields, size: 'size', showMore: 'show-more'} : community ? {...commonFields, size: 'size', ...(widgetType === 'faq'
-    ? {source: 'source', selection: 'selection'} : {group: 'group', avatar: 'avatar', fields: 'fields', ...(widgetType === 'selectedUsers' ? {userIds: 'user-ids'} : {})})} : feed ? {...commonFields, source: 'source', ...(widgetType === 'events'
+    ? {source: 'source', selection: 'selection'} : {group: 'group', avatar: 'avatar', fields: 'fields', ...(widgetType === 'selectedUsers' ? {userIds: 'user-ids', presentation: 'presentation'} : {})})} : feed ? {...commonFields, source: 'source', ...(widgetType === 'events'
     ? {maxDays: 'max-days', includeToday: 'include-today', personal: 'personal', importantOnly: 'important', showMore: 'show-more'}
     : {rendering: 'rendering'})} : ephemeris ? {title: 'title', zone: 'zone', order: 'order', enabled: 'enabled'} : publications ? {title: 'title', zone: 'zone', order: 'order', enabled: 'enabled',
     spaceId: 'space', size: 'size', showMore: 'show-more'} : {source: 'source', size: 'size', rendering: 'rendering',
+    ...(document.getElementById('news-include-subspaces') ? {includeSubspaces: 'include-subspaces'} : {}),
     showMoreNews: 'show-more', showAllNews: 'show-all', importantOnly: 'important', enabled: 'enabled', title: 'title', zone: 'zone', order: 'order'};
   const control = key => document.getElementById('news-' + fields[key]);
   const endpoint = action => {
@@ -117,6 +118,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
     if (widgetType === 'selectedUsers') {
       waitForUserSelection = window.AuroraSelectedUsers.load(data.selectedUsers, request);
+      window.AuroraSelectedUsers.configureSource();
     }
     if (!community && !feed && !ephemeris && !publications && data.source && !['*', 'delegated', 'taxonomy'].includes(data.source)) {
       control('source').value = 'applications';
@@ -143,10 +145,15 @@ window.addEventListener('DOMContentLoaded', async () => {
       body.set('source', applications.value.trim().replace(/\s+/g, ' '));
     }
     if (widgetType === 'shortcuts') { window.AuroraHomeShortcuts.serialize(body); }
+    if (widgetType === 'selectedUsers' && !window.AuroraSelectedUsers.serializeSource(body)) {
+      status.textContent = document.getElementById('selected-users-group-picker').dataset.label;
+      save.disabled = false;
+      return;
+    }
     if (widgetType === 'bookmarks') { body.set('emptyFragment', control('emptyFragment').value.trim()); }
     if (widgetType === 'search') { body.set('template', control('template').value.trim()); }
     if (community) {
-      ['source', 'group', 'fields'].filter(key => fields[key]).forEach(key =>
+      ['source', 'group', 'fields'].filter(key => fields[key] && !(widgetType === 'selectedUsers' && key === 'group')).forEach(key =>
         body.set(key, control(key).value.trim().replace(/\s+/g, ' ')));
     }
     if (feed) { body.set('source', control('source').value.trim().replace(/\s+/g, ' ')); }

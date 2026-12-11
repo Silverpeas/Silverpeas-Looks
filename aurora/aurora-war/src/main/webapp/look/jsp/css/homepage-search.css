@@ -29,13 +29,97 @@ html, body.homepage-search-document {
   min-height: 0;
   height: auto;
 }
-.homepage-search-document form { margin: 0; padding: 0; }
-.homepage-search-document #query { width: 100%; box-sizing: border-box; }
-.homepage-search-document fieldset { min-width: 0; }
-.homepage-search-document select { max-width: 100%; }
-.homepage-search-document .accessibility { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.homepage-search-document #homepage-search-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin: 0;
+  padding: 3px;
+}
+
+.homepage-search-document #query {
+  width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.homepage-search-document .homepage-search-filters {
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid #aeb8b3;
+  border-radius: 0.375rem;
+  background: #f7f9f8;
+  color: #242927;
+}
+
+.homepage-search-document #homepage-search-form #used_pdc {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.875rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--homepage-search-text, #242927);
+}
+
+.homepage-search-document #homepage-search-form #used_pdc:not(:has(> .field)) {
+  display: none;
+}
+
+.homepage-search-document #used_pdc .field {
+  display: grid;
+  align-content: end;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.homepage-search-document #used_pdc .field :is(label, .champs) {
+  float: none;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.homepage-search-document .homepage-search-filters label {
+  color: inherit;
+  font-weight: 600;
+}
+
+.homepage-search-document #query,
+.homepage-search-document #used_pdc .field select {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid #aeb8b3;
+  border-radius: 0.375rem;
+  background-color: #fdfefd;
+  color: #242927;
+}
+
+.homepage-search-document #used_pdc .legende {
+  grid-column: 1 / -1;
+}
+
+.homepage-search-document .homepage-search-filters :is(select, input) {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.homepage-search-document .accessibility {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
 
 .homepage-search-document button.homepage-search-submit {
+  justify-self: start;
+  max-width: 100%;
+  margin: 0;
+  white-space: normal;
   background: var(--color-flashy-principale, #5f9d15);
   color: #141414;
 }

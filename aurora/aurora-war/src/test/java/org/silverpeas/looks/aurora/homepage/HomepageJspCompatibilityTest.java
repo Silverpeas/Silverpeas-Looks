@@ -78,7 +78,13 @@ class HomepageJspCompatibilityTest {
     assertTrue(editor.contains("homepage-selected-users.js"));
     String tag = Files.readString(web.resolve("WEB-INF/tags/silverpeas/look/displayHomepageWidgets.tag"));
     assertTrue(tag.contains("widget.type == 'selectedUsers' or widget.type == 'users'"));
-    assertTrue(tag.contains("Aucun utilisateur sélectionné à afficher."));
+    assertTrue(tag.contains("look.home.selectedUsers.empty"));
+    String usersTag = Files.readString(web.resolve("WEB-INF/tags/silverpeas/look/displayNewUsers.tag"));
+    assertTrue(usersTag.contains("class=\"user-card\" data-identitycard-version=\"1\""));
+    assertTrue(editor.contains("selected-users-group-picker"));
+    for (String presentation : List.of("list", "cards", "tiles")) {
+      assertTrue(editor.contains("value=\"" + presentation + "\""));
+    }
     String main = Files.readString(web.resolve("look/jsp/Main.jsp"));
     assertTrue(main.contains("HomepageWidgets.users(homepagePage, homepageWidgets, homepageHelper)"));
   }
@@ -124,6 +130,10 @@ class HomepageJspCompatibilityTest {
     assertTrue(css.contains(".homepage-layout-zone .homepage-news .caption {\n  position: static;"));
     assertTrue(css.contains(".homepage-layout-zone .homepage-news .list-news > li > a"));
     assertTrue(css.contains(".homepage-layout-zone .homepage-news .rslides > li {\n  height: auto;"));
+    assertTrue(css.contains(":is(#news-link-apps, .news-link-taxonomy) {\n"
+        + "  display: flex;\n  flex-wrap: wrap;\n  gap: .5rem;"));
+    assertTrue(css.contains("+ :is(#news-link-apps, .news-link-taxonomy, a.link-more) {\n"
+        + "  margin-block-start: .5rem;"));
     String management = Files.readString(web.resolve("look/jsp/css/homepage-content.css"));
     assertTrue(management.contains(".homepage-delete-dialog-actions > button {"));
     assertTrue(management.contains("height: 42px;"));
@@ -322,6 +332,15 @@ class HomepageJspCompatibilityTest {
     assertTrue(widgets.contains("<viewTags:displayEphemeris id=\"homepage-widget-${widget.id}\""));
     assertTrue(weather.contains("${showEphemeris or (weatherOnly and showWeather)}"));
     assertTrue(weather.contains("<c:if test=\"${showEphemeris}\"><div id=\"ephemeride\""));
+  }
+
+  @Test
+  void ephemerisUsesTheLocalizedDefaultTitle() throws Exception {
+    String ephemeris = Files.readString(Path.of(
+        "src/main/webapp/WEB-INF/tags/silverpeas/look/displayEphemeris.tag"));
+    assertTrue(ephemeris.contains("Silverpeas_LookHelper.localizedBundle"));
+    assertTrue(ephemeris.contains("look.home.widget.defaultTitle.ephemeris"));
+    assertTrue(ephemeris.contains("<c:if test=\"${empty ephemerisTitle}\">"));
   }
 
   @Test

@@ -498,6 +498,30 @@ class HomepageMobileResourceTest {
   }
 
   @Test
+  void rendersSubspaceNewsUsingTheMobileReader(@TempDir Path directory) {
+    var viewer = mock(User.class);
+    when(viewer.getId()).thenReturn("4");
+    var configuration = new HomepageContentStore.NewsConfiguration("", 5, true, "LIST", true,
+        "", true, true, true);
+    var widget = new HomepageContentStore.Widget("news-1", content("Actualités", "", "main", true),
+        "news", configuration, 0);
+    var item = mock(org.silverpeas.looks.aurora.AuroraNews.class);
+    when(item.getPermalink()).thenReturn("/silverpeas/Publication/12");
+    when(item.getTitle()).thenReturn("Actualité du sous-espace");
+    var news = mock(org.silverpeas.looks.aurora.NewsList.class);
+    when(news.getNews()).thenReturn(List.of(item));
+    try (var helper = mockStatic(LookAuroraHelper.class)) {
+      helper.when(() -> LookAuroraHelper.getNewsOfSpace("WA1", "4", true, true, 5))
+          .thenReturn(news);
+      var view = HomepageMobileView.render(new HomepagePage("spaces", "WA1"),
+          HomepageLayout.Preset.BANNER_TWO.getLayout(), List.of(widget), viewer, "fr",
+          new HomepageContentStore(directory));
+      assertTrue(view.rows().get(1).zones().getFirst().widgets().getFirst().html()
+          .contains("Actualité du sous-espace"));
+    }
+  }
+
+  @Test
   void rendersConfiguredNewsAndEphemerisOnTheGeneralHomepage(@TempDir Path directory) {
     var viewer = mock(User.class);
     when(viewer.getId()).thenReturn("4");

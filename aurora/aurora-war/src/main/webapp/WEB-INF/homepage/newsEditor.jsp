@@ -42,7 +42,7 @@
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-checkbox-options-v1"/>
     <view:script src="/look/jsp/js/homepage-source-picker.js?v=15592-labels"/>
     <view:script src="/look/jsp/js/homepage-widget-preview.js?v=15592-v1"/>
-    <view:script src="/look/jsp/js/homepage-news.js?v=15592-widget-preview"/>
+    <view:script src="/look/jsp/js/homepage-news.js?v=15592-news-subspaces"/>
   </view:sp-head-part>
   <view:sp-body-part cssClass="homepage-content-page">
     <c:set var="homepageMessageGroups" value="news,source-picker"/>
@@ -108,6 +108,11 @@
                 </select>
               </div>
               <div class="homepage-checkbox-options">
+                <c:if test="${param.kind == 'spaces'}">
+                  <label><input id="news-include-subspaces" type="checkbox">
+                    <fmt:message key="look.home.ui.newsEditor.includeSubspaces"/>
+                  </label>
+                </c:if>
                 <label><input id="news-important" type="checkbox"> <fmt:message key="look.home.ui.newsEditor.actualites.importantes.uniquement.hors.actualites.deleguees"/></label>
                 <label><input id="news-show-more" type="checkbox"> <fmt:message key="look.home.ui.newsEditor.afficher.dactualites.liens.vers.les.applications.et.le"/></label>
                 <label><input id="news-show-all" type="checkbox"> <fmt:message key="look.home.ui.newsEditor.afficher.voir.les.actualites"/></label>

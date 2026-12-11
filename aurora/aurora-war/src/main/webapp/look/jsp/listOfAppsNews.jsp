@@ -59,7 +59,8 @@
       response.sendError(403);
       return;
     }
-    newsLists = helper.getNewsOfSpace(listingSpaceId, false, false, -1).getNews();
+    boolean includeSubspaces = Boolean.parseBoolean(request.getParameter("includeSubspaces"));
+    newsLists = helper.getNewsOfSpace(listingSpaceId, includeSubspaces, false, -1).getNews();
   } else if ("true".equals(request.getParameter("delegated"))) {
     newsLists = helper.getAllDelegatedNews();
   } else {

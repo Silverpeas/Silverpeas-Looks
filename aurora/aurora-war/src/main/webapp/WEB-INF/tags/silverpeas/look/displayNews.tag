@@ -45,6 +45,7 @@
 <%@ attribute name="title" required="false" type="java.lang.String" %>
 <%@ attribute name="showMoreNews" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="showAllNews" required="false" type="java.lang.Boolean" %>
+<%@ attribute name="includeSubspaces" required="false" type="java.lang.Boolean" %>
 <view:script src="/look/jsp/js/homepage-news-display.js?version=15592-news-v5"/>
 
 <c:set var="imageSize" value="${listOfNews.imageSize}"/>
@@ -59,7 +60,10 @@
 
 <%@ attribute name="spaceId" required="false" type="java.lang.String" %>
 <c:url var="homepageMoreUrl" value="/look/jsp/listOfAppsNews.jsp">
-  <c:if test="${not empty spaceId}"><c:param name="SpaceId" value="${spaceId}"/></c:if>
+  <c:if test="${not empty spaceId}">
+    <c:param name="SpaceId" value="${spaceId}"/>
+    <c:if test="${includeSubspaces}"><c:param name="includeSubspaces" value="true"/></c:if>
+  </c:if>
   <c:param name="delegated" value="${delegated}"/>
 </c:url>
 

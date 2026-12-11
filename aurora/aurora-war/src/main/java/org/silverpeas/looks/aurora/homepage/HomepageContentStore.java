@@ -1081,7 +1081,8 @@ public class HomepageContentStore {
             Boolean.parseBoolean(settings.getProperty(prefix + ".importantOnly", "false")),
             settings.getProperty(prefix + ".rendering", "CAROUSEL"), content.layout().enabled(),
             content.revision(), Boolean.parseBoolean(settings.getProperty(prefix + ".showMoreNews", "true")),
-            Boolean.parseBoolean(settings.getProperty(prefix + ".showAllNews", "true"))) : null;
+            Boolean.parseBoolean(settings.getProperty(prefix + ".showAllNews", "true")),
+            Boolean.parseBoolean(settings.getProperty(prefix + ".includeSubspaces", "false"))) : null;
     return new Widget(widget, content, type, news,
         Integer.parseInt(settings.getProperty(prefix + ".legacyIndex", "0")),
         "publications".equals(type) ? new PublicationsConfiguration(
@@ -1103,7 +1104,8 @@ public class HomepageContentStore {
             Integer.parseInt(settings.getProperty(prefix + ".size", "5")),
             Boolean.parseBoolean(settings.getProperty(prefix + ".avatar", "true")),
             settings.getProperty(prefix + ".fields", ""),
-            settings.getProperty(prefix + ".userIds", "")) : null,
+            settings.getProperty(prefix + ".userIds", ""),
+            settings.getProperty(prefix + ".usersPresentation", "list")) : null,
         "subscriptions".equals(type) ? new SubscriptionsConfiguration(
             Integer.parseInt(settings.getProperty(prefix + ".size", "4")),
             Boolean.parseBoolean(settings.getProperty(prefix + ".showMore", "true"))) : null,
@@ -1145,6 +1147,9 @@ public class HomepageContentStore {
       configurationVersion += "\u0000" + properties.getProperty(prefix + ".showMoreNews")
           + "\u0000" + properties.getProperty(prefix + ".showAllNews", "true");
     }
+    if (Boolean.parseBoolean(properties.getProperty(prefix + ".includeSubspaces", "false"))) {
+      configurationVersion += "\u0000includeSubspaces";
+    }
     if ("medias".equals(properties.getProperty(prefix + ".type"))) {
       configurationVersion += "\u0000" + properties.getProperty(prefix + ".sourceType", "spaces")
           + "\u0000" + properties.getProperty(prefix + ".display", "grid")
@@ -1161,8 +1166,9 @@ public class HomepageContentStore {
           .map(key -> properties.getProperty(prefix + "." + key, ""))
           .collect(Collectors.joining("\u0000"));
     }
-    if (java.util.List.of("faq", "users").contains(properties.getProperty(prefix + ".type", ""))) {
-      configurationVersion = java.util.List.of("source", "size", "selection", "group", "avatar", "fields")
+    if (java.util.List.of("faq", "users", "selectedUsers").contains(properties.getProperty(prefix + ".type", ""))) {
+      configurationVersion = java.util.List.of("source", "size", "selection", "group", "avatar", "fields",
+          "userIds", "usersPresentation")
           .stream().map(key -> properties.getProperty(prefix + "." + key, ""))
           .collect(Collectors.joining("\u0000"));
     }
@@ -1466,17 +1472,25 @@ public class HomepageContentStore {
     properties.setProperty(prefix + ".legacyIndex", String.valueOf(legacyIndex));
     properties.setProperty(prefix + ".showMoreNews", String.valueOf(news.showMoreNews()));
     properties.setProperty(prefix + ".showAllNews", String.valueOf(news.showAllNews()));
+    properties.setProperty(prefix + ".includeSubspaces", String.valueOf(news.includeSubspaces()));
     saveProperties(page, properties);
   }
 
   public record NewsConfiguration(String source, int size, boolean importantOnly,
-      String rendering, boolean enabled, String revision, boolean showMoreNews, boolean showAllNews) {
+      String rendering, boolean enabled, String revision, boolean showMoreNews, boolean showAllNews,
+      boolean includeSubspaces) {
+    public NewsConfiguration(String source, int size, boolean importantOnly, String rendering,
+        boolean enabled, String revision, boolean showMoreNews, boolean showAllNews) {
+      this(source, size, importantOnly, rendering, enabled, revision, showMoreNews, showAllNews,
+          false);
+    }
     public NewsConfiguration(String source, int size, boolean importantOnly, String rendering,
         boolean enabled, String revision) {
       this(source, size, importantOnly, rendering, enabled, revision, true, true);
     }
     public boolean isShowMoreNews() { return showMoreNews; }
     public boolean isShowAllNews() { return showAllNews; }
+    public boolean isIncludeSubspaces() { return includeSubspaces; }
     public NewsConfiguration {
       if (source == null || !source.matches("(?:|\\*|delegated|taxonomy|quickinfo[0-9]+(?: quickinfo[0-9]+)*)")
           || (size != -1 && (size < 1 || size > 100)) || !("LIST".equals(rendering) || "CAROUSEL".equals(rendering)
@@ -2017,12 +2031,26 @@ public class HomepageContentStore {
     }
   }
 
-  public record UsersConfiguration(String group, int size, boolean avatar, String fields, String userIds) {
+  public record UsersConfiguration(String group, int size, boolean avatar, String fields,
+                                   String userIds, String presentation) {
+    public UsersConfiguration(String group, int size, boolean avatar, String fields, String userIds) {
+      this(group, size, avatar, fields, userIds, "list");
+    }
+
+    public boolean usesGroup() {
+      return !group.isEmpty() && !"-1".equals(group);
+    }
+
+    public String getPresentation() {
+      return presentation;
+    }
+
     public UsersConfiguration(String group, int size, boolean avatar, String fields) {
       this(group, size, avatar, fields, "");
     }
     public UsersConfiguration {
-      if (userIds == null || !userIds.matches("(?:|[0-9]+(?: [0-9]+)*)") || userIds.length() > 2000 ||
+      if (presentation == null || !java.util.Set.of("list", "cards", "tiles").contains(presentation) ||
+          userIds == null || !userIds.matches("(?:|[0-9]+(?: [0-9]+)*)") || userIds.length() > 2000 ||
           userIds.split(" ").length > 100 || group == null || !group.matches("(?:|-1|[0-9]+)") || size < 0 || size > 100 || fields == null ||
           !fields.matches("(?:|[A-Za-z][A-Za-z0-9_-]*(?: [A-Za-z][A-Za-z0-9_-]*)*)") || fields.length() > 500) {
         throw new IllegalArgumentException("Invalid new users configuration");
@@ -2069,7 +2097,10 @@ public class HomepageContentStore {
       properties.setProperty(prefix + ".selection", faq.selection());
     } else {
       properties.setProperty(prefix + ".group", users.group());
-      properties.setProperty(prefix + ".userIds", users.userIds());
+      if ("selectedUsers".equals(type)) {
+        properties.setProperty(prefix + ".userIds", users.usesGroup() ? "" : users.userIds());
+        properties.setProperty(prefix + ".usersPresentation", users.presentation());
+      }
       properties.setProperty(prefix + ".size", String.valueOf(users.size()));
       properties.setProperty(prefix + ".avatar", String.valueOf(users.avatar()));
       properties.setProperty(prefix + ".fields", users.fields());

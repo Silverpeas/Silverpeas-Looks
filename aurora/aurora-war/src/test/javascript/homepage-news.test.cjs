@@ -31,23 +31,24 @@ const source = fs.readFileSync(path.resolve(__dirname,
 const jsp = fs.readFileSync(path.resolve(__dirname,
   '../../main/webapp/WEB-INF/homepage/newsEditor.jsp'), 'utf8');
 
-async function editor(status = 200, configured = false, publications = false, ephemeris = false, feedType = '') {
+async function editor(status = 200, configured = false, publications = false, ephemeris = false, feedType = '', kind = 'skins') {
   const controls = {};
   const markup = feedType ? fs.readFileSync(path.resolve(__dirname,
     '../../main/webapp/WEB-INF/homepage/' + feedType + 'Editor.jsp'), 'utf8') : ephemeris ? fs.readFileSync(path.resolve(__dirname,
     '../../main/webapp/WEB-INF/homepage/ephemerisEditor.jsp'), 'utf8') : publications ? fs.readFileSync(path.resolve(__dirname,
     '../../main/webapp/WEB-INF/homepage/publicationsEditor.jsp'), 'utf8') : jsp;
-  for (const match of markup.matchAll(/id="([^"]+)"/g)) {
+  const renderedMarkup = kind === 'spaces' ? markup : markup.replace('id="news-include-subspaces"', '');
+  for (const match of renderedMarkup.matchAll(/id="([^"]+)"/g)) {
     controls[match[1]] = {value: '', checked: false, disabled: false, handlers: {},
       dataset: {widgetType: feedType || (ephemeris ? 'ephemeris' : '')},
-      type: ['news-apps', 'news-subspaces', 'news-important', 'news-enabled', 'news-show-more', 'news-show-all', 'news-personal', 'news-include-today', 'news-avatar', 'news-labels-inside', 'news-period', 'news-show-when-empty'].includes(match[1]) || (feedType === 'search' && match[1] === 'news-space') ? 'checkbox' : 'text',
+      type: ['news-apps', 'news-subspaces', 'news-include-subspaces', 'news-important', 'news-enabled', 'news-show-more', 'news-show-all', 'news-personal', 'news-include-today', 'news-avatar', 'news-labels-inside', 'news-period', 'news-show-when-empty'].includes(match[1]) || (feedType === 'search' && match[1] === 'news-space') ? 'checkbox' : 'text',
       addEventListener(event, callback) { this.handlers[event] = callback; }};
   }
-  const location = {href: 'http://localhost/silverpeas/AuroraHomepageContent?action=newsEditor&kind=skins&owner=waves&widget=news-fourth&language=fr'};
+  const location = {href: 'http://localhost/silverpeas/AuroraHomepageContent?action=newsEditor&kind=' + kind + '&owner=waves&widget=news-fourth&language=fr'};
   const calls = [];
   let start;
   const data = {visibilityGroups: "12,34", apps: true, subspaces: false, cities: "2988507|Paris", showWhenEmpty: true, emptyFragment: '/silverpeas/empty.html', mode: 'taxonomy', template: '', labelsInside: true, period: false, space: true, entries: [{label: 'Docs', url: '/docs', iconUrl: '', target: 'bottomFrame'}], userIds: '2 1', selectedUsers: [{id: '2', label: 'Alice'}, {id: '1', label: 'Bob'}], group: '12', fields: 'phone title', avatar: true, selection: 'random', maxDays: 4, personal: true, includeToday: false, title: 'Infos', zone: 'right', order: 7, source: 'quickinfo12', size: 5, importantOnly: true,
-    showMoreNews: true, showAllNews: false, spaceId: 'WA12', showMore: true, enabled: true, rendering: 'LIST', revision: 'first', csrf: 'token', configured};
+    includeSubspaces: true, showMoreNews: true, showAllNews: false, spaceId: 'WA12', showMore: true, enabled: true, rendering: 'LIST', revision: 'first', csrf: 'token', configured};
   class XHR {
     constructor() { this.headers = {}; }
     open(method, url) { this.method = method; this.url = url; }
@@ -66,7 +67,7 @@ async function editor(status = 200, configured = false, publications = false, ep
   }
   vm.runInNewContext(source, {URL, URLSearchParams, FormData: Multipart, XMLHttpRequest: XHR,
     document: {getElementById(id) { return controls[id] || null; }},
-    window: {auroraHomepageMessage: key => key, AuroraWidgetPreview: {submit: () => false}, AuroraSelectedUsers: {load(users) { controls.selectedUsers = users; }}, AuroraHomeShortcuts: {
+    window: {auroraHomepageMessage: key => key, AuroraWidgetPreview: {submit: () => false}, AuroraSelectedUsers: {load(users) { controls.selectedUsers = users; }, configureSource() {}, serializeSource() { return true; }}, AuroraHomeShortcuts: {
       initializeVisibility(groups) { controls.visibilityGroups = groups; },
       load(entries, upload) { controls.entries = entries; controls.upload = upload; },
       serialize(body) { body.set('count', controls.entries.length); controls.entries.forEach((entry, index) => Object.keys(entry).forEach(key => body.set('entry.' + index + '.' + key, entry[key]))); }
@@ -98,6 +99,18 @@ test('loads shared widget settings and saves application choices through session
   assert.equal(body.get('order'), '7');
   await submit();
   assert.equal(new URLSearchParams(calls.at(-1).body).get('revision'), 'second');
+});
+
+test('loads and saves subspace news only for space homepages', async () => {
+  const {controls, calls, submit} = await editor(200, true, false, false, '', 'spaces');
+  assert.equal(controls['news-include-subspaces'].checked, true);
+  controls['news-include-subspaces'].checked = false;
+  await submit();
+  assert.equal(new URLSearchParams(calls.at(-1).body).get('includeSubspaces'), 'false');
+
+  const general = await editor();
+  await general.submit();
+  assert.equal(new URLSearchParams(general.calls.at(-1).body).has('includeSubspaces'), false);
 });
 
 test('hides application input when selecting all sources', async () => {
@@ -422,11 +435,13 @@ test('selected users editor loads choices and saves ids with revision and CSRF',
   assert.equal(controls.selectedUsers.length, 2);
   assert.equal(controls['news-user-ids'].value, '2 1');
   controls['news-user-ids'].value = '2';
+  controls['news-presentation'].value = 'tiles';
   await submit();
   const saved = calls.at(-1);
   assert.match(saved.url, /saveSelectedUsers/);
   assert.equal(saved.headers['X-Aurora-CSRF'], 'token');
   assert.equal(new URLSearchParams(saved.body).get('userIds'), '2');
+  assert.equal(new URLSearchParams(saved.body).get('presentation'), 'tiles');
   assert.equal(new URLSearchParams(saved.body).get('revision'), 'first');
   assert.match(location.href, /action=manage/);
 });

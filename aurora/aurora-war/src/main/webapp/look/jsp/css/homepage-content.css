@@ -828,3 +828,11 @@ body:has(#homepage-widget-catalog[open]) {
   flex: none;
   margin: 0;
 }
+
+.homepage-selected-users-settings > .homepage-field[hidden] {
+  display: none;
+}
+
+.homepage-selected-users-settings #selected-users-group label[for="news-size"] {
+  margin-block-start: .75rem;
+}
