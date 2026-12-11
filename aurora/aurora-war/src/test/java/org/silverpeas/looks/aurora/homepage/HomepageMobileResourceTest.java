@@ -122,7 +122,9 @@ class HomepageMobileResourceTest {
     try (var extensions = mockStatic(HomepageWidgetExtensions.class)) {
       extensions.when(() -> HomepageWidgetExtensions.forPage(context, page))
           .thenReturn(Map.of(widget.type(), definition));
-      assertEquals("<p>Bonjour</p>", resource.renderExtension(page, "fr", widget));
+      var viewer = mock(User.class);
+      assertEquals("<p>Bonjour</p>", resource.renderExtension(page, "fr", widget, viewer));
+      verify(request).setAttribute("auroraWidgetViewer", viewer);
     }
   }
 
