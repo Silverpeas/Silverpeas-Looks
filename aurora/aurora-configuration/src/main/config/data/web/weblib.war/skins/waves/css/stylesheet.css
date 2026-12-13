@@ -2817,6 +2817,10 @@ silverpeas-calendar-event-occurrence-list div.section-day-date {
 	display: block !important;
 }
 
+#sp-layout-body-part-layout-navigation-part[style*="display: none"] + #sp-layout-body-part-layout-content-part {
+	padding-left: 0;
+}
+
 #header-toggle {
 	position: absolute;
 	top: 0;
