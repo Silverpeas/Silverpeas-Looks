@@ -1,5 +1,6 @@
 package org.silverpeas.looks.aurora;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import org.silverpeas.looks.aurora.homepage.HomepageContentStore;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -733,8 +734,7 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
       setSubSpaceId(null);
     }
 
-    StringBuilder paramsForDomainsBar = new StringBuilder().append("{");
-    buildDomainsBar(paramsForDomainsBar, spaceId, subSpaceId, fromTopBar, componentId, fromMySpace);
+    String paramsForDomainsBar = buildDomainsBar(spaceId, subSpaceId, fromTopBar, componentId, fromMySpace);
 
     String frameURL;
     if (personalSpaceRequested && !StringUtil.isDefined(componentId)) {
@@ -756,7 +756,7 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
       bodyPartSettings.setHideMenu(true);
     }
 
-    bodyPartSettings.setDomainsBarParams(paramsForDomainsBar.toString());
+    bodyPartSettings.setDomainsBarParams(paramsForDomainsBar);
     bodyPartSettings.setMainPartURL(frameURL);
     return bodyPartSettings;
   }
@@ -789,33 +789,25 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return frameURL;
   }
 
-  private void buildDomainsBar(final StringBuilder paramsForDomainsBar, final String spaceId,
-      final String subSpaceId, final String fromTopBar, final String componentId,
-      final String fromMySpace) {
+  private String buildDomainsBar(final String spaceId, final String subSpaceId,
+      final String fromTopBar, final String componentId, final String fromMySpace) {
+    var params = JsonNodeFactory.instance.objectNode();
     if ("1".equals(fromTopBar)) {
       if (spaceId != null) {
-        paramsForDomainsBar
-            .append("privateDomain:'")
-            .append(spaceId)
-            .append("', privateSubDomain" + ":'")
-            .append(subSpaceId)
-            .append("', FromTopBar:'1'");
+        params.put("privateDomain", spaceId);
+        params.put("privateSubDomain", Objects.toString(subSpaceId, ""));
+        params.put("FromTopBar", "1");
       }
     } else if (componentId != null) {
-      paramsForDomainsBar
-          .append("privateDomain:'', component_id:'")
-          .append(componentId)
-          .append("'");
+      params.put("privateDomain", "");
+      params.put("component_id", componentId);
     } else {
-      paramsForDomainsBar
-          .append("privateDomain:'")
-          .append(spaceId)
-          .append("'");
+      params.put("privateDomain", Objects.toString(spaceId, ""));
     }
     if ("1".equals(fromMySpace)) {
-      paramsForDomainsBar.append(",FromMySpace:'1'");
+      params.put("FromMySpace", "1");
     }
-    paramsForDomainsBar.append('}');
+    return params.toString();
   }
 
   public boolean isUserCanDisplayMainHomePage() {

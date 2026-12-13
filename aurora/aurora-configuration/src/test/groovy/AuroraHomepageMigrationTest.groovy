@@ -126,7 +126,12 @@ home.events.maxDays = 120
     assert preview.contains('CHECK home.freezone.appId (webPages4) has no readable WYSIWYG content')
     File homepages = new File(data, 'homepages')
     assert !homepages.exists()
+    File navigation = new File(homepages, 'space-navigation/WA1.properties')
+    assert navigation.parentFile.mkdirs()
+    navigation.text = 'visibility=show\n'
     migration.run(properties.toPath(), data.toPath(), sql, true)
+    assert navigation.text == 'visibility=show\n'
+    assert !new File(homepages, 'space-navigation/WA2.properties').exists()
     File general = new File(homepages, 'skins/waves/page.properties')
     File space = new File(homepages, 'spaces/WA1.properties')
     Properties generalPage = migration.readProperties(general.toPath())
@@ -177,6 +182,7 @@ home.events.maxDays = 120
     assert migration.readProperties(configured.toPath()) == migrated
     migration.run(properties.toPath(), data.toPath(), sql, true)
     assert space.text == 'widgets=custom\n'
+    assert navigation.text == 'visibility=show\n'
   } finally {
     sql.close()
   }

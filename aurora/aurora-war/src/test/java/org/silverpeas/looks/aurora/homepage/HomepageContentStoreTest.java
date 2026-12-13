@@ -39,6 +39,27 @@ class HomepageContentStoreTest {
   Path root;
 
   @Test
+  void storesNavigationBySpaceIndependentlyOfHomepageFilesAndGroups() throws Exception {
+    var store = new HomepageContentStore(root);
+    var space = new HomepagePage("spaces", "1");
+    var variant = new HomepagePage("spaces", "WA1~34");
+    var otherSpace = new HomepagePage("spaces", "2");
+    assertEquals("inherit", store.readSpaceNavigation(space));
+
+    store.saveSpaceNavigation(variant, "show");
+    assertFalse(Files.exists(root.resolve("spaces/WA1.properties")));
+    var reopened = new HomepageContentStore(root);
+    assertEquals("show", reopened.readSpaceNavigation(space));
+    assertEquals("inherit", reopened.readSpaceNavigation(otherSpace));
+
+    reopened.saveSpaceNavigation(space, "hide");
+    assertThrows(IllegalArgumentException.class, () -> reopened.saveSpaceNavigation(space, "invalid"));
+    assertEquals("hide", store.readSpaceNavigation(variant));
+    reopened.saveSpaceNavigation(space, "inherit");
+    assertEquals("inherit", store.readSpaceNavigation(variant));
+  }
+
+  @Test
   void selectsTheFirstMatchingGroupIndependentlyForEachHomepage() throws Exception {
     var store = new HomepageContentStore(root);
     var general = new HomepagePage("skins", "Aurora");

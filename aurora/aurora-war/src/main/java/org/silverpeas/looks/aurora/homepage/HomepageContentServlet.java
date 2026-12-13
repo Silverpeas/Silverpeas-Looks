@@ -248,7 +248,12 @@ public class HomepageContentServlet extends HttpServlet {
         response.sendError(HttpServletResponse.SC_BAD_REQUEST);
         return;
       }
-      boolean edit = write || !"asset".equals(action) && !"view".equals(action) && !"renderFeed".equals(action) && !"renderSearch".equals(action) && !"renderBookmarks".equals(action) && !"appearanceCss".equals(action);
+      boolean spaceNavigation = "spaceNavigation".equals(action);
+      if (spaceNavigation && !"spaces".equals(page.kind())) {
+        response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+        return;
+      }
+      boolean edit = write || !spaceNavigation && !"asset".equals(action) && !"view".equals(action) && !"renderFeed".equals(action) && !"renderSearch".equals(action) && !"renderBookmarks".equals(action) && !"appearanceCss".equals(action);
       if (!isAllowed(controller, page, edit, activeSkin)) {
         response.sendError(HttpServletResponse.SC_FORBIDDEN);
         return;
@@ -271,6 +276,10 @@ public class HomepageContentServlet extends HttpServlet {
         return;
       }
       String csrf = csrfToken(session);
+      if (spaceNavigation) {
+        spaceNavigation(request, response, page, write, csrf);
+        return;
+      }
       if ("reorderWidgets".equals(action)) {
         if (!write) {
           response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
@@ -597,8 +606,25 @@ public class HomepageContentServlet extends HttpServlet {
     response.setStatus(HttpServletResponse.SC_NO_CONTENT);
   }
 
+  private void spaceNavigation(HttpServletRequest request, HttpServletResponse response,
+      HomepagePage page, boolean write, String csrf) throws IOException {
+    if (!write) {
+      response.setContentType("text/plain;charset=UTF-8");
+      response.getWriter().write(store.readSpaceNavigation(page));
+    } else if (!validToken(csrf, request.getParameter("csrf"))) {
+      response.sendError(HttpServletResponse.SC_FORBIDDEN);
+    } else if (OrganizationController.get().getSpaceInstLightById(page.owner()) == null) {
+      response.sendError(HttpServletResponse.SC_NOT_FOUND);
+    } else {
+      store.saveSpaceNavigation(page, request.getParameter("visibility"));
+      response.sendRedirect(request.getContextPath() +
+          "/AuroraHomepageContent?action=manage&kind=spaces&owner=" + encode(page.reference()) +
+          "&language=" + encode(request.getParameter("language")) + "&navigationSaved=true");
+    }
+  }
+
   static boolean spaceAction(String action) {
-    return java.util.Set.of("extensionEditor", "saveGroupVariants", "appearance", "appearanceCss", "applyAppearance", "saveContentWidth", "savePageTemplate", "applyPageTemplate", "mediasEditor", "loadMedias", "saveMedias", "sources", "selectedUsersEditor", "loadSelectedUsers", "saveSelectedUsers", "selectableUsers", "usersEditor", "loadUsers", "saveUsers", "manage", "editor", "load", "save", "upload", "asset", "view",
+    return java.util.Set.of("spaceNavigation", "extensionEditor", "saveGroupVariants", "appearance", "appearanceCss", "applyAppearance", "saveContentWidth", "savePageTemplate", "applyPageTemplate", "mediasEditor", "loadMedias", "saveMedias", "sources", "selectedUsersEditor", "loadSelectedUsers", "saveSelectedUsers", "selectableUsers", "usersEditor", "loadUsers", "saveUsers", "manage", "editor", "load", "save", "upload", "asset", "view",
         "applyLayout", "moveWidget", "reorderWidgets", "updateLayouts", "deleteWidget", "newsEditor", "loadNews", "saveNews", "publicationsEditor",
         "loadPublications", "savePublications", "eventsEditor", "loadEvents", "saveEvents",
         "shortcutsEditor", "loadShortcuts", "saveShortcuts", "searchEditor", "loadSearch",
@@ -1196,6 +1222,9 @@ public class HomepageContentServlet extends HttpServlet {
         var appearance = store.readAppearance(page);
         var appearanceChoices = store.appearanceChoices();
         request.setAttribute("appearances", appearanceChoices);
+        if ("spaces".equals(page.kind())) {
+          request.setAttribute("spaceNavigationVisibility", store.readSpaceNavigation(page));
+        }
         request.setAttribute("homepageContentWidth", store.readContentWidth(page));
         request.setAttribute("homepageContentMaxWidth", store.readContentMaxWidth(page));
         request.setAttribute("homepageCssRevision", appearance.revision());

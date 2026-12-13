@@ -81,46 +81,13 @@
   </style>
   <div id="sp-layout-body-part-layout-toggle-part" style="display: none"></div>
   <div id="sp-layout-body-part-layout">
-    <div id="sp-layout-body-part-layout-navigation-part"></div>
+    <div id="sp-layout-body-part-layout-navigation-part"
+         data-navigation-enabled="${navigationEnable}"
+         data-navigation-settings-url="<c:url value='/AuroraHomepageContent'/>"
+         data-navigation-parameters="<c:out value='${paramsForDomainsBar}'/>"></div>
     <div id="sp-layout-body-part-layout-content-part">
       <iframe src="${frameURL}" id="MyMain" name="MyMain" width="100%" height="100%" title=""></iframe>
     </div>
   </div>
-  <script type="text/javascript">
-    (function() {
-      var lastDisplaySpace = {
-        isPersonal : false
-      };
-      spLayout.getBody().ready(function() {
-        spLayout.getBody().getNavigation().addEventListener('start-load', function(event) {
-          var navigationContext = event.detail.data;
-          if (navigationContext.currentSpaceId) {
-            lastDisplaySpace.isPersonal = navigationContext.isPersonalSpace;
-          }
-          if (navigationContext.contentNotRelatedToSpaceOrPersonalSpace ) {
-            lastDisplaySpace.isPersonal = false;
-          }
-          if (lastDisplaySpace.isPersonal) {
-            spLayout.getBody().getNavigation().show();
-          } else {
-            var showMenu = navigationContext.currentSpaceId
-                    || navigationContext.currentComponentId;
-            if (showMenu) {
-              <c:choose>
-              <c:when test="${navigationEnable}">
-                spLayout.getBody().getNavigation().show();
-              </c:when>
-              <c:otherwise>
-                spLayout.getBody().getNavigation().hide(true);
-              </c:otherwise>
-              </c:choose>
-            } else {
-              spLayout.getBody().getNavigation().hide(true);
-            }
-          }
-        }, '__id__aurora-body-part');
-        spLayout.getBody().getNavigation().load(${paramsForDomainsBar});
-      });
-    })();
-  </script>
+  <view:script src="/look/jsp/js/space-navigation.js"/>
 </c:if>

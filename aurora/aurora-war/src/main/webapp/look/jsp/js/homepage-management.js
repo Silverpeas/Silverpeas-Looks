@@ -24,6 +24,13 @@
 whenSilverpeasReady(function() {
   const management = document.querySelector('.homepage-content-management');
   if (!management) { return; }
+  const navigationSaved = management.querySelector('[data-navigation-setting-saved]');
+  if (navigationSaved) {
+    const navigation = window.top.document.getElementById('sp-layout-body-part-layout-navigation-part');
+    navigation?.dispatchEvent(new CustomEvent('aurora-navigation-setting-saved', {
+      detail: navigationSaved.dataset.navigationSettingSaved
+    }));
+  }
   const tabList = management.querySelector('[data-management-tabs]');
   if (tabList) {
     const tabs = Array.from(tabList.querySelectorAll('.tabbedPane > div > a'));

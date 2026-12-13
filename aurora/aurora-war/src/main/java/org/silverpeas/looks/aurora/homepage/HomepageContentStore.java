@@ -2366,6 +2366,35 @@ public class HomepageContentStore {
     return selectPage(page, new java.util.HashSet<>(java.util.Arrays.asList(groups)));
   }
 
+  String readSpaceNavigation(HomepagePage page) throws IOException {
+    return switch (readProperties(spaceNavigationPath(page)).getProperty("visibility", "")) {
+      case "show" -> "show";
+      case "hide" -> "hide";
+      default -> "inherit";
+    };
+  }
+
+  synchronized void saveSpaceNavigation(HomepagePage page, String visibility) throws IOException {
+    if (visibility == null || !java.util.Set.of("inherit", "show", "hide").contains(visibility)) {
+      throw new IllegalArgumentException("Invalid space navigation visibility");
+    }
+    Path file = spaceNavigationPath(page);
+    if ("inherit".equals(visibility)) {
+      Files.deleteIfExists(file);
+    } else {
+      var settings = new Properties();
+      settings.setProperty("visibility", visibility);
+      saveProperties(file, settings);
+    }
+  }
+
+  private Path spaceNavigationPath(HomepagePage page) throws IOException {
+    if (!"spaces".equals(page.kind())) {
+      throw new IllegalArgumentException("Navigation visibility requires a space");
+    }
+    return path("space-navigation", page.owner() + ".properties");
+  }
+
   private Path propertiesPath(HomepagePage page) throws IOException {
     return "spaces".equals(page.kind()) ? path("spaces", page.reference() + ".properties")
         : path(page.kind(), page.reference(), "page.properties");

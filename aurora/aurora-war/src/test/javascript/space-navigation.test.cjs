@@ -1,0 +1,117 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname,
+  '../../main/webapp/look/jsp/js/space-navigation.js'), 'utf8');
+
+function start(enabled) {
+  const handlers = new Map();
+  const requests = [];
+  let visible;
+  let loaded;
+  const container = {
+    dataset: {
+      navigationEnabled: String(enabled),
+      navigationParameters: '{"privateDomain":"WA1"}',
+      navigationSettingsUrl: '/silverpeas/AuroraHomepageContent'
+    },
+    isConnected: true,
+    addEventListener: (name, handler) => handlers.set(name, handler)
+  };
+  const navigation = {
+    getContainer: () => container,
+    addEventListener: (name, handler) => handlers.set(name, handler),
+    load: params => { loaded = params.privateDomain; },
+    show() {
+      visible = true;
+      handlers.get('show')();
+    },
+    hide(withToggle) {
+      assert.equal(withToggle, true);
+      visible = false;
+    }
+  };
+  const body = {getNavigation: () => navigation, ready: callback => callback()};
+  vm.runInNewContext(source, {
+    spLayout: {getBody: () => body},
+    document: {baseURI: 'http://localhost/silverpeas/Main'},
+    URL,
+    URLSearchParams,
+    fetch: url => new Promise(resolve => {
+      requests.push({space: url.searchParams.get('owner'), resolve});
+    })
+  });
+  assert.equal(loaded, 'WA1');
+  return {
+    requests,
+    visible: () => visible,
+    forceShow: () => navigation.show(),
+    enter: data => handlers.get('start-load')({detail: {data}}),
+    saved: detail => handlers.get('aurora-navigation-setting-saved')({detail})
+  };
+}
+
+async function respond(request, value) {
+  request.resolve({ok: true, text: async () => value});
+  await new Promise(resolve => setImmediate(resolve));
+}
+
+test('space settings override either global value and apply to the selected application', async () => {
+  const disabled = start(false);
+  disabled.enter({currentSpaceId: 'WA1', currentComponentId: 'kmelia2'});
+  assert.equal(disabled.requests[0].space, 'WA1');
+  await respond(disabled.requests[0], 'show');
+  assert.equal(disabled.visible(), true);
+
+  const enabled = start(true);
+  enabled.enter({currentSpaceId: 'WA1'});
+  await respond(enabled.requests[0], 'hide');
+  enabled.forceShow();
+  assert.equal(enabled.visible(), false);
+  enabled.saved('1');
+  await respond(enabled.requests[1], 'inherit');
+  assert.equal(enabled.visible(), true);
+});
+
+test('a late response cannot overwrite a newer space or the personal space', async () => {
+  const layout = start(false);
+  layout.enter({currentSpaceId: 'WA1'});
+  layout.enter({currentSpaceId: 'WA2'});
+  await respond(layout.requests[1], 'inherit');
+  await respond(layout.requests[0], 'show');
+  assert.equal(layout.visible(), false);
+
+  layout.enter({currentSpaceId: 'WA2'});
+  layout.enter({currentSpaceId: '-10', isPersonalSpace: true});
+  await respond(layout.requests[2], 'hide');
+  assert.equal(layout.visible(), true);
+
+  layout.enter({contentNotRelatedToSpaceOrPersonalSpace: true});
+  assert.equal(layout.visible(), false);
+});

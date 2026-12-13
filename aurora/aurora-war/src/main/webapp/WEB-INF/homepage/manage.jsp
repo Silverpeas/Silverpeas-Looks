@@ -188,7 +188,7 @@
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <view:includePlugin name="listOfUsersAndGroups"/>
-    <view:script src="/look/jsp/js/homepage-management.js?v=15592-group-picker"/>
+    <view:script src="/look/jsp/js/homepage-management.js?v=15592-space-navigation"/>
     <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout.css?version=15592-drop-v2'/>">
     <title><fmt:message key="look.home.ui.manage.modifier.la.page.daccueil"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v16"/>
@@ -343,7 +343,7 @@
             <p role="status"><fmt:message key="look.home.template.apply.success"/></p>
           </c:if>
           <div data-management-tabs
-               data-default-tab="${not empty param.appearanceResult ? 'appearance' : (homepageConfigured ? 'layout' : '')}" hidden>
+               data-default-tab="${param.navigationSaved == 'true' ? 'settings' : (not empty param.appearanceResult ? 'appearance' : (homepageConfigured ? 'layout' : ''))}" hidden>
             <fmt:message key="look.home.template.apply.label" var="templateTabLabel"/>
             <fmt:message key="look.home.ui.manage.disposition" var="layoutTabLabel"/>
             <fmt:message key="look.home.ui.manage.apparence" var="appearanceTabLabel"/>
@@ -354,8 +354,46 @@
                         action="#homepage-layout-panel" selected="false"/>
               <view:tab name="homepage-appearance-tab" label="${appearanceTabLabel}"
                         action="#homepage-appearance-panel" selected="false"/>
+              <c:if test="${homepageKind == 'spaces'}">
+                <fmt:message key="look.home.space.settings" var="settingsTabLabel"/>
+                <view:tab name="homepage-settings-tab" label="${settingsTabLabel}"
+                          action="#homepage-settings-panel" selected="false"/>
+              </c:if>
             </view:tabs>
           </div>
+          <c:if test="${homepageKind == 'spaces'}">
+            <section class="homepage-layout-panel" id="homepage-settings-panel"
+                     aria-labelledby="homepage-settings-title">
+              <h2 id="homepage-settings-title"><fmt:message key="look.home.space.settings"/></h2>
+              <c:if test="${param.navigationSaved == 'true'}">
+                <p role="status" data-navigation-setting-saved="<c:out value='${homepageBaseOwner}'/>">
+                  <fmt:message key="look.home.space.navigation.saved"/>
+                </p>
+              </c:if>
+              <form class="homepage-layout-form" method="post" action="<c:url value='/AuroraHomepageContent'/>">
+                <input type="hidden" name="action" value="spaceNavigation">
+                <input type="hidden" name="kind" value="spaces">
+                <input type="hidden" name="owner" value="<c:out value='${homepageOwner}'/>">
+                <input type="hidden" name="language" value="<c:out value='${homepageLanguage}'/>">
+                <input type="hidden" name="csrf" value="<c:out value='${homepageCsrf}'/>">
+                <div class="homepage-layout-field">
+                  <label for="space-navigation-visibility"><fmt:message key="look.home.space.navigation"/></label>
+                  <div class="homepage-layout-select">
+                    <select id="space-navigation-visibility" name="visibility">
+                      <c:forTokens items="inherit,show,hide" delims="," var="visibility">
+                        <option value="${visibility}" ${spaceNavigationVisibility == visibility ? 'selected' : ''}>
+                          <fmt:message key="look.home.space.navigation.${visibility}"/>
+                        </option>
+                      </c:forTokens>
+                    </select>
+                  </div>
+                </div>
+                <button class="homepage-management-action" type="submit">
+                  <fmt:message key="look.home.space.navigation.save"/>
+                </button>
+              </form>
+            </section>
+          </c:if>
           <section class="homepage-layout-panel" id="homepage-template-panel" aria-labelledby="homepage-template-title">
             <h2 id="homepage-template-title"><fmt:message key="look.home.template.apply.title"/></h2>
             <c:choose>
