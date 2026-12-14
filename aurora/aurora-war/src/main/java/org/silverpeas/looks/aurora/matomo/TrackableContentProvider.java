@@ -30,6 +30,7 @@ import org.silverpeas.components.quickinfo.model.QuickInfoService;
 import org.silverpeas.core.ResourceReference;
 import org.silverpeas.core.annotation.Provider;
 import org.silverpeas.core.calendar.CalendarEvent;
+import org.silverpeas.core.calendar.CalendarEventOccurrence;
 import org.silverpeas.core.contribution.model.ContributionIdentifier;
 import org.silverpeas.core.contribution.publication.model.PublicationDetail;
 import org.silverpeas.core.contribution.publication.model.PublicationPK;
@@ -38,6 +39,7 @@ import org.silverpeas.kernel.util.StringUtil;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,6 +49,8 @@ class TrackableContentProvider {
   private static final Pattern QUICKINFO_INSTANCE_PATTERN =
       Pattern.compile("/Rquickinfo/([^/]+)/");
   private static final Pattern BLOG_INSTANCE_PATTERN = Pattern.compile("Rblog/([^/]+)");
+  private static final Pattern EVENT_OCCURRENCE_VIEW_PATTERN =
+      Pattern.compile("/R[^/]+/[^/]+/calendars/occurrences/([^/]+)$");
 
   @Inject
   private BlogService blogService;
@@ -66,8 +70,8 @@ class TrackableContentProvider {
       setContentFromPublication(httpReq, content);
     } else if (path.contains("/Rquickinfo/") && path.contains("/View")) {
       setContentFromNews(httpReq, path, content);
-    } else if (path.contains("/CalendarEvent/") && !path.contains("possibledurations")) {
-      setContentFromCalendarEvent(content, path);
+    } else if (path.contains("/calendars/occurrences/")) {
+      setContentFromEventOccurrence(content, path);
     } else if (path.contains("Rdirectory")) {
       setContentFromResourcePath(content, path, "Directory", "Users directory");
     } else if (path.contains("RjobManagerPeas/jsp/Main")) {
@@ -106,18 +110,29 @@ class TrackableContentProvider {
     content.setContentId("");
   }
 
-  private void setContentFromCalendarEvent(TrackableContent content, String path) {
-    content.setContentType("Event");
-    content.setContent(true);
-    Pattern pattern = Pattern.compile("CalendarEvent/([a-f0-9\\-]+)");
-    Matcher matcher = pattern.matcher(path);
-    String id = "";
-    if (matcher.find()) {
-      id = matcher.group(1);
+  /**
+   * Tracks the calendar event whose occurrence is viewed. Only the view page of an occurrence is
+   * taken into account, in any calendar application (almanach, personal calendar): neither the
+   * edition page of an event nor the web services about events (reminders, for example) are views
+   * of it.
+   * @param content the content to set with the event viewed.
+   * @param path the path of the requested resource.
+   */
+  private void setContentFromEventOccurrence(TrackableContent content, String path) {
+    Matcher matcher = EVENT_OCCURRENCE_VIEW_PATTERN.matcher(path);
+    if (!matcher.find()) {
+      return;
     }
-    content.setContentId(id);
-    content.setPermalink("/silverpeas/Contribution/" + id);
-    content.setContentName(CalendarEvent.getById(id).getTitle());
+    String occurrenceId =
+        new String(StringUtil.fromBase64(matcher.group(1)), StandardCharsets.UTF_8);
+    CalendarEventOccurrence.getById(occurrenceId).ifPresent(occurrence -> {
+      CalendarEvent event = occurrence.getCalendarEvent();
+      content.setContentType("Event");
+      content.setContent(true);
+      content.setContentId(event.getId());
+      content.setContentName(occurrence.getTitle());
+      content.setPermalink(event.getPermalink());
+    });
   }
 
   private void setContentFromNews(HttpServletRequest httpReq, String path,
