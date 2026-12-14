@@ -36,6 +36,7 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Optional;
 import java.util.regex.Matcher;
 
 /**
@@ -47,6 +48,11 @@ import java.util.regex.Matcher;
  * </p>
  * <p>
  * The injection is performed just before the closing {@code </body>} tag of the HTML response.
+ * </p>
+ * <p>
+ * The tracking never prevents Silverpeas from working: any error in it (configuration, detection
+ * of the content viewed, building or injection of the script) is logged and the request is then
+ * served without tracking. Only the errors of the request processing itself are propagated.
  * </p>
  */
 public class MatomoInjectionFilter implements Filter {
@@ -61,13 +67,20 @@ public class MatomoInjectionFilter implements Filter {
   @Override
   public void init(FilterConfig filterConfig) throws ServletException {
     Filter.super.init(filterConfig);
-    this.settings =
-        ResourceLocator.getSettingBundle("org.silverpeas.statistics.settings.matomo");
-    if (settings.getBoolean("matomo.enable")) {
-      matomoUrl = normalizeMatomoUrl(settings.getString("matomo.url", ""));
-      if (matomoUrl == null) {
-        SilverLogger.getLogger(this).warn("Invalid matomo.url configuration; Matomo tracking disabled");
+    try {
+      this.settings =
+          ResourceLocator.getSettingBundle("org.silverpeas.statistics.settings.matomo");
+      if (settings.getBoolean("matomo.enable")) {
+        matomoUrl = normalizeMatomoUrl(settings.getString("matomo.url", ""));
+        if (matomoUrl == null) {
+          SilverLogger.getLogger(this)
+              .warn("Invalid matomo.url configuration; Matomo tracking disabled");
+        }
       }
+    } catch (RuntimeException e) {
+      matomoUrl = null;
+      SilverLogger.getLogger(this)
+          .error("Matomo configuration cannot be read; Matomo tracking disabled", e);
     }
   }
 
@@ -82,15 +95,8 @@ public class MatomoInjectionFilter implements Filter {
     }
 
     HttpServletRequest httpReq = (HttpServletRequest) request;
-    String path = httpReq.getRequestURI();
-    String bodyPartJSP = settings.getString("bodypart.jsp");
-
-    // Only process JSP pages and ignore specific technical pages.
-    TrackableContent content = contentProvider.get(httpReq);
-    boolean isBodyPart = path.contains(bodyPartJSP);
-    boolean isTrackableContent = content.isContent();
-
-    if (!isBodyPart && !isTrackableContent) {
+    Optional<TrackedPage> trackedPage = getTrackedPage(httpReq);
+    if (trackedPage.isEmpty()) {
       chain.doFilter(request, response);
       return;
     }
@@ -100,14 +106,56 @@ public class MatomoInjectionFilter implements Filter {
         new ContentResponseWrapper((HttpServletResponse) response);
     chain.doFilter(request, responseWrapper);
 
-    String matomoScript = MatomoScriptBuilder.build(httpReq, content, getCurrentUserId(httpReq),
-        matomoUrl, settings.getString("matomo.siteId"));
-    String originalContent = injectScript(responseWrapper.toString(), matomoScript, isBodyPart);
+    String content = withTrackingScript(responseWrapper.toString(), httpReq, trackedPage.get());
 
-    // Write the modified content back to the original response output stream.
-    byte[] bytes = originalContent.getBytes(response.getCharacterEncoding());
+    // Write the content back to the original response output stream.
+    byte[] bytes = content.getBytes(response.getCharacterEncoding());
     response.setContentLength(bytes.length);
     response.getOutputStream().write(bytes);
+  }
+
+  /**
+   * Gets the page to track for the specified request, if any: either the body part of the look,
+   * or a page in which a trackable content is viewed. If the page cannot be determined, the error
+   * is logged and the request isn't tracked.
+   * @param request the incoming request.
+   * @return optionally the page to track.
+   */
+  private Optional<TrackedPage> getTrackedPage(HttpServletRequest request) {
+    try {
+      boolean isBodyPart = request.getRequestURI().contains(settings.getString("bodypart.jsp"));
+      TrackableContent content = contentProvider.get(request);
+      return isBodyPart || content.isContent() ?
+          Optional.of(new TrackedPage(content, isBodyPart)) :
+          Optional.empty();
+    } catch (RuntimeException e) {
+      SilverLogger.getLogger(this)
+          .error("Matomo tracking of the request {0} failed; the request isn't tracked",
+              new Object[]{request.getRequestURI()}, e);
+      return Optional.empty();
+    }
+  }
+
+  /**
+   * Injects the Matomo tracking script into the specified content of the tracked page. If the
+   * script cannot be built or injected, the error is logged and the content is left unchanged.
+   * @param content the content generated for the request.
+   * @param request the incoming request.
+   * @param trackedPage the page to track.
+   * @return the content with the tracking script, or the content unchanged on error.
+   */
+  private String withTrackingScript(String content, HttpServletRequest request,
+      TrackedPage trackedPage) {
+    try {
+      String matomoScript = MatomoScriptBuilder.build(request, trackedPage.content(),
+          getCurrentUserId(request), matomoUrl, settings.getString("matomo.siteId"));
+      return injectScript(content, matomoScript, trackedPage.isBodyPart());
+    } catch (RuntimeException e) {
+      SilverLogger.getLogger(this)
+          .error("Matomo script injection for the request {0} failed; the page is served " +
+              "without tracking", new Object[]{request.getRequestURI()}, e);
+      return content;
+    }
   }
 
   /**
@@ -149,6 +197,14 @@ public class MatomoInjectionFilter implements Filter {
     } catch (URISyntaxException e) {
       return null;
     }
+  }
+
+  /**
+   * A page to track.
+   * @param content the content viewed in the page, if any.
+   * @param isBodyPart is the page the body part of the look?
+   */
+  private record TrackedPage(TrackableContent content, boolean isBodyPart) {
   }
 
   public String getCurrentUserId(HttpServletRequest request) {
