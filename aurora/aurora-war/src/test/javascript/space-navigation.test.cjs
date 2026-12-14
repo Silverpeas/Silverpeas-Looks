@@ -30,7 +30,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname,
   '../../main/webapp/look/jsp/js/space-navigation.js'), 'utf8');
 
-function start(enabled) {
+function start(enabled, personalMenuOpen = false) {
   const handlers = new Map();
   const requests = [];
   let visible;
@@ -42,6 +42,7 @@ function start(enabled) {
       navigationSettingsUrl: '/silverpeas/AuroraHomepageContent'
     },
     isConnected: true,
+    querySelector: selector => personalMenuOpen && selector === '#spacePerso.spaceLevelPersoOn' ? {} : null,
     addEventListener: (name, handler) => handlers.set(name, handler)
   };
   const navigation = {
@@ -114,4 +115,16 @@ test('a late response cannot overwrite a newer space or the personal space', asy
 
   layout.enter({contentNotRelatedToSpaceOrPersonalSpace: true});
   assert.equal(layout.visible(), false);
+});
+
+test('empty tree initialization preserves the open personal menu until navigation away', () => {
+  const init = {src: {Init: '1'}, currentSpaceId: '', currentComponentId: ''};
+  for (const open of [true, false]) {
+    const layout = start(true, open);
+    layout.enter({currentSpaceId: '-10', isPersonalSpace: true});
+    layout.enter(init);
+    assert.equal(layout.visible(), open);
+    layout.enter({contentNotRelatedToSpaceOrPersonalSpace: true});
+    assert.equal(layout.visible(), false);
+  }
 });

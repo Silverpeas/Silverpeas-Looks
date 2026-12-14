@@ -66,6 +66,13 @@
     }, 'aurora-space-navigation');
     navigation.addEventListener('start-load', function(event) {
       const context = event.detail.data;
+      // The tree can initialize without a space id after openMySpace has opened the menu.
+      if (activeSpace === '-10' && context.src && context.src.Init === '1' &&
+          !context.currentSpaceId && !context.currentComponentId &&
+          !context.contentNotRelatedToSpaceOrPersonalSpace &&
+          container.querySelector('#spacePerso.spaceLevelPersoOn')) {
+        return;
+      }
       if (context.currentSpaceId || context.contentNotRelatedToSpaceOrPersonalSpace ||
           !context.currentComponentId) {
         activeSpace = context.currentSpaceId || '';
