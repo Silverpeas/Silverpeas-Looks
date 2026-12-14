@@ -39,6 +39,28 @@ class HomepageContentStoreTest {
   Path root;
 
   @Test
+  void bannerAndSidebarShareSpaceSettingsWithoutOverwritingEachOther() throws Exception {
+    var store = new HomepageContentStore(root);
+    var space = new HomepagePage("spaces", "1");
+    var variant = new HomepagePage("spaces", "WA1~34");
+    assertEquals("inherit", store.readBannerNavigation(space));
+    assertTrue(store.saveSpaceNavigation(variant, "collapsed", "direct"));
+    assertEquals("direct", store.readBannerNavigation(space));
+    assertEquals("collapsed", store.readSpaceNavigation(space));
+    assertEquals("inherit", store.readBannerNavigation(new HomepagePage("spaces", "2")));
+    assertFalse(store.saveSpaceNavigation(space, "inherit", null));
+    assertEquals("direct", store.readBannerNavigation(variant));
+    assertFalse(store.saveSpaceNavigation(space, "show", "direct"));
+    assertThrows(IllegalArgumentException.class,
+        () -> store.saveSpaceNavigation(space, "hide", "invalid"));
+    assertEquals("show", store.readSpaceNavigation(space));
+    assertTrue(store.saveSpaceNavigation(space, "show", "dynamic"));
+    assertEquals("dynamic", new HomepageContentStore(root).readBannerNavigation(variant));
+    assertTrue(store.saveSpaceNavigation(space, "inherit", "inherit"));
+    assertFalse(Files.exists(root.resolve("space-navigation/WA1.properties")));
+  }
+
+  @Test
   void storesNavigationBySpaceIndependentlyOfHomepageFilesAndGroups() throws Exception {
     var store = new HomepageContentStore(root);
     var space = new HomepagePage("spaces", "1");
@@ -46,20 +68,20 @@ class HomepageContentStoreTest {
     var otherSpace = new HomepagePage("spaces", "2");
     assertEquals("inherit", store.readSpaceNavigation(space));
 
-    store.saveSpaceNavigation(variant, "show");
+    store.saveSpaceNavigation(variant, "show", null);
     assertFalse(Files.exists(root.resolve("spaces/WA1.properties")));
     var reopened = new HomepageContentStore(root);
     assertEquals("show", reopened.readSpaceNavigation(space));
     assertEquals("inherit", reopened.readSpaceNavigation(otherSpace));
 
-    reopened.saveSpaceNavigation(space, "collapsed");
+    reopened.saveSpaceNavigation(space, "collapsed", null);
     assertEquals("collapsed", store.readSpaceNavigation(variant));
     assertEquals("inherit", store.readSpaceNavigation(otherSpace));
 
-    reopened.saveSpaceNavigation(space, "hide");
-    assertThrows(IllegalArgumentException.class, () -> reopened.saveSpaceNavigation(space, "invalid"));
+    reopened.saveSpaceNavigation(space, "hide", null);
+    assertThrows(IllegalArgumentException.class, () -> reopened.saveSpaceNavigation(space, "invalid", null));
     assertEquals("hide", store.readSpaceNavigation(variant));
-    reopened.saveSpaceNavigation(space, "inherit");
+    reopened.saveSpaceNavigation(space, "inherit", null);
     assertEquals("inherit", store.readSpaceNavigation(variant));
   }
 

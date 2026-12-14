@@ -188,7 +188,7 @@
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <view:includePlugin name="listOfUsersAndGroups"/>
-    <view:script src="/look/jsp/js/homepage-management.js?v=15592-collapse-2"/>
+    <view:script src="/look/jsp/js/homepage-management.js?v=15592-banner-1"/>
     <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout.css?version=15592-drop-v2'/>">
     <title><fmt:message key="look.home.ui.manage.modifier.la.page.daccueil"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v16"/>
@@ -366,7 +366,8 @@
                      aria-labelledby="homepage-settings-title">
               <h2 id="homepage-settings-title"><fmt:message key="look.home.space.settings"/></h2>
               <c:if test="${param.navigationSaved == 'true'}">
-                <p role="status" data-navigation-setting-saved="<c:out value='${homepageBaseOwner}'/>">
+                <p role="status" data-banner-changed="${param.bannerChanged == 'true'}"
+                   data-navigation-setting-saved="<c:out value='${homepageBaseOwner}'/>">
                   <fmt:message key="look.home.space.navigation.saved"/>
                 </p>
               </c:if>
@@ -383,6 +384,21 @@
                       <c:forTokens items="inherit,show,collapsed,hide" delims="," var="visibility">
                         <option value="${visibility}" ${spaceNavigationVisibility == visibility ? 'selected' : ''}>
                           <fmt:message key="look.home.space.navigation.${visibility}"/>
+                        </option>
+                      </c:forTokens>
+                    </select>
+                  </div>
+                </div>
+                <div class="homepage-layout-field">
+                  <label for="space-banner-navigation"><fmt:message key="look.home.space.navigation.banner"/></label>
+                  <div class="homepage-layout-select">
+                    <select id="space-banner-navigation" name="banner">
+                      <option value="inherit" ${bannerNavigation == 'inherit' ? 'selected' : ''}>
+                        <fmt:message key="look.home.space.navigation.inherit"/>
+                      </option>
+                      <c:forTokens items="dynamic,direct" delims="," var="mode">
+                        <option value="${mode}" ${bannerNavigation == mode ? 'selected' : ''}>
+                          <fmt:message key="look.home.space.navigation.banner.${mode}"/>
                         </option>
                       </c:forTokens>
                     </select>

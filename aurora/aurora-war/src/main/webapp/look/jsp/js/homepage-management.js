@@ -26,6 +26,9 @@ whenSilverpeasReady(function() {
   if (!management) { return; }
   const navigationSaved = management.querySelector('[data-navigation-setting-saved]');
   if (navigationSaved) {
+    if (navigationSaved.dataset.bannerChanged === 'true') {
+      window.top.spLayout?.getHeader().load();
+    }
     const navigation = window.top.document.getElementById('sp-layout-body-part-layout-navigation-part');
     navigation?.dispatchEvent(new CustomEvent('aurora-navigation-setting-saved', {
       detail: {

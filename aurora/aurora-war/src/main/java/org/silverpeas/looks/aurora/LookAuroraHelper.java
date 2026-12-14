@@ -2,6 +2,8 @@ package org.silverpeas.looks.aurora;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import org.silverpeas.looks.aurora.homepage.HomepageContentStore;
+import org.silverpeas.looks.aurora.homepage.HomepagePage;
+import java.io.IOException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -198,7 +200,15 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
 
   private BannerMainItem getBannerMainItem(String spaceId) {
     OrganizationController oc = getOrganisationController();
-    return new BannerMainItem(oc.getSpaceInstLightById(spaceId));
+    String mode = "inherit";
+    try {
+      mode = HomepageContentStore.forInstallation()
+          .readBannerNavigation(new HomepagePage("spaces", spaceId));
+    } catch (IOException e) {
+      SilverLogger.getLogger(this).error(e);
+    }
+    return new BannerMainItem(oc.getSpaceInstLightById(spaceId), mode,
+        settings.isDisplayMenuSubElements(), settings.isDisplayMegaMenu());
   }
 
   private List<String> getExplicitlyDefinedSpaceIds() {

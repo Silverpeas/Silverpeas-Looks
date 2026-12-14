@@ -294,7 +294,7 @@
         });
 
         <c:choose>
-        <c:when test="${settings.displayMenuSubElements}">
+        <c:when test="${mainItems.stream().anyMatch(item -> item.dynamic)}">
         smartMenuPromise.then(function() {
           setTimeout(function() {
             $('#main-menu').smartmenus({
@@ -522,7 +522,8 @@
             </c:if>
             <c:forEach var="item" items="${mainItems}">
               <view:map spaceId="${item.space.id}" displayAppsFirst="${settings.displayMenuAppsFirst}"
-                        displayAppIcon="${settings.displayMenuAppIcons}" megaMenu="${settings.displayMegaMenu}"
+                        displayAppIcon="${settings.displayMenuAppIcons}" megaMenu="${item.megaMenu}"
+                        skipSubSpaces="${not item.dynamic}" skipComponents="${not item.dynamic}"
                         callbackJSForMainSpace="goToMainSpace" callbackJSForSubspaces="goToSpace" callbackJSForApps="goToSpaceApp"
                         forceHidingComponents="true"/>
             </c:forEach>

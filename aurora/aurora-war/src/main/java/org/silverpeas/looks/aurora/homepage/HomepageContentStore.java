@@ -2375,18 +2375,40 @@ public class HomepageContentStore {
     };
   }
 
-  synchronized void saveSpaceNavigation(HomepagePage page, String visibility) throws IOException {
+  public String readBannerNavigation(HomepagePage page) throws IOException {
+    return readProperties(spaceNavigationPath(page)).getProperty("banner", "inherit");
+  }
+
+  synchronized boolean saveSpaceNavigation(HomepagePage page, String visibility, String banner)
+      throws IOException {
     if (visibility == null ||
         !java.util.Set.of("inherit", "show", "collapsed", "hide").contains(visibility)) {
       throw new IllegalArgumentException("Invalid space navigation visibility");
     }
+    if (banner != null && !java.util.Set.of("inherit", "dynamic", "direct").contains(banner)) {
+      throw new IllegalArgumentException("Invalid banner navigation");
+    }
     Path file = spaceNavigationPath(page);
-    if ("inherit".equals(visibility)) {
+    var settings = readProperties(file);
+    String previous = settings.getProperty("banner", "inherit");
+    updateNavigationSetting(settings, "visibility", visibility);
+    // Forms opened before the upgrade only submit the sidebar setting.
+    if (banner != null) {
+      updateNavigationSetting(settings, "banner", banner);
+    }
+    if (settings.isEmpty()) {
       Files.deleteIfExists(file);
     } else {
-      var settings = new Properties();
-      settings.setProperty("visibility", visibility);
       saveProperties(file, settings);
+    }
+    return banner != null && !previous.equals(banner);
+  }
+
+  private static void updateNavigationSetting(Properties settings, String key, String value) {
+    if ("inherit".equals(value)) {
+      settings.remove(key);
+    } else {
+      settings.setProperty(key, value);
     }
   }
 

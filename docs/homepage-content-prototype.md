@@ -342,6 +342,22 @@ sources ne sont pas supprimées. Une ancienne fenêtre d’édition ne peut pas 
 le widget supprimé. L’action POST applique les mêmes droits et protections CSRF que
 l’enregistrement et vérifie la révision avant de retirer le widget.
 
+### Navigation horizontale du bandeau
+
+Dans **Paramètres** de la page d’accueil d’un espace, **Navigation horizontale**
+s’applique à son entrée principale dans le bandeau, pour tous les publics.
+Le réglage ne crée pas d’entrée supplémentaire et ne modifie pas les droits d’accès.
+
+- **Utiliser le réglage global** suit `banner.subElements` du skin (activé par défaut).
+- **Afficher le sous-menu dynamique** active le sous-menu pour cette entrée,
+  même si le skin le désactive par défaut. Le style suit `banner.menu.mega`.
+- **Accéder directement à la page d’accueil** conserve le lien et retire le
+  sous-menu, y compris en mode méga-menu.
+
+Pour désactiver les sous-menus sur tout le bandeau, définir
+`banner.subElements = false` et laisser les espaces sur le réglage global.
+Le volet latéral conserve son propre réglage.
+
 ### Navigation des espaces
 
 Le type `navigation` est réservé aux pages d’accueil d’espace, dans le catalogue et

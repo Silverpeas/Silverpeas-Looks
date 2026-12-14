@@ -616,10 +616,12 @@ public class HomepageContentServlet extends HttpServlet {
     } else if (OrganizationController.get().getSpaceInstLightById(page.owner()) == null) {
       response.sendError(HttpServletResponse.SC_NOT_FOUND);
     } else {
-      store.saveSpaceNavigation(page, request.getParameter("visibility"));
+      boolean bannerChanged = store.saveSpaceNavigation(page, request.getParameter("visibility"),
+          request.getParameter("banner"));
       response.sendRedirect(request.getContextPath() +
           "/AuroraHomepageContent?action=manage&kind=spaces&owner=" + encode(page.reference()) +
-          "&language=" + encode(request.getParameter("language")) + "&navigationSaved=true");
+          "&language=" + encode(request.getParameter("language")) + "&navigationSaved=true" +
+          (bannerChanged ? "&bannerChanged=true" : ""));
     }
   }
 
@@ -1224,6 +1226,7 @@ public class HomepageContentServlet extends HttpServlet {
         request.setAttribute("appearances", appearanceChoices);
         if ("spaces".equals(page.kind())) {
           request.setAttribute("spaceNavigationVisibility", store.readSpaceNavigation(page));
+          request.setAttribute("bannerNavigation", store.readBannerNavigation(page));
         }
         request.setAttribute("homepageContentWidth", store.readContentWidth(page));
         request.setAttribute("homepageContentMaxWidth", store.readContentMaxWidth(page));
