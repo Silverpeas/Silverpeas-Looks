@@ -28,7 +28,10 @@ whenSilverpeasReady(function() {
   if (navigationSaved) {
     const navigation = window.top.document.getElementById('sp-layout-body-part-layout-navigation-part');
     navigation?.dispatchEvent(new CustomEvent('aurora-navigation-setting-saved', {
-      detail: navigationSaved.dataset.navigationSettingSaved
+      detail: {
+        owner: navigationSaved.dataset.navigationSettingSaved,
+        visibility: management.querySelector('#space-navigation-visibility').value
+      }
     }));
   }
   const tabList = management.querySelector('[data-management-tabs]');

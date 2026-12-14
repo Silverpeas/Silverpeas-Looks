@@ -52,6 +52,10 @@ class HomepageContentStoreTest {
     assertEquals("show", reopened.readSpaceNavigation(space));
     assertEquals("inherit", reopened.readSpaceNavigation(otherSpace));
 
+    reopened.saveSpaceNavigation(space, "collapsed");
+    assertEquals("collapsed", store.readSpaceNavigation(variant));
+    assertEquals("inherit", store.readSpaceNavigation(otherSpace));
+
     reopened.saveSpaceNavigation(space, "hide");
     assertThrows(IllegalArgumentException.class, () -> reopened.saveSpaceNavigation(space, "invalid"));
     assertEquals("hide", store.readSpaceNavigation(variant));

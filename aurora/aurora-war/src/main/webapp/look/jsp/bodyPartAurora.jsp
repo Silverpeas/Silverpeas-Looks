@@ -89,5 +89,5 @@
       <iframe src="${frameURL}" id="MyMain" name="MyMain" width="100%" height="100%" title=""></iframe>
     </div>
   </div>
-  <view:script src="/look/jsp/js/space-navigation.js"/>
+  <view:script src="/look/jsp/js/space-navigation.js?v=15592-collapse-2"/>
 </c:if>

@@ -28,13 +28,22 @@
     const container = navigation.getContainer();
     const {navigationEnabled, navigationParameters, navigationSettingsUrl} = container.dataset;
     const enabledByDefault = navigationEnabled === 'true';
+    const toggles = body.getToggles();
     let visible = false;
+    // Only the collapsed mode keeps a temporary user choice within a space.
+    let folded = null;
     let activeSpace = '';
     let revision = 0;
 
-    function display(show) {
+    function display(show, collapseByDefault = false) {
+      folded = collapseByDefault ? (folded ?? true) : null;
       visible = show;
-      if (show) {
+      if (folded) {
+        navigation.hide(false);
+        toggles.showNavigationToggle();
+        toggles.navigationToggle.reduce();
+      } else if (show) {
+        toggles.navigationToggle.enlarge();
         navigation.show();
       } else {
         navigation.hide(true);
@@ -47,23 +56,49 @@
       url.search = new URLSearchParams({action: 'spaceNavigation', kind: 'spaces', owner: spaceId});
       let setting = 'inherit';
       try {
-        const response = await fetch(url);
+        const response = await fetch(url, {cache: 'no-store'});
         if (response.ok) {
-          setting = await response.text();
+          setting = (await response.text()).trim();
         }
       } catch {
         // Keep the skin setting if the space setting is temporarily unavailable.
       }
       if (current === revision && container.isConnected) {
+        applyVisibility(setting);
+      }
+    }
+
+    function applyVisibility(setting) {
+      if (setting === 'collapsed') {
+        display(true, true);
+      } else {
         display(setting === 'show' || (setting !== 'hide' && enabledByDefault));
       }
     }
 
+    function spaceKey(id) {
+      return String(id).replace(/^WA/, '');
+    }
+
+    // Record the user's intent before the platform handles the click and emits 'show'.
+    toggles.getContainer().addEventListener('click', function(event) {
+      if (folded !== null && event.target.closest('#navigation-toggle')) {
+        folded = navigation.isShown();
+      }
+    }, true);
+    // Core refreshes the toggle after each content load and hides it for a closed pane.
+    body.getContent().addEventListener('load', function() {
+      if (folded) {
+        toggles.showNavigationToggle();
+      }
+    }, 'aurora-space-navigation-content');
     navigation.addEventListener('show', function() {
-      if (!visible) {
+      if (folded) {
+        navigation.hide(false);
+      } else if (!visible) {
         navigation.hide(true);
       }
-    }, 'aurora-space-navigation');
+    }, 'aurora-space-navigation-show');
     navigation.addEventListener('start-load', function(event) {
       const context = event.detail.data;
       // The tree can initialize without a space id after openMySpace has opened the menu.
@@ -73,9 +108,13 @@
           container.querySelector('#spacePerso.spaceLevelPersoOn')) {
         return;
       }
+      const previousSpace = activeSpace;
       if (context.currentSpaceId || context.contentNotRelatedToSpaceOrPersonalSpace ||
           !context.currentComponentId) {
         activeSpace = context.currentSpaceId || '';
+      }
+      if (spaceKey(activeSpace) !== spaceKey(previousSpace)) {
+        folded = null;
       }
       if (context.isPersonalSpace || activeSpace === '-10') {
         ++revision;
@@ -89,8 +128,13 @@
     }, 'aurora-space-navigation');
 
     container.addEventListener('aurora-navigation-setting-saved', function(event) {
-      if (activeSpace.replace(/^WA/, '') === event.detail.replace(/^WA/, '')) {
-        applySpaceSetting(activeSpace);
+      const {owner, visibility} = event.detail;
+      if (spaceKey(activeSpace) === spaceKey(owner)) {
+        // The redirected management page already contains the persisted value.
+        // Ignore any read started before the save.
+        ++revision;
+        folded = null;
+        applyVisibility(visibility);
       }
     });
     navigation.load(JSON.parse(navigationParameters));

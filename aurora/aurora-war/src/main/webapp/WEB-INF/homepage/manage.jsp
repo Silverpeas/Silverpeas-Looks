@@ -188,7 +188,7 @@
   <view:sp-head-part>
     <script src="<c:url value='/look/jsp/js/homepage-messages.js'/>"></script>
     <view:includePlugin name="listOfUsersAndGroups"/>
-    <view:script src="/look/jsp/js/homepage-management.js?v=15592-space-navigation"/>
+    <view:script src="/look/jsp/js/homepage-management.js?v=15592-collapse-2"/>
     <link rel="stylesheet" href="<c:url value='/look/jsp/css/homepage-layout.css?version=15592-drop-v2'/>">
     <title><fmt:message key="look.home.ui.manage.modifier.la.page.daccueil"/></title>
     <view:link href="/look/jsp/css/homepage-content.css?version=15592-layout-v16"/>
@@ -380,7 +380,7 @@
                   <label for="space-navigation-visibility"><fmt:message key="look.home.space.navigation"/></label>
                   <div class="homepage-layout-select">
                     <select id="space-navigation-visibility" name="visibility">
-                      <c:forTokens items="inherit,show,hide" delims="," var="visibility">
+                      <c:forTokens items="inherit,show,collapsed,hide" delims="," var="visibility">
                         <option value="${visibility}" ${spaceNavigationVisibility == visibility ? 'selected' : ''}>
                           <fmt:message key="look.home.space.navigation.${visibility}"/>
                         </option>

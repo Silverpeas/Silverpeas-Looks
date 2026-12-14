@@ -2369,13 +2369,15 @@ public class HomepageContentStore {
   String readSpaceNavigation(HomepagePage page) throws IOException {
     return switch (readProperties(spaceNavigationPath(page)).getProperty("visibility", "")) {
       case "show" -> "show";
+      case "collapsed" -> "collapsed";
       case "hide" -> "hide";
       default -> "inherit";
     };
   }
 
   synchronized void saveSpaceNavigation(HomepagePage page, String visibility) throws IOException {
-    if (visibility == null || !java.util.Set.of("inherit", "show", "hide").contains(visibility)) {
+    if (visibility == null ||
+        !java.util.Set.of("inherit", "show", "collapsed", "hide").contains(visibility)) {
       throw new IllegalArgumentException("Invalid space navigation visibility");
     }
     Path file = spaceNavigationPath(page);

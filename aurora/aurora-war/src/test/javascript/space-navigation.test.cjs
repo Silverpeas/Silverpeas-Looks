@@ -35,6 +35,16 @@ function start(enabled, personalMenuOpen = false) {
   const requests = [];
   let visible;
   let loaded;
+  let toggleVisible;
+  let reduced;
+  const toggles = {
+    getContainer: () => container,
+    showNavigationToggle: () => { toggleVisible = true; },
+    navigationToggle: {
+      reduce: () => { reduced = true; },
+      enlarge: () => { reduced = false; }
+    }
+  };
   const container = {
     dataset: {
       navigationEnabled: String(enabled),
@@ -49,16 +59,23 @@ function start(enabled, personalMenuOpen = false) {
     getContainer: () => container,
     addEventListener: (name, handler) => handlers.set(name, handler),
     load: params => { loaded = params.privateDomain; },
+    isShown: () => visible,
     show() {
       visible = true;
       handlers.get('show')();
+      if (visible) toggleVisible = true;
     },
     hide(withToggle) {
-      assert.equal(withToggle, true);
+      if (withToggle) toggleVisible = false;
       visible = false;
     }
   };
-  const body = {getNavigation: () => navigation, ready: callback => callback()};
+  const body = {
+    getNavigation: () => navigation,
+    getToggles: () => toggles,
+    getContent: () => container,
+    ready: callback => callback()
+  };
   vm.runInNewContext(source, {
     spLayout: {getBody: () => body},
     document: {baseURI: 'http://localhost/silverpeas/Main'},
@@ -72,9 +89,22 @@ function start(enabled, personalMenuOpen = false) {
   return {
     requests,
     visible: () => visible,
+    toggleVisible: () => toggleVisible,
+    reduced: () => reduced,
+    contentLoaded() {
+      toggleVisible = visible;
+      handlers.get('load')();
+    },
+    toggle() {
+      handlers.get('click')({target: {closest: selector => selector === '#navigation-toggle'}});
+      if (visible) navigation.hide(false);
+      else navigation.show();
+    },
     forceShow: () => navigation.show(),
     enter: data => handlers.get('start-load')({detail: {data}}),
-    saved: detail => handlers.get('aurora-navigation-setting-saved')({detail})
+    saved: (owner, visibility) => handlers.get('aurora-navigation-setting-saved')({
+      detail: {owner, visibility}
+    })
   };
 }
 
@@ -95,8 +125,7 @@ test('space settings override either global value and apply to the selected appl
   await respond(enabled.requests[0], 'hide');
   enabled.forceShow();
   assert.equal(enabled.visible(), false);
-  enabled.saved('1');
-  await respond(enabled.requests[1], 'inherit');
+  enabled.saved('1', 'inherit');
   assert.equal(enabled.visible(), true);
 });
 
@@ -127,4 +156,49 @@ test('empty tree initialization preserves the open personal menu until navigatio
     layout.enter({contentNotRelatedToSpaceOrPersonalSpace: true});
     assert.equal(layout.visible(), false);
   }
+});
+
+test('collapsed keeps the toggle and respects manual changes until leaving the space', async () => {
+  const layout = start(false);
+  layout.enter({currentSpaceId: 'WA1'});
+  await respond(layout.requests[0], 'collapsed');
+  layout.forceShow();
+  layout.contentLoaded();
+  assert.equal(layout.visible(), false);
+  assert.equal(layout.toggleVisible(), true);
+  assert.equal(layout.reduced(), true);
+  layout.toggle();
+  assert.equal(layout.visible(), true);
+  layout.enter({currentSpaceId: '1', currentComponentId: 'kmelia2'});
+  await respond(layout.requests[1], 'collapsed');
+  assert.equal(layout.visible(), true);
+  layout.toggle();
+  layout.contentLoaded();
+  assert.equal(layout.visible(), false);
+  assert.equal(layout.toggleVisible(), true);
+  layout.toggle();
+  layout.enter({currentSpaceId: 'WA2'});
+  await respond(layout.requests[2], 'show');
+  assert.equal(layout.reduced(), false);
+  layout.enter({currentSpaceId: 'WA1'});
+  await respond(layout.requests[3], 'collapsed');
+  assert.equal(layout.visible(), false);
+  layout.saved('1', 'hide');
+  assert.equal(layout.toggleVisible(), false);
+});
+
+test('saving overrides a pending read and ignores changes in another space', async () => {
+  const layout = start(true);
+  layout.enter({currentSpaceId: 1});
+  layout.saved('WA1', 'collapsed');
+  assert.equal(layout.visible(), false);
+  assert.equal(layout.toggleVisible(), true);
+  assert.equal(layout.requests.length, 1);
+  await respond(layout.requests[0], 'show');
+  layout.saved('WA2', 'show');
+  assert.equal(layout.visible(), false);
+  layout.toggle();
+  assert.equal(layout.visible(), true);
+  layout.saved('WA1', 'collapsed');
+  assert.equal(layout.visible(), false);
 });
