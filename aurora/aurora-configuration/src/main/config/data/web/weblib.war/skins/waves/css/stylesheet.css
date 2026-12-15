@@ -643,7 +643,7 @@ img[src*="activComponent.gif"] {
 	color: var(--color-flashy-principale);
 }
 
-#spaces .spaceLevel1On .browseSpace .browseSpace {
+#spaces .spaceLevel1On .browseSpace > .contentSpace {
 	padding-left: var(--sp-font-size);
 }
 
