@@ -129,6 +129,25 @@ class HomepageMobileResourceTest {
   }
 
   @Test
+  void mobileDelegatedNewsChecksViewerAccessBeforeReadingPublication() {
+    var organization = mock(OrganizationController.class);
+    var service = mock(org.silverpeas.components.delegatednews.service.DelegatedNewsService.class);
+    var item = mock(org.silverpeas.components.delegatednews.model.DelegatedNews.class);
+    when(item.getInstanceId()).thenReturn("quickinfo12");
+    when(service.getAllValidDelegatedNews()).thenReturn(List.of(item));
+    try (var organizations = mockStatic(OrganizationController.class);
+         var services = mockStatic(org.silverpeas.components.delegatednews.service.DelegatedNewsService.class)) {
+      organizations.when(OrganizationController::get).thenReturn(organization);
+      services.when(org.silverpeas.components.delegatednews.service.DelegatedNewsService::get)
+          .thenReturn(service);
+      var config = new HomepageContentStore.NewsConfiguration("delegated", 2, false, "LIST", true, "");
+      assertTrue(org.silverpeas.looks.aurora.LookAuroraHelper.readNewsFromSources(config, "4").isEmpty());
+      verify(organization).isComponentAvailableToUser("quickinfo12", "4");
+      verify(item, org.mockito.Mockito.never()).getPublicationDetail();
+    }
+  }
+
+  @Test
   void includesAndSanitizesHtmlFromAddons(@TempDir Path directory) {
     var page = new HomepagePage("spaces", "WA23");
     var first = new HomepageContentStore.Widget("addon-1",

@@ -80,7 +80,8 @@
         <viewTags:displayHomepageMedias hideTitle="${not widget.titleVisible}" showMediaNames="${widget.mediaConfiguration.showMediaNames}" display="${widget.mediaConfiguration.display}" medias="${requestScope.homepageMedias[widget.id]}" title="${empty widget.title ? defaultWidgetTitle : widget.title}" id="homepage-widget-${widget.id}"/>
       </c:when>
       <c:when test="${widget.type == 'news'}">
-        <viewTags:displayNews hideTitle="${not widget.titleVisible}" listOfNews="${news[widget.id]}" id="homepage-widget-${widget.id}" title="${widget.title}" spaceId="${homepageKind == 'spaces' ? homepageBaseOwner : ''}" showMoreNews="${widget.newsConfiguration.showMoreNews}" showAllNews="${widget.newsConfiguration.showAllNews}" includeSubspaces="${widget.newsConfiguration.includeSubspaces}"/>
+        <viewTags:displayNews delegatedNews="${widget.newsConfiguration.delegated}"
+            hideTitle="${not widget.titleVisible}" listOfNews="${news[widget.id]}" id="homepage-widget-${widget.id}" title="${widget.title}" spaceId="${homepageKind == 'spaces' ? homepageBaseOwner : ''}" showMoreNews="${widget.newsConfiguration.showMoreNews}" showAllNews="${widget.newsConfiguration.showAllNews}" includeSubspaces="${widget.newsConfiguration.includeSubspaces}"/>
       </c:when>
       <c:when test="${widget.type == 'publications'}">
         <fmt:message var="defaultWidgetTitle" key="look.home.widget.defaultTitle.publications" bundle="${widgetTitleBundle}"/>

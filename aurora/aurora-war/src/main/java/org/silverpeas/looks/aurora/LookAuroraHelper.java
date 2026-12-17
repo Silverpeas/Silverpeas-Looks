@@ -431,16 +431,20 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return delegatedNews;
   }
   private List<News> getDelegatedNews() {
+    return getDelegatedNews(delegatedNewsService, getOrganisationController(), getUserId());
+  }
+
+  private static List<News> getDelegatedNews(DelegatedNewsService service,
+      OrganizationController organization, String userId) {
     List<News> news = new ArrayList<>();
-    List<DelegatedNews> delegatedNews = delegatedNewsService.getAllValidDelegatedNews();
+    List<DelegatedNews> delegatedNews = service.getAllValidDelegatedNews();
     for (DelegatedNews delegated : delegatedNews) {
-      if (delegated != null && isComponentAvailable(delegated.getInstanceId())) {
+      if (delegated != null && organization.isComponentAvailableToUser(delegated.getInstanceId(), userId)
+          && delegated.getPublicationDetail() != null) {
         News aNews = new News(delegated.getPublicationDetail());
-        if (delegated.getPublicationDetail() != null) {
-          aNews.setPublicationId(delegated.getPublicationDetail().getId());
-          aNews.setComponentInstanceId(delegated.getPublicationDetail().getInstanceId());
-          news.add(aNews);
-        }
+        aNews.setPublicationId(delegated.getPublicationDetail().getId());
+        aNews.setComponentInstanceId(delegated.getPublicationDetail().getInstanceId());
+        news.add(aNews);
       }
     }
     return news;
@@ -1207,13 +1211,20 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
 
   public static NewsList readNewsFromSources(HomepageContentStore.NewsConfiguration configuration,
       String userId) {
-    var organization = org.silverpeas.core.admin.service.OrganizationController.get();
-    var sources = List.of(configuration.source().split("\\s+"));
-    var allowed = Arrays.asList(organization.getComponentIdsForUser(userId, QUICKINFO));
-    var ids = sources.contains("*") ? allowed :
-        sources.stream().filter(allowed::contains).distinct().toList();
-    var news = configuration.enabled() ? getNewsByComponentIds(ids, configuration.importantOnly()) :
-        List.<News>of();
+    if (!configuration.enabled()) {
+      return new NewsList(List.of(), null);
+    }
+    var organization = OrganizationController.get();
+    List<News> news;
+    if (configuration.isDelegated()) {
+      news = getDelegatedNews(DelegatedNewsService.get(), organization, userId);
+    } else {
+      var sources = List.of(configuration.source().split("\\s+"));
+      var allowed = Arrays.asList(organization.getComponentIdsForUser(userId, QUICKINFO));
+      var ids = sources.contains("*") ? allowed :
+          sources.stream().filter(allowed::contains).distinct().toList();
+      news = getNewsByComponentIds(ids, configuration.importantOnly());
+    }
     return new NewsList(configuration.size() >= 0 && news.size() > configuration.size()
         ? news.subList(0, configuration.size()) : news, null);
   }

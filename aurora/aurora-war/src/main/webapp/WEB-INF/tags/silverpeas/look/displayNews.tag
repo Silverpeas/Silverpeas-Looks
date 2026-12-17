@@ -30,7 +30,8 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 
 <c:set var="settings" value="${lookHelper.lookSettings}"/>
-<c:set var="delegated" value="${settings.delegatedNews}"/>
+<%@ attribute name="delegatedNews" required="false" type="java.lang.Boolean" %>
+<c:set var="delegated" value="${delegatedNews == null ? settings.delegatedNews : delegatedNews}"/>
 
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 

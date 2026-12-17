@@ -35,6 +35,17 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class HomepageWidgetsTest {
+  @Test
+  void newsDelegationUsesWidgetSourceAndToleratesMissingLegacySetting() {
+    var bundle = mock(org.silverpeas.kernel.bundle.SettingBundle.class);
+    when(bundle.getString("home.news", "")).thenReturn("", "delegated");
+    var settings = new org.silverpeas.looks.aurora.LookSettings(bundle);
+    assertFalse(settings.isDelegatedNews());
+    assertTrue(settings.isDelegatedNews());
+    assertTrue(new HomepageContentStore.NewsConfiguration("delegated", 3, false, "LIST", true, "").isDelegated());
+    assertFalse(new HomepageContentStore.NewsConfiguration("*", 3, false, "LIST", true, "").isDelegated());
+  }
+
   @TempDir Path root;
   private final HomepagePage page = new HomepagePage("skins", "waves");
 

@@ -1524,6 +1524,7 @@ public class HomepageContentStore {
         boolean enabled, String revision) {
       this(source, size, importantOnly, rendering, enabled, revision, true, true);
     }
+    public boolean isDelegated() { return "delegated".equals(source); }
     public boolean isShowMoreNews() { return showMoreNews; }
     public boolean isShowAllNews() { return showAllNews; }
     public boolean isIncludeSubspaces() { return includeSubspaces; }
