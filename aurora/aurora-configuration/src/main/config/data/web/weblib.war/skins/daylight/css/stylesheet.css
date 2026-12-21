@@ -696,6 +696,17 @@ img[src*="activComponent.gif"] {
 }
 
 /* GENERAL WINDOW TEMPLATE*/
+
+#sp-layout-main {
+  height: 100vh;
+  overflow: clip;
+}
+
+#sp-layout-main:has(#sp-layout-header-part .ticker-wrapper) #sp-layout-body-part,
+#sp-layout-main:has(#sp-layout-header-part .ticker-wrapper) #sp-layout-body-part-layout {
+  height: calc(100vh - 140px - 2rem - 1px) !important;
+}
+
 #sp-layout-header-part {
   background-color: var(--colorFond-url);
   height: 140px;
