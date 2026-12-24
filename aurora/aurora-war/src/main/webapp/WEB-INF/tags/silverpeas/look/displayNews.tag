@@ -30,10 +30,12 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 
 <c:set var="settings" value="${lookHelper.lookSettings}"/>
-<c:set var="delegated" value="${settings.delegatedNews}"/>
+<%@ attribute name="delegatedNews" required="false" type="java.lang.Boolean" %>
+<c:set var="delegated" value="${delegatedNews == null ? settings.delegatedNews : delegatedNews}"/>
 
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="listOfNews"
               required="true"
               type="org.silverpeas.looks.aurora.NewsList" %>
@@ -42,69 +44,98 @@
               required="false"
               type="java.lang.String" %>
 
+<%@ attribute name="title" required="false" type="java.lang.String" %>
+<%@ attribute name="showMoreNews" required="false" type="java.lang.Boolean" %>
+<%@ attribute name="showAllNews" required="false" type="java.lang.Boolean" %>
+<%@ attribute name="includeSubspaces" required="false" type="java.lang.Boolean" %>
+<view:script src="/look/jsp/js/homepage-news-display.js?version=15592-news-v5"/>
+
 <c:set var="imageSize" value="${listOfNews.imageSize}"/>
-<c:set var="carousel" value="${listOfNews.renderingType.carousel}"/>
+<c:set var="manualSlider" value="${listOfNews.renderingType.slider}"/>
+<c:set var="carousel" value="${listOfNews.renderingType.carousel or manualSlider}"/>
+<fmt:message var="previousNews" key="look.home.news.slider.previous"/>
+<fmt:message var="nextNews" key="look.home.news.slider.next"/>
 
 <c:if test="${empty id}">
   <c:set var="id" value="carrousel-actualite"/>
 </c:if>
 
+<%@ attribute name="spaceId" required="false" type="java.lang.String" %>
+<c:url var="homepageMoreUrl" value="/look/jsp/listOfAppsNews.jsp">
+  <c:if test="${not empty spaceId}">
+    <c:param name="SpaceId" value="${spaceId}"/>
+    <c:if test="${includeSubspaces}"><c:param name="includeSubspaces" value="true"/></c:if>
+  </c:if>
+  <c:param name="delegated" value="${delegated}"/>
+</c:url>
+
 <fmt:message var="labelNews" key="look.home.news"/>
 <fmt:message var="labelNewsMore" key="look.home.news.more"/>
 <fmt:message var="labelDelegatedNewsMore" key="look.delegated.news.all"/>
 
-<c:set var="newsClass" value="list-news"/>
+<c:set var="newsClass" value="${listOfNews.renderingType.cards ? 'homepage-news-cards' : 'list-news'}"/>
 <c:if test="${carousel}">
   <c:set var="newsClass" value="rslides"/>
 </c:if>
 
 <c:if test="${not empty listOfNews.news}">
-  <div class="secteur-container" id="${id}">
-    <h4>${labelNews}</h4>
-    <ul class="${newsClass}" id="slider">
-      <c:forEach var="news" items="${listOfNews.news}">
-        <c:set var="tpCSS" value="${news.taxonomyPositionAsString}"/>
-        <li class="news-${news.appShortcut.target} ${tpCSS}">
-          <a class="sp-permalink" href="${news.permalink}">
-            <c:choose>
-              <c:when test="${not empty news.thumbnailURL}">
-                <view:image src="${news.thumbnailURL}" alt="" size="${imageSize}"/>
-              </c:when>
-              <c:otherwise>
-                <view:image src="/look/jsp/imgDesign/emptyNews.png" alt="" />
-              </c:otherwise>
-            </c:choose>
-          </a>
-          <div class="caption">
-            <h2><a class="sp-permalink" href="${news.permalink}">${news.title}</a></h2>
-            <p>
-              <span class="news-date"><view:formatDate value="${news.date}"/></span>
-              <view:componentPath componentId="${news.news.componentInstanceId}" includeComponent="false"/>
-              <c:if test="${empty listOfNews.uniqueAppURL}">
-                <a class="sp-link" href="${news.appShortcut.url}" title="${labelNewsMore}"><span class="news-app">${news.appShortcut.altText}</span></a>
+  <div class="secteur-container homepage-news ${carousel ? 'homepage-news-carousel' : ''}" id="${id}">
+    <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelNews : title}"/></h4></c:if>
+    <div class="homepage-news-items">
+      <ul class="${newsClass}" data-manual="${manualSlider}"
+          data-previous="<c:out value='${previousNews}'/>" data-next="<c:out value='${nextNews}'/>">
+        <c:forEach var="news" items="${listOfNews.news}">
+          <c:set var="tpCSS" value="${news.taxonomyPositionAsString}"/>
+          <li class="news-${news.appShortcut.target} ${tpCSS}">
+            <a class="sp-permalink" href="${news.permalink}">
+              <c:choose>
+                <c:when test="${not empty news.thumbnailURL}">
+                  <view:image src="${news.thumbnailURL}" alt="" size="${imageSize}"/>
+                </c:when>
+                <c:otherwise>
+                  <view:image src="/look/jsp/imgDesign/emptyNews.png" alt="" />
+                </c:otherwise>
+              </c:choose>
+            </a>
+            <div class="caption">
+              <h2><a class="sp-permalink" href="${news.permalink}">${news.title}</a></h2>
+              <div class="homepage-news-meta">
+                <span class="news-date"><view:formatDate value="${news.date}"/></span>
+                <view:componentPath componentId="${news.news.componentInstanceId}" includeComponent="false"/>
+                <c:if test="${empty listOfNews.uniqueAppURL}">
+                  <a class="sp-link" href="${news.appShortcut.url}" title="${labelNewsMore}"><span class="news-app">${news.appShortcut.altText}</span></a>
+                </c:if>
+              </div>
+              <c:if test="${not empty news.description}">
+                <p class="homepage-news-summary">${news.description}</p>
               </c:if>
-                ${news.description}
-            </p>
-          </div>
-        </li>
-      </c:forEach>
-    </ul>
-    <c:if test="${not empty id}">
+            </div>
+          </li>
+        </c:forEach>
+      </ul>
+      <c:if test="${manualSlider and fn:length(listOfNews.news) gt 1}">
+        <div class="homepage-news-slider-controls" hidden>
+          <span aria-live="polite"></span>
+        </div>
+      </c:if>
+    </div>
+    <c:if test="${not empty id and showAllNews != false}">
       <div id="moreNews-link-page">
         <a title="${labelDelegatedNewsMore}"
-           href="/silverpeas/look/jsp/listOfAppsNews.jsp?delegated=${delegated}"
+           href="<c:out value='${homepageMoreUrl}'/>"
            class="link-more"><span>${labelDelegatedNewsMore}</span></a>
       </div>
     </c:if>
 
-    <c:if test="${not empty listOfNews.buttons}">
+    <c:if test="${showMoreNews != false and not empty listOfNews.buttons}">
       <div class="news-link-taxonomy">
         <c:forEach var="button" items="${listOfNews.buttons}">
           <a title="${labelNewsMore}" href="listOfNews.jsp?TaxonomyPosition=${button.param}&Label=${button.label}" class="link-more ${button.paramAsCSS}">${button.label}</a>
         </c:forEach>
       </div>
     </c:if>
-    <c:choose>
+    <c:if test="${showMoreNews != false}">
+      <c:choose>
       <c:when test="${not empty listOfNews.uniqueAppURL}">
         <a title="${labelNewsMore}" href="${listOfNews.uniqueAppURL}" class="link-more sp-link"><span>${labelNewsMore}</span></a>
       </c:when>
@@ -115,21 +146,8 @@
           </c:forEach>
         </div>
       </c:otherwise>
-    </c:choose>
+      </c:choose>
+    </c:if>
   </div>
-  <script type="text/javascript">
-    whenSilverpeasReady(function() {
-      <c:if test="${carousel}">
-      $("#${id} .rslides#slider").responsiveSlides({
-        auto: true,
-        pager: true,
-        nav: true,
-        speed: 500,
-        pause: true,
-        timeout: 6000,
-        namespace: "centered-btns"
-      });
-      </c:if>
-    });
-  </script>
+
 </c:if>

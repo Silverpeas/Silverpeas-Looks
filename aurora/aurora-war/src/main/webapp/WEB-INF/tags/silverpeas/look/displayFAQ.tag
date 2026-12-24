@@ -29,29 +29,41 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="questions"
               required="true"
               type="org.silverpeas.looks.aurora.Questions" %>
 
+<%@ attribute name="id" type="java.lang.String" required="false" %>
+<%@ attribute name="title" type="java.lang.String" required="false" %>
 <fmt:message var="labelQuestions" key="look.home.faq.title"/>
 <fmt:message var="labelQuestionsPost" key="look.home.faq.post"/>
 <fmt:message var="labelQuestionsMore" key="look.home.faq.more"/>
 
 <c:if test="${not empty questions.list}">
-  <div class="secteur-container faq" id="faq-home">
-    <h4>${labelQuestions}</h4>
-    <div class="FAQ-entry-main-container">
-      <div class="FAQ-entry">
-        <c:forEach var="question" items="${questions.list}">
-          <c:url var="questionURL" value="${question.permalink}"/>
-          <p><a class="sp-permalink" href="${questionURL}">${question.title}</a></p>
-        </c:forEach>
-      </div>
+  <div class="secteur-container homepage-faq faq" id="${empty id ? 'faq-home' : id}">
+    <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelQuestions : title}"/></h4></c:if>
+    <ul class="homepage-faq-questions" role="list">
+      <c:forEach var="question" items="${questions.list}" varStatus="status">
+        <c:url var="questionURL" value="${question.permalink}"/>
+        <li>
+          <a class="sp-permalink homepage-faq-question" href="<c:out value='${questionURL}'/>">
+            <c:if test="${status.first}">
+              <img src="/weblib/skins/waves/imgDesign/deco-faq.png" alt=""
+                   class="homepage-faq-illustration" width="56" height="50"/>
+            </c:if>
+            <span class="homepage-faq-question-title"><c:out value="${question.title}"/></span>
+            <span class="homepage-faq-chevron" aria-hidden="true"></span>
+          </a>
+        </li>
+      </c:forEach>
+    </ul>
+    <div class="homepage-faq-actions">
+      <a class="homepage-faq-action homepage-faq-all" href="${questions.appURL}"><c:out value="${labelQuestionsMore}"/></a>
       <c:if test="${questions.canAskAQuestion}">
         <c:url var="newQuestionURL" value="${questions.requestURL}"/>
-        <a title="${labelQuestionsPost}" href="${newQuestionURL}" class="link-add sp-link"><span>${labelQuestionsPost}</span> </a>
+        <a class="homepage-faq-action" href="${newQuestionURL}"><c:out value="${labelQuestionsPost}"/></a>
       </c:if>
     </div>
-    <a title="${labelQuestionsMore}" href="${questions.appURL}" class="link-more sp-link"><span>${labelQuestionsMore}</span> </a>
   </div>
 </c:if>

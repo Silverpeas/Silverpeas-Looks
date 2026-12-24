@@ -30,24 +30,29 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="newUsers"
               required="true"
               type="org.silverpeas.looks.aurora.NewUsersList" %>
 
+<%@ attribute name="id" type="java.lang.String" required="false" %>
+<%@ attribute name="title" type="java.lang.String" required="false" %>
+<%@ attribute name="presentation" type="java.lang.String" required="false" %>
 <fmt:message var="labelNewUsers" key="look.home.users.new"/>
 
 <c:if test="${not empty newUsers.users}">
-  <div class="secteur-container" id="new-users-home">
-    <h4>${labelNewUsers}</h4>
+  <div class="secteur-container homepage-users ${empty presentation ? '' : 'homepage-configured-users'}" data-presentation="<c:out value='${presentation}'/>" id="${empty id ? 'new-users-home' : id}">
+    <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelNewUsers : title}"/></h4></c:if>
     <div class="new-users-main-container">
       <ul class="new-users-list">
         <c:forEach var="user" items="${newUsers.users}">
           <li>
-            <div class="user-card" rel="${user.id}">
+            <%-- The server owns this markup. Only legacy CKEditor cards need template restoration. --%>
+            <div class="user-card" data-identitycard-version="1" rel="${user.id}">
               <c:if test="${newUsers.avatar}">
                 <div class="avatar"><view:image src="${user.avatar}" alt="avatar" size="x140"/></div>
               </c:if>
-              <span class="field userToZoom" rel="${user.id}">${user.firstName} ${user.lastName}</span>
+              <span class="field userToZoom" rel="${user.id}"><c:out value="${user.firstName}"/> <c:out value="${user.lastName}"/></span>
               <c:forEach var="field" items="${newUsers.fields}">
                 <span class="field ${field}"></span>
               </c:forEach>

@@ -1,0 +1,167 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+body { margin: 0; color: #203831; background: #f4f8f7; font: 1rem/1.45 system-ui, sans-serif; }
+.layout-library { max-width: 80rem; margin: auto; padding: clamp(1rem, 3vw, 2rem); }
+.layout-library h1 { margin: 0 0 1rem; font-size: clamp(1.4rem, 3vw, 2rem); }
+.layout-library h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+.layout-library-columns { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr); gap: 1rem; align-items: start; }
+.layout-library-panel { padding: 1.15rem; border: 1px solid #d2e2dd; border-radius: .75rem; background: white; min-width: 0; }
+.layout-library-list { list-style: none; padding: 0; margin: .75rem 0 0; display: grid; gap: .35rem; }
+.layout-library button, .layout-library input, .layout-library select, .layout-library textarea { font: inherit; color: inherit; }
+.layout-library input:not([type="checkbox"]), .layout-library select, .layout-library textarea, .layout-library button { padding: .4rem .6rem; border: 1px solid #8eaaa1; border-radius: .35rem; background: white; }
+.layout-library button { cursor: pointer; font-weight: 600; }
+.layout-library button:disabled { opacity: .55; cursor: default; }
+.layout-library button[data-save], .layout-library button[data-new] { color: white; background: #20554a; border-color: #20554a; }
+.layout-library button[aria-pressed="true"] { background: #e4f1ee; border-color: #30655a; }
+.layout-library button.layout-library-entry {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: .7rem;
+  width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.layout-library-thumbnail { display: grid; gap: .15rem; }
+.layout-library-diagram { display: grid; gap: var(--homepage-column-gap, 1rem); }
+.layout-library-diagram > span {
+  display: grid;
+  place-items: center;
+  min-height: 2.6rem;
+  padding: .25rem;
+  border: 1px solid #9dcabc;
+  border-radius: .35rem;
+  background: #def0eb;
+  overflow: hidden;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.layout-library-thumbnail .layout-library-diagram { gap: .15rem; }
+.layout-library-thumbnail .layout-library-diagram > span {
+  min-height: .7rem;
+  padding: 0;
+  border-radius: .15rem;
+}
+.layout-library-row {
+  display: grid;
+  gap: .45rem;
+  padding: .65rem;
+  border: 1px solid #c9ded8;
+  border-radius: .55rem;
+  background: white;
+}
+.layout-library-row.is-selected { border-color: #367f6e; }
+.layout-library button.layout-library-row-select {
+  display: grid;
+  gap: .45rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+.layout-library-row-title { font-size: .9rem; font-weight: 600; }
+.layout-library-row-settings { padding-top: .35rem; }
+.layout-library-row-settings input[type="range"] {
+  width: 9rem;
+  max-width: 100%;
+  padding: 0;
+  accent-color: #20554a;
+}
+.layout-library button[data-delete] { color: #8a3026; border-color: #a76960; }
+.layout-library button[data-delete]:hover { background: #f8e6e2; }
+.layout-library [hidden] { display: none; }
+.layout-library form, .layout-library form > label { display: grid; gap: .6rem; }
+.layout-library form > [data-propagate-layout] {
+  display: flex;
+  align-items: baseline;
+}
+.layout-library form > [data-propagate-layout][hidden] { display: none; }
+.layout-library [data-rows] { display: grid; gap: var(--homepage-row-gap, 1rem); }
+.layout-library fieldset { min-width: 0; border: 1px solid #c9ded8; border-radius: .5rem; }
+.layout-library-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin: .35rem 0; }
+.layout-library-controls label { display: grid; gap: .2rem; }
+.layout-library-controls input { width: 4rem; }
+.layout-library-preview { background: #f4f9f7; }
+.layout-library p[role="status"]:empty { display: none; }
+@media (max-width: 680px) {
+  .layout-library-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+.template-library-panel > p { margin-block: .5rem 1rem; }
+.template-library-panel > [role="status"] {
+  padding: .65rem .85rem;
+  border-radius: .4rem;
+  background: #e4f1ee;
+}
+.template-library-list { gap: .6rem; }
+.template-library-item {
+  border: 1px solid #d2e2dd;
+  border-radius: .55rem;
+  overflow-wrap: anywhere;
+}
+.template-library-item > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .65rem 1rem;
+  border-radius: inherit;
+  background: #f4f9f7;
+  cursor: pointer;
+  font-weight: 600;
+}
+.template-library-item > summary::-webkit-details-marker { display: none; }
+.template-library-trash {
+  flex: none;
+  box-sizing: content-box;
+  padding: .35rem;
+  border-radius: .35rem;
+  color: #8a3026;
+}
+.template-library-item > summary:hover .template-library-trash,
+.template-library-item > summary:focus-visible .template-library-trash { background: #f8e6e2; }
+.template-library-delete { padding: .85rem 1rem; border-top: 1px solid #d2e2dd; }
+.template-library-delete p { margin: 0 0 .65rem; }
+.template-library-delete button { color: #8a3026; border-color: #a76960; }
+
+.appearance-library-entry,
+.appearance-library-new {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .55rem .65rem;
+  border: 1px solid #c6ded8;
+  border-radius: .4rem;
+  color: #20554a;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.appearance-library-new { font-weight: 600; }
+.appearance-library-entry:hover,
+.appearance-library-entry[aria-current="page"] { background: #e4f1ee; }
+.appearance-library-entry small { color: #3d6259; }
+.appearance-library-delete { margin-top: 1rem; border-top: 1px solid #d2e2dd; padding-top: 1rem; }
+.appearance-library-delete summary { color: #8a3026; cursor: pointer; }
+.appearance-library-delete svg { vertical-align: middle; }

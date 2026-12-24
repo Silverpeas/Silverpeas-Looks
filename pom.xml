@@ -10,7 +10,7 @@
   </parent>
   
   <artifactId>looks</artifactId>
-  <version>6.5</version>
+  <version>6.5-widgets</version>
   <packaging>pom</packaging>
   <name>Silverpeas Looks</name>
   
@@ -18,7 +18,7 @@
     <connection>scm:git:git@github.com:Silverpeas/Silverpeas-Looks.git</connection>
     <developerConnection>scm:git:git@github.com:Silverpeas/Silverpeas-Looks.git</developerConnection>
     <url>https://github.com/Silverpeas/Silverpeas-Looks</url>
-    <tag>6.5</tag>
+    <tag>6.5-widgets</tag>
   </scm>
 
   <repositories>
@@ -46,9 +46,9 @@
 
   <properties>
     <!-- property used by the CI to both deploy a build version and release the next stable version -->
-    <next.release>6.5</next.release>
+    <next.release>6.5-widgets</next.release>
     <!-- Version of Silverpeas on which it depends -->
-    <silverpeas.version>${project.version}</silverpeas.version>
+    <silverpeas.version>6.5</silverpeas.version>
     <core.version>${silverpeas.version}</core.version>
     <components.version>${silverpeas.version}</components.version>
   </properties>
@@ -145,7 +145,7 @@
           </execution>
         </executions>
         <configuration>
-          <dotGitDirectory>${project.basedir}/.git</dotGitDirectory>
+          <dotGitDirectory>${maven.multiModuleProjectDirectory}/.git</dotGitDirectory>
           <dateFormat>yyyy-MM-dd'T'HH:mm:ssZ</dateFormat>
           <generateGitPropertiesFile>false</generateGitPropertiesFile>
         </configuration>

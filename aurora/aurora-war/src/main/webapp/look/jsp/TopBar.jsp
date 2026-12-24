@@ -89,6 +89,18 @@
     <link href="css/sm-core-css.css" rel="stylesheet" type="text/css" />
     <link href='css/${smartmenusSkin}/${smartmenusSkin}.css' rel='stylesheet' type='text/css' />
 
+    <c:if test="${lookHelper.userDetail.accessAdmin}">
+      <fmt:message var="adminTitle" key="look.home.admin.title"/>
+      <fmt:message var="adminLayouts" key="look.home.admin.layouts"/>
+      <fmt:message var="adminTemplates" key="look.home.admin.templates"/>
+      <fmt:message var="adminAppearances" key="look.home.admin.appearances"/>
+      <span id="aurora-homepage-admin-labels" hidden
+            data-title="<c:out value='${adminTitle}'/>"
+            data-layouts="<c:out value='${adminLayouts}'/>"
+            data-templates="<c:out value='${adminTemplates}'/>"
+            data-appearances="<c:out value='${adminAppearances}'/>"></span>
+      <script defer src="<c:url value='/look/jsp/js/homepage-layout-admin-navigation.js?v=7'/>"></script>
+    </c:if>
     <c:if test="${not empty extraJavascript}">
       <script type="text/javascript" src="${extraJavascript}"></script>
     </c:if>
@@ -282,7 +294,7 @@
         });
 
         <c:choose>
-        <c:when test="${settings.displayMenuSubElements}">
+        <c:when test="${mainItems.stream().anyMatch(item -> item.dynamic)}">
         smartMenuPromise.then(function() {
           setTimeout(function() {
             $('#main-menu').smartmenus({
@@ -510,7 +522,8 @@
             </c:if>
             <c:forEach var="item" items="${mainItems}">
               <view:map spaceId="${item.space.id}" displayAppsFirst="${settings.displayMenuAppsFirst}"
-                        displayAppIcon="${settings.displayMenuAppIcons}" megaMenu="${settings.displayMegaMenu}"
+                        displayAppIcon="${settings.displayMenuAppIcons}" megaMenu="${item.megaMenu}"
+                        skipSubSpaces="${not item.dynamic}" skipComponents="${not item.dynamic}"
                         callbackJSForMainSpace="goToMainSpace" callbackJSForSubspaces="goToSpace" callbackJSForApps="goToSpaceApp"
                         forceHidingComponents="true"/>
             </c:forEach>

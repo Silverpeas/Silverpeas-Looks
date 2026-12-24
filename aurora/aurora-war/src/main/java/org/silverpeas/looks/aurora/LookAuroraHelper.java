@@ -1,5 +1,10 @@
 package org.silverpeas.looks.aurora;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import org.silverpeas.looks.aurora.homepage.HomepageContentStore;
+import org.silverpeas.looks.aurora.homepage.HomepagePage;
+import java.io.IOException;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.apache.commons.lang3.ArrayUtils;
@@ -9,7 +14,6 @@ import org.silverpeas.components.delegatednews.model.DelegatedNews;
 import org.silverpeas.components.delegatednews.service.DelegatedNewsService;
 import org.silverpeas.components.questionreply.QuestionReplyException;
 import org.silverpeas.components.questionreply.model.Question;
-import org.silverpeas.components.questionreply.service.QuestionManager;
 import org.silverpeas.components.questionreply.service.QuestionManagerProvider;
 import org.silverpeas.components.quickinfo.model.News;
 import org.silverpeas.components.quickinfo.model.QuickInfoService;
@@ -64,7 +68,6 @@ import org.silverpeas.looks.aurora.service.weather.City;
 import org.silverpeas.looks.aurora.service.weather.WeatherSettings;
 
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static java.util.Collections.emptySet;
@@ -78,9 +81,37 @@ import static org.silverpeas.looks.aurora.AuroraSpaceHomePage.TEMPLATE_NAME;
 
 @SuppressWarnings("unused")
 public class LookAuroraHelper extends LookSilverpeasV5Helper {
+  /** Latest accessible media from a gallery or the galleries of a space and its descendants. */
+  public List<org.silverpeas.components.gallery.model.Media> getConfiguredMedias(
+      org.silverpeas.looks.aurora.homepage.HomepageContentStore.MediaConfiguration configuration) {
+    return readConfiguredMedias(configuration, getUserDetail());
+  }
+
+  public static List<org.silverpeas.components.gallery.model.Media> readConfiguredMedias(
+      HomepageContentStore.MediaConfiguration configuration, User user) {
+    if (configuration.source().isEmpty()) { return List.of(); }
+    var organization = org.silverpeas.core.admin.service.OrganizationController.get();
+    var allowed = new java.util.HashSet<>(java.util.Arrays.asList(
+        organization.getComponentIdsForUser(user.getId(), "gallery")));
+    java.util.stream.Stream<String> sources = "gallery".equals(configuration.sourceType())
+        ? java.util.stream.Stream.of(configuration.source())
+        : java.util.Arrays.stream(organization.getAllComponentIdsRecur(configuration.source()));
+    var galleries = sources.filter(allowed::contains).distinct().filter(id -> {
+      var app = organization.getComponentInstLight(id);
+      return app != null && !app.isHidden() && "gallery".equals(app.getName());
+    }).toList();
+    if (galleries.isEmpty()) { return List.of(); }
+    var service = org.silverpeas.components.gallery.service.MediaServiceProvider.getMediaService();
+    return galleries.stream().flatMap(id -> service.getLastRegisteredMedia(id).stream())
+        .filter(media -> media.canBeAccessedBy(user))
+        .sorted(java.util.Comparator.comparing(org.silverpeas.components.gallery.model.Media::getCreationDate,
+            java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder()))
+            .thenComparing(org.silverpeas.components.gallery.model.Media::getId))
+        .limit(configuration.size()).toList();
+  }
+
 
   private static final String DEFAULT_VALUE = "toBeDefined";
-  private static final Random RANDOM = new Random();
   private static final String BANNER_ALL_SPACES = "*";
   private static final String PROPERTY_NEWS_MAIN = "home.news";
   private static final String PROPERTY_NEWS_SECONDARY = "home.news.secondary";
@@ -169,7 +200,15 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
 
   private BannerMainItem getBannerMainItem(String spaceId) {
     OrganizationController oc = getOrganisationController();
-    return new BannerMainItem(oc.getSpaceInstLightById(spaceId));
+    String mode = "inherit";
+    try {
+      mode = HomepageContentStore.forInstallation()
+          .readBannerNavigation(new HomepagePage("spaces", spaceId));
+    } catch (IOException e) {
+      SilverLogger.getLogger(this).error(e);
+    }
+    return new BannerMainItem(oc.getSpaceInstLightById(spaceId), mode,
+        settings.isDisplayMenuSubElements(), settings.isDisplayMegaMenu());
   }
 
   private List<String> getExplicitlyDefinedSpaceIds() {
@@ -231,10 +270,6 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return getShortcuts("tool");
   }
 
-  public List<Shortcut> getMainShortcuts() {
-    return getShortcuts("home");
-  }
-
   public List<Shortcut> getShortcuts(String id) {
     List<Shortcut> shortcuts = new ArrayList<>();
     boolean end = false;
@@ -256,12 +291,23 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return shortcuts;
   }
 
+  public List<City> getConfiguredWeatherCities() {
+    return weatherSettings.getCities();
+  }
+
   public List<City> getWeatherCities() {
     if (!getSettings("home.weather", false)) {
       return Collections.emptyList();
     }
 
     return weatherSettings.getCities();
+  }
+
+  public org.silverpeas.looks.aurora.homepage.HomepageContentStore.PublicationsConfiguration
+      getDefaultPublicationsConfiguration() {
+    return new org.silverpeas.looks.aurora.homepage.HomepageContentStore.PublicationsConfiguration(
+        getSettings("home.publications.spaceid", "").trim(),
+        Integer.parseInt(getSettings("home.publications.nb", "3")), true);
   }
 
   public List<PublicationDetail> getLatestPublications() {
@@ -385,16 +431,20 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return delegatedNews;
   }
   private List<News> getDelegatedNews() {
+    return getDelegatedNews(delegatedNewsService, getOrganisationController(), getUserId());
+  }
+
+  private static List<News> getDelegatedNews(DelegatedNewsService service,
+      OrganizationController organization, String userId) {
     List<News> news = new ArrayList<>();
-    List<DelegatedNews> delegatedNews = delegatedNewsService.getAllValidDelegatedNews();
+    List<DelegatedNews> delegatedNews = service.getAllValidDelegatedNews();
     for (DelegatedNews delegated : delegatedNews) {
-      if (delegated != null && isComponentAvailable(delegated.getInstanceId())) {
+      if (delegated != null && organization.isComponentAvailableToUser(delegated.getInstanceId(), userId)
+          && delegated.getPublicationDetail() != null) {
         News aNews = new News(delegated.getPublicationDetail());
-        if (delegated.getPublicationDetail() != null) {
-          aNews.setPublicationId(delegated.getPublicationDetail().getId());
-          aNews.setComponentInstanceId(delegated.getPublicationDetail().getInstanceId());
-          news.add(aNews);
-        }
+        aNews.setPublicationId(delegated.getPublicationDetail().getId());
+        aNews.setComponentInstanceId(delegated.getPublicationDetail().getInstanceId());
+        news.add(aNews);
       }
     }
     return news;
@@ -411,7 +461,7 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return shortcut;
   }
 
-  private List<News> getNewsByComponentIds(List<String> allowedComponentIds,
+  private static List<News> getNewsByComponentIds(List<String> allowedComponentIds,
       boolean importantOnly) {
     if (CollectionUtil.isEmpty(allowedComponentIds)) {
       return Collections.emptyList();
@@ -429,9 +479,9 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return allNews;
   }
 
-  private List<News> getNewsByComponentId(String allowedComponentId, boolean importantOnly) {
+  private static List<News> getNewsByComponentId(String allowedComponentId, boolean importantOnly) {
     // getting news from allowed component
-    List<News> allNews = quickInfoService.getVisibleNews(allowedComponentId);
+    List<News> allNews = QuickInfoService.get().getVisibleNews(allowedComponentId);
     if (!importantOnly) {
       return allNews;
     }
@@ -476,24 +526,39 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return someNews;
   }
 
+  public HomepageContentStore.EventsConfiguration getDefaultEventsConfiguration() {
+    return new HomepageContentStore.EventsConfiguration(getSettings("home.events.appId", "").trim()
+        .replaceAll("\\s+", " "), getSettings("home.events.maxDays", 2),
+        getSettings("home.events.today.include", true),
+        getSettings("home.events.personal.include", false),
+        getSettings("home.events.importantOnly", true), true);
+  }
+
   public NextEvents getNextEvents() {
-    final String[] appIds = split(getSettings("home.events.appId", ""), ' ');
-    final List<String> allowedComponentIds = getAllowedComponents("almanach", appIds);
-    if (getSettings("home.events.personal.include", false)) {
+    return getConfiguredNextEvents(getDefaultEventsConfiguration());
+  }
+
+  public NextEvents getConfiguredNextEvents(HomepageContentStore.EventsConfiguration configuration) {
+    final List<String> allowedComponentIds = new ArrayList<>(
+        getAllowedComponents("almanach", split(configuration.source(), ' ')));
+    if (configuration.personal()) {
       PersonalComponent.getByName("userCalendar").ifPresent(c -> allowedComponentIds
           .add(PersonalComponentInstance.from(User.getCurrentRequester(), c).getId()));
     }
-    return getNextEvents(allowedComponentIds);
-  }
-
-  private NextEvents getNextEvents(List<String> allowedComponentIds) {
-    boolean includeToday = getSettings("home.events.today.include", true);
-    int nbDays = getSettings("home.events.maxDays", 2);
-    boolean fetchOnlyImportant = getSettings("home.events.importantOnly", true);
-    return getNextEvents(allowedComponentIds, includeToday, nbDays, fetchOnlyImportant);
+    return getNextEvents(allowedComponentIds, configuration.includeToday(),
+        configuration.maxDays(), configuration.importantOnly());
   }
 
   protected NextEvents getNextEvents(List<String> allowedComponentIds, boolean includeToday,
+      int nbDays, boolean onlyImportant) {
+    NextEvents nextEvents = readNextEvents(allowedComponentIds, includeToday, nbDays, onlyImportant);
+    if (allowedComponentIds.size() == 1) {
+      nextEvents.setApp(getAppById(allowedComponentIds.getFirst()));
+    }
+    return nextEvents;
+  }
+
+  public static NextEvents readNextEvents(List<String> allowedComponentIds, boolean includeToday,
       int nbDays, boolean onlyImportant) {
     List<NextEventsDate> result = new ArrayList<>();
     if (!allowedComponentIds.isEmpty()) {
@@ -512,14 +577,10 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
 
       result = filterNextEvents(events, nbDays, includeToday, onlyImportant);
     }
-    NextEvents nextEvents = new NextEvents(result);
-    if (allowedComponentIds.size() == 1) {
-      nextEvents.setApp(getAppById(allowedComponentIds.getFirst()));
-    }
-    return nextEvents;
+    return new NextEvents(result);
   }
 
-  private List<NextEventsDate> filterNextEvents(final List<CalendarEventOccurrenceEntity> events,
+  private static List<NextEventsDate> filterNextEvents(final List<CalendarEventOccurrenceEntity> events,
       final int nbDays, final boolean includeToday, final boolean onlyImportant) {
     Date date = null;
     Date today = new Date();
@@ -577,53 +638,54 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
   }
 
   public Questions getQuestions() {
+    return getConfiguredQuestions(getDefaultFaqConfiguration());
+  }
+
+  public HomepageContentStore.FaqConfiguration getDefaultFaqConfiguration() {
+    return new HomepageContentStore.FaqConfiguration(getSettings("home.faq.appId", "").trim(),
+        getSettings("home.faq.nb", 1),
+        "random".equalsIgnoreCase(getSettings("home.faq.display", "random")) ? "random" : "first");
+  }
+
+  public Questions getConfiguredQuestions(HomepageContentStore.FaqConfiguration configuration) {
+    return readConfiguredQuestions(configuration, getUserId(), getOrganisationController());
+  }
+
+  public static Questions readConfiguredQuestions(HomepageContentStore.FaqConfiguration configuration,
+      String userId) {
+    return readConfiguredQuestions(configuration, userId, OrganizationController.get());
+  }
+
+  private static Questions readConfiguredQuestions(HomepageContentStore.FaqConfiguration configuration,
+      String userId, OrganizationController organization) {
     Questions faqs = new Questions();
-    QuestionManager qm = QuestionManagerProvider.getQuestionManager();
-    String appId = getSettings("home.faq.appId", "");
-    if (StringUtil.isDefined(appId) && isComponentAvailable(appId)) {
+    String appId = configuration.source();
+    if (StringUtil.isDefined(appId) && organization.isComponentAvailableToUser(appId, userId)) {
       faqs.setAppId(appId);
       try {
-        String[] profiles = getOrganisationController().getUserProfiles(getUserId(), appId);
+        String[] profiles = organization.getUserProfiles(userId, appId);
         SilverpeasRole role = SilverpeasRole.getHighestFrom(SilverpeasRole.fromStrings(profiles));
         if (role != null) {
           faqs.setCanAskAQuestion(role.isGreaterThanOrEquals(SilverpeasRole.WRITER));
         }
-        List<Question> questions = qm.getQuestions(appId);
+        List<Question> questions = QuestionManagerProvider.getQuestionManager().getQuestions(appId);
         if (CollectionUtil.isNotEmpty(questions)) {
-          return filterFAQsMatchingQuestions(faqs, questions);
+          return filterFAQsMatchingQuestions(faqs, questions, configuration);
         }
       } catch (QuestionReplyException e) {
-        SilverLogger.getLogger(this).error(e);
+        SilverLogger.getLogger(LookAuroraHelper.class).error(e);
       }
     }
     return null;
   }
 
-  private Questions filterFAQsMatchingQuestions(final Questions faqs,
-      final List<Question> questions) {
-    int nb = getSettings("home.faq.nb", 1);
-    if (nb > questions.size()) {
-      nb = questions.size();
+  private static Questions filterFAQsMatchingQuestions(final Questions faqs,
+      final List<Question> questions, HomepageContentStore.FaqConfiguration configuration) {
+    var selected = new ArrayList<>(questions);
+    if ("random".equals(configuration.selection())) {
+      java.util.Collections.shuffle(selected);
     }
-    if ("random".equalsIgnoreCase(getSettings("home.faq.display", "random")) &&
-        questions.size() > 1 && questions.size() > nb) {
-      Predicate<Question> shouldTryAgain =
-          q -> faqs.getList().stream().anyMatch(f -> q.getId().equals(f.getId()));
-      int j = 0;
-      while (j < nb) {
-        int i = RANDOM.nextInt(questions.size() - 1);
-        Question question = questions.get(i);
-        boolean tryAgain = shouldTryAgain.test(question);
-        if (!tryAgain) {
-          faqs.add(question);
-          j++;
-        }
-      }
-    } else {
-      for (int i = 0; i < nb; i++) {
-        faqs.add(questions.get(i));
-      }
-    }
+    selected.stream().limit(configuration.size()).forEach(faqs::add);
     return faqs;
   }
 
@@ -658,6 +720,13 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
       login = null;
     }
 
+    if ("1".equals(login) && !isAccessGuest() &&
+        org.silverpeas.looks.aurora.homepage.PersonalDashboard.startsOnPersonalPage(
+            java.nio.file.Path.of(System.getProperty("SILVERPEAS_DATA_HOME")), getUserId())) {
+      fromMySpace = "1";
+      login = null;
+    }
+
     //Allow to force a page only on login and when user clicks on logo
     boolean displayLoginHomepage = false;
     String loginHomepage = getSettings("loginHomepage", "");
@@ -673,16 +742,23 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
       }
     }
 
-    if (displayLoginHomepage || StringUtil.getBooleanValue(fromMySpace)) {
+    boolean personalSpaceRequested = StringUtil.getBooleanValue(fromMySpace);
+    if (displayLoginHomepage || personalSpaceRequested) {
       setSpaceId(null);
       setSubSpaceId(null);
     }
 
-    StringBuilder paramsForDomainsBar = new StringBuilder().append("{");
-    buildDomainsBar(paramsForDomainsBar, spaceId, subSpaceId, fromTopBar, componentId, fromMySpace);
+    String paramsForDomainsBar = buildDomainsBar(spaceId, subSpaceId, fromTopBar, componentId, fromMySpace);
 
-    String frameURL = getFrameURL(bodyPartSettings, strGoToNew, spaceId, componentId,
-        displayLoginHomepage, loginHomepage);
+    String frameURL;
+    if (personalSpaceRequested && !StringUtil.isDefined(componentId)) {
+      String homepage = getLookSettings().getPersonalHomepageURL();
+      String separator = homepage.contains("?") ? "&" : "?";
+      frameURL = URLUtil.getApplicationURL() + homepage + separator + "SpaceId=-10";
+    } else {
+      frameURL = getFrameURL(bodyPartSettings, strGoToNew, spaceId, componentId,
+          displayLoginHomepage, loginHomepage);
+    }
 
     session.removeAttribute("goto");
     session.removeAttribute(WebRedirection.REDIRECT_URL);
@@ -694,7 +770,7 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
       bodyPartSettings.setHideMenu(true);
     }
 
-    bodyPartSettings.setDomainsBarParams(paramsForDomainsBar.toString());
+    bodyPartSettings.setDomainsBarParams(paramsForDomainsBar);
     bodyPartSettings.setMainPartURL(frameURL);
     return bodyPartSettings;
   }
@@ -727,41 +803,29 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return frameURL;
   }
 
-  private void buildDomainsBar(final StringBuilder paramsForDomainsBar, final String spaceId,
-      final String subSpaceId, final String fromTopBar, final String componentId,
-      final String fromMySpace) {
+  private String buildDomainsBar(final String spaceId, final String subSpaceId,
+      final String fromTopBar, final String componentId, final String fromMySpace) {
+    var params = JsonNodeFactory.instance.objectNode();
     if ("1".equals(fromTopBar)) {
       if (spaceId != null) {
-        paramsForDomainsBar
-            .append("privateDomain:'")
-            .append(spaceId)
-            .append("', privateSubDomain" + ":'")
-            .append(subSpaceId)
-            .append("', FromTopBar:'1'");
+        params.put("privateDomain", spaceId);
+        params.put("privateSubDomain", Objects.toString(subSpaceId, ""));
+        params.put("FromTopBar", "1");
       }
     } else if (componentId != null) {
-      paramsForDomainsBar
-          .append("privateDomain:'', component_id:'")
-          .append(componentId)
-          .append("'");
+      params.put("privateDomain", "");
+      params.put("component_id", componentId);
     } else {
-      paramsForDomainsBar
-          .append("privateDomain:'")
-          .append(spaceId)
-          .append("'");
+      params.put("privateDomain", Objects.toString(spaceId, ""));
     }
     if ("1".equals(fromMySpace)) {
-      paramsForDomainsBar.append(",FromMySpace:'1'");
+      params.put("FromMySpace", "1");
     }
-    paramsForDomainsBar.append('}');
+    return params.toString();
   }
 
   public boolean isUserCanDisplayMainHomePage() {
-    if (getSettings("home.displayedWhenNoNews", true) || getUserDetail().isAccessAdmin()) {
-      return true;
-    }
-    NewsList news = getNews();
-    return !news.isEmpty();
+    return true;
   }
 
   public List<Domain> getDirectoryDomains() {
@@ -815,18 +879,37 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return getDirectoryDomains().stream().map(Domain::getId).collect(Collectors.joining(","));
   }
 
+  public HomepageContentStore.RssConfiguration getDefaultRssConfiguration() {
+    return new HomepageContentStore.RssConfiguration(getSettings("home.rss.appId", "").trim(),
+        getSettings("home.rss.displayer", "aggregate"));
+  }
+
   public RSSFeeds getRSSFeeds() {
-    String componentId = getSettings("home.rss.appId", "");
-    if (StringUtil.isDefined(componentId)) {
+    return getConfiguredRSSFeeds(getDefaultRssConfiguration());
+  }
+
+  public RSSFeeds getConfiguredRSSFeeds(HomepageContentStore.RssConfiguration configuration) {
+    return readConfiguredRSSFeeds(configuration, getUserId(), getOrganisationController());
+  }
+
+  public static RSSFeeds readConfiguredRSSFeeds(HomepageContentStore.RssConfiguration configuration,
+      String userId) {
+    return readConfiguredRSSFeeds(configuration, userId, OrganizationController.get());
+  }
+
+  private static RSSFeeds readConfiguredRSSFeeds(HomepageContentStore.RssConfiguration configuration,
+      String userId, OrganizationController organization) {
+    String componentId = configuration.source();
+    if (StringUtil.isDefined(componentId) && organization.isComponentAvailableToUser(componentId, userId)) {
       RSSService rssService = RSSServiceProvider.getRSSService();
       try {
         List<RSSItem> allItems = rssService.getApplicationItems(componentId, true);
         List<SPChannel> channels = rssService.getAllChannels(componentId);
         RSSFeeds rssFeeds = new RSSFeeds(channels, allItems);
-        rssFeeds.setDisplayer(getSettings("home.rss.displayer", "aggregate"));
+        rssFeeds.setDisplayer(configuration.rendering());
         return rssFeeds;
       } catch (Exception e) {
-        SilverLogger.getLogger(this).error(e);
+        SilverLogger.getLogger(LookAuroraHelper.class).error(e);
       }
     }
     return null;
@@ -908,6 +991,33 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return getSpaceAdmins(spaceId).contains(getUserDetail());
   }
 
+  public org.silverpeas.looks.aurora.homepage.HomepageContentStore.SearchConfiguration
+      getDefaultSearchConfiguration() {
+    String template = getSettings("home.search.template", "").trim();
+    return new org.silverpeas.looks.aurora.homepage.HomepageContentStore.SearchConfiguration(
+        template.isEmpty() ? "taxonomy" : "advanced", template,
+        getLookSettings().isLabelsInsideSelectOnTaxonomy(),
+        getLookSettings().isExtraSearchFieldPeriodUsed(), getLookSettings().isExtraSearchFieldSpaceUsed());
+  }
+
+  public Form getConfiguredSearchForm(String templateFilename) {
+    try {
+      var template = (PublicationTemplateImpl) PublicationTemplateManager.getInstance()
+          .loadPublicationTemplate(templateFilename);
+      if (template == null) {
+        return null;
+      }
+      var form = template.getSearchForm();
+      if (form != null) {
+        form.setData(template.getSearchTemplate().getEmptyRecord());
+      }
+      return form;
+    } catch (Exception e) {
+      SilverLogger.getLogger(this).error(e);
+      return null;
+    }
+  }
+
   public Form getMainSearchForm() {
     PublicationTemplateImpl template = (PublicationTemplateImpl) getMainSearchTemplate();
     if (template != null) {
@@ -941,6 +1051,59 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
       mainSearchTemplateLoaded = true;
     }
     return mainSearchTemplate;
+  }
+
+  public org.silverpeas.looks.aurora.homepage.HomepageContentStore.NewsConfiguration
+      getDefaultNewsConfiguration(int index) {
+    if (index < 1 || index > 3) {
+      throw new IllegalArgumentException("Invalid news block");
+    }
+    String key = index == 1 ? PROPERTY_NEWS_MAIN
+        : index == 2 ? PROPERTY_NEWS_SECONDARY : PROPERTY_NEWS_THIRD;
+    String rendering = getSettings(key + ".displayer", "");
+    return new org.silverpeas.looks.aurora.homepage.HomepageContentStore.NewsConfiguration(
+        getSettings(key, ""), getSettings(key + ".size", -1),
+        getSettings(key + ".importantOnly", false),
+        StringUtil.isDefined(rendering) ? rendering.toUpperCase(java.util.Locale.ROOT) : "CAROUSEL",
+        StringUtil.isDefined(getSettings(key, "")), "");
+  }
+
+  public NewsList getConfiguredNews(int index,
+      org.silverpeas.looks.aurora.homepage.HomepageContentStore.NewsConfiguration configuration) {
+    if (configuration == null) {
+      return getNewsList(index);
+    }
+    List<News> news = new ArrayList<>();
+    String source = configuration.source();
+    String uniqueAppId = "";
+    if (configuration.enabled() && StringUtil.isDefined(source)) {
+      if ("delegated".equals(source)) {
+        news = getDelegatedNews();
+      } else if ("taxonomy".equals(source)) {
+        String key = index == 1 ? PROPERTY_NEWS_MAIN
+            : index == 2 ? PROPERTY_NEWS_SECONDARY : PROPERTY_NEWS_THIRD;
+        news = getNewsByTaxonomyPosition(getAllowedComponents(QUICKINFO, "*"),
+            configuration.importantOnly(), getSettings(key + ".taxonomy.position", ""));
+      } else {
+        List<String> allowedIds = getAllowedComponents(QUICKINFO, split(source, ' '));
+        if (allowedIds.size() == 1) {
+          uniqueAppId = allowedIds.getFirst();
+        }
+        news = getNewsByComponentIds(allowedIds, configuration.importantOnly());
+      }
+    }
+    NewsList result = new NewsList(news, getAppById(uniqueAppId));
+    if (configuration.size() != -1 && news.size() > configuration.size()) {
+      result.limitNews(configuration.size());
+    }
+    String key = index == 1 ? PROPERTY_NEWS_MAIN
+        : index == 2 ? PROPERTY_NEWS_SECONDARY : PROPERTY_NEWS_THIRD;
+    if (getSettings(key + ".taxonomy.display", false)) {
+      result.withTaxonomyButtons();
+    }
+    setupMainHomePageNewsListDisplay(key, result);
+    result.setRenderingType(NewsList.RenderingType.valueOf(configuration.rendering()));
+    return result;
   }
 
   private NewsList getNewsList(int index) {
@@ -1046,14 +1209,39 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return null;
   }
 
-  NewsList getNewsOfSpace(final String spaceId, final boolean includeSubSpaces,
+  public static NewsList readNewsFromSources(HomepageContentStore.NewsConfiguration configuration,
+      String userId) {
+    if (!configuration.enabled()) {
+      return new NewsList(List.of(), null);
+    }
+    var organization = OrganizationController.get();
+    List<News> news;
+    if (configuration.isDelegated()) {
+      news = getDelegatedNews(DelegatedNewsService.get(), organization, userId);
+    } else {
+      var sources = List.of(configuration.source().split("\\s+"));
+      var allowed = Arrays.asList(organization.getComponentIdsForUser(userId, QUICKINFO));
+      var ids = sources.contains("*") ? allowed :
+          sources.stream().filter(allowed::contains).distinct().toList();
+      news = getNewsByComponentIds(ids, configuration.importantOnly());
+    }
+    return new NewsList(configuration.size() >= 0 && news.size() > configuration.size()
+        ? news.subList(0, configuration.size()) : news, null);
+  }
+
+  public NewsList getNewsOfSpace(final String spaceId, final boolean includeSubSpaces,
       final boolean importantOnly, final int limit) {
+    return getNewsOfSpace(spaceId, getUserId(), includeSubSpaces, importantOnly, limit);
+  }
+
+  public static NewsList getNewsOfSpace(String spaceId, String userId, boolean includeSubSpaces,
+      boolean importantOnly, int limit) {
     final String localSpaceId = spaceId.replace(SPACE_KEY_PREFIX, EMPTY);
     final List<String> appIds;
     try {
       final SpaceWithSubSpacesAndComponents.ComponentInstanceSelector componentInstanceSelector =
-          getOrganisationController()
-              .getFullTreeviewOnComponentName(getUserId(), QUICKINFO)
+          org.silverpeas.core.admin.service.OrganizationController.get()
+              .getFullTreeviewOnComponentName(userId, QUICKINFO)
               .componentInstanceSelector();
       appIds = componentInstanceSelector.fromSpaces(Set.of(localSpaceId))
           .select()
@@ -1065,27 +1253,102 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
       throw new SilverpeasRuntimeException(e);
     }
     final List<News> someNews = getNewsByComponentIds(appIds, importantOnly);
-    if (someNews.size() > limit) {
+    if (limit >= 0 && someNews.size() > limit) {
       return new NewsList(someNews.subList(0, limit), null);
     }
     return new NewsList(someNews, null);
   }
 
   public NewUsersList getNewUsersList() {
-    int nbUsersDisplayed = getSettings("home.users.nb", 0);
-    if (nbUsersDisplayed > 0) {
-      final OrganizationController organizationController = getOrganisationController();
-      UserDetailsSearchCriteria criteria = new UserDetailsSearchCriteria().onUserStatesToExclude(
-          BLOCKED, DEACTIVATED, REMOVED);
-      String groupId = getSettings("home.users.group", "-1");
-      if (!"-1".equals(groupId)) {
-        criteria.onGroupIds(groupId);
-      }
-      final List<User> users = organizationController.searchUsers(criteria);
-      users.sort(new UserDetail.OnCreationDate().reversed());
-      return getNewUsersList(false, users);
+    return getConfiguredNewUsers(getDefaultUsersConfiguration());
+  }
+
+  public HomepageContentStore.UsersConfiguration getDefaultUsersConfiguration() {
+    return new HomepageContentStore.UsersConfiguration(getSettings("home.users.group", "-1").trim(),
+        getSettings("home.users.nb", 0), getSettings("home.users.avatar", true),
+        getSettings("home.users.fields", "").trim().replaceAll("\\s+", " "));
+  }
+
+  public NewUsersList getConfiguredNewUsers(HomepageContentStore.UsersConfiguration configuration) {
+    if (configuration.size() == 0) {
+      return null;
     }
-    return null;
+    UserDetailsSearchCriteria criteria = new UserDetailsSearchCriteria().onUserStatesToExclude(
+        BLOCKED, DEACTIVATED, REMOVED);
+    if (!configuration.group().isEmpty() && !"-1".equals(configuration.group())) {
+      criteria.onGroupIds(configuration.group());
+    }
+    final List<User> users = new ArrayList<>(getOrganisationController().searchUsers(criteria));
+    users.sort(new UserDetail.OnCreationDate().reversed());
+    NewUsersList result = new NewUsersList(users.subList(0, Math.min(configuration.size(), users.size())));
+    result.setAvatar(configuration.avatar());
+    result.setFields(configuration.fields().isEmpty() ? List.of() : List.of(configuration.fields().split(" ")));
+    return result;
+  }
+
+  public NewUsersList getConfiguredSpaceNewUsers(String spaceId,
+      HomepageContentStore.UsersConfiguration configuration) {
+    if (configuration.size() == 0) {
+      return null;
+    }
+    List<User> users = getSelectableSpaceUsers(spaceId).stream()
+        .sorted(new UserDetail.OnCreationDate().reversed())
+        .limit(configuration.size())
+        .toList();
+    NewUsersList result = new NewUsersList(users);
+    result.setAvatar(configuration.avatar());
+    result.setFields(configuration.fields().isEmpty() ? List.of() : List.of(configuration.fields().split(" ")));
+    return result;
+  }
+
+  public List<User> getSelectableSpaceUsers(String spaceId) {
+    final OrganizationController organization = getOrganisationController();
+    return of(organization.getAllComponentIdsRecur(spaceId))
+        .flatMap(id -> of(organization.getAllUsers(id)).map(User.class::cast))
+        .filter(user -> !List.of(BLOCKED, DEACTIVATED, REMOVED).contains(user.getState()))
+        .distinct().toList();
+  }
+
+  public List<User> getSelectableUsers(String spaceId) {
+    if (!spaceId.isEmpty()) {
+      return getSelectableSpaceUsers(spaceId);
+    }
+    return new ArrayList<>(getOrganisationController().searchUsers(
+        new UserDetailsSearchCriteria().onUserStatesToExclude(BLOCKED, DEACTIVATED, REMOVED)));
+  }
+
+  public NewUsersList getConfiguredSelectedUsers(String spaceId,
+      HomepageContentStore.UsersConfiguration configuration) {
+    List<String> ids = configuration.userIds().isEmpty() ? List.of()
+        : List.of(configuration.userIds().split(" "));
+    List<User> available = ids.isEmpty() ? List.of() : spaceId.isEmpty()
+        ? new ArrayList<>(getOrganisationController().searchUsers(new UserDetailsSearchCriteria()
+            .onUserStatesToExclude(BLOCKED, DEACTIVATED, REMOVED).onUserIds(ids.toArray(String[]::new))))
+        : getSelectableSpaceUsers(spaceId);
+    List<User> users = configuration.usesGroup()
+        ? getHomepageGroupMembers(getOrganisationController(), getUserDetail(), configuration)
+        : ids.stream().distinct()
+        .flatMap(id -> available.stream().filter(user -> id.equals(user.getId())).findFirst().stream())
+        .toList();
+    NewUsersList result = new NewUsersList(users);
+    result.setAvatar(configuration.avatar());
+    result.setFields(configuration.fields().isEmpty() ? List.of() : List.of(configuration.fields().split(" ")));
+    return result;
+  }
+
+  public static List<User> getHomepageGroupMembers(OrganizationController organization, User viewer,
+      HomepageContentStore.UsersConfiguration configuration) {
+    var criteria = new UserDetailsSearchCriteria().onGroupIds(configuration.group())
+        .onUserStatesToExclude(BLOCKED, DEACTIVATED, REMOVED);
+    if (viewer.isDomainRestricted()) {
+      criteria.onDomainIds(viewer.getDomainId());
+    }
+    return organization.searchUsers(criteria).stream()
+        .distinct()
+        .sorted(java.util.Comparator.comparing(User::getDisplayedName, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(User::getId))
+        .limit(configuration.size())
+        .toList();
   }
 
   private NewUsersList getNewUsersList(boolean spaceScope, List<User> users) {
@@ -1118,7 +1381,7 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
 
   public List<NewsList> getAllNewsBySubscription() {
     List<NewsList> news = new ArrayList<>();
-    List<String> newsComponentsIds = getAppNewsIdSubscribed();
+    List<String> newsComponentsIds = getAppNewsIdSubscribed(getUserId());
     for (String componentId : newsComponentsIds) {
       int maxHistory = getSettings("subscription.news.maxbycompoments", 10);
       List<News> l = quickInfoService.getVisibleNews(componentId);
@@ -1132,36 +1395,42 @@ public class LookAuroraHelper extends LookSilverpeasV5Helper {
     return news;
   }
 
-  private List<String> getAppNewsIdSubscribed() {
+  private static List<String> getAppNewsIdSubscribed(String userId) {
     List<String> newsComponentsIds;
     SubscriptionList subscriptions =
-        SubscriptionServiceProvider.getSubscribeService().getByUserSubscriber(getUserId());
+        SubscriptionServiceProvider.getSubscribeService().getByUserSubscriber(userId);
     newsComponentsIds = subscriptions.stream()
         .filter(s -> s instanceof ComponentSubscription cs &&
             cs.getResource().getInstanceId().startsWith(QUICKINFO))
         .map(s -> (ComponentSubscription) s)
         .map(s -> s.getResource().getInstanceId())
+        .distinct()
         .toList();
     return newsComponentsIds;
   }
 
-  public List<AuroraNews> getLastNewsSubscribed() {
-    List<String> newsComponentsIds = getAppNewsIdSubscribed();
-    List<AuroraNews> news = new ArrayList<>();
-    for (String componentId : newsComponentsIds) {
-      List<News> l = quickInfoService.getVisibleNews(componentId);
-      for (News n : l) {
-        AuroraNews auroraNews = new AuroraNews(n);
-        news.add(auroraNews);
-      }
-    }
-    news.sort((n1, n2) -> n2.getNews().getPublishDate().compareTo(n1.getNews().getPublishDate()));
-    int max = getSettings("home.subscription.news.max",4);
-    if (news.size() > max) {
-      news = news.subList(0, max);
-    }
+  public HomepageContentStore.SubscriptionsConfiguration getDefaultSubscriptionsConfiguration() {
+    return new HomepageContentStore.SubscriptionsConfiguration(getSettings("home.subscription.news.max", 4), true);
+  }
 
-    return news;
+  public List<AuroraNews> getLastNewsSubscribed() {
+    return getConfiguredSubscriptions(getDefaultSubscriptionsConfiguration());
+  }
+
+  public List<AuroraNews> getConfiguredSubscriptions(HomepageContentStore.SubscriptionsConfiguration configuration) {
+    return readConfiguredSubscriptions(configuration, getUserId());
+  }
+
+  public static List<AuroraNews> readConfiguredSubscriptions(
+      HomepageContentStore.SubscriptionsConfiguration configuration, String userId) {
+    var organization = OrganizationController.get();
+    return getAppNewsIdSubscribed(userId).stream()
+        .filter(componentId -> organization.isComponentAvailableToUser(componentId, userId))
+        .flatMap(componentId -> getNewsByComponentId(componentId, false).stream())
+        .sorted((first, second) -> second.getPublishDate().compareTo(first.getPublishDate()))
+        .limit(configuration.size())
+        .map(AuroraNews::new)
+        .toList();
   }
 
   private ComponentInst getAppById(String appId) {
