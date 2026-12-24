@@ -1,0 +1,223 @@
+<%@ page pageEncoding="UTF-8" %>
+<view:setBundle bundle="${lookHelper.localizedBundle}" var="personalBundle"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.addWidget" var="personalLabelAddWidget"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.editWidget" var="personalLabelEditWidget"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.emptyCatalog" var="personalLabelEmptyCatalog"/>
+<fmt:message bundle="${personalBundle}" key="look.home.ui.manage.fermer.le.catalogue" var="personalLabelClose"/>
+<fmt:message bundle="${personalBundle}" key="look.home.ui.manage.categories.de.widgets" var="personalLabelCategories"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.add" var="personalLabelAdd"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.noFeed" var="personalLabelNoFeed"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.alreadyAdded" var="personalLabelAlreadyAdded"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.appType" var="personalLabelAppType"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.allTypes" var="personalLabelAllTypes"/>
+<fmt:message bundle="${personalBundle}" key="look.home.ui.manage.flux.rss" var="personalLabelRss"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.chooseFeed" var="personalLabelChooseFeed"/>
+<fmt:message bundle="${personalBundle}" key="look.home.ui.manage.par.defaut" var="personalLabelDefaultValue"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.html" var="personalLabelHtml"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.move" var="personalLabelMove"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.edit" var="personalLabelEdit"/>
+<fmt:message bundle="${personalBundle}" key="look.personal.remove" var="personalLabelRemove"/>
+<div class="personal-dashboard"
+    data-add-widget="<c:out value='${personalLabelAddWidget}'/>"
+    data-edit-widget="<c:out value='${personalLabelEditWidget}'/>"
+    data-empty-catalog="<c:out value='${personalLabelEmptyCatalog}'/>">
+  <form class="personal-save" method="post" action="<c:url value='/look/jsp/PersonalHomepage.jsp'/>">
+    <input type="hidden" name="personalToken" value="<c:out value='${personalToken}'/>">
+  </form>
+  <button type="button" class="personal-add">＋ <c:out value='${personalLabelAddWidget}'/></button>
+  <dialog id="homepage-widget-catalog" class="homepage-catalog" aria-labelledby="homepage-catalog-title">
+            <div class="homepage-catalog-toolbar">
+              <div class="homepage-catalog-header">
+                <h2 id="homepage-catalog-title"><fmt:message bundle="${personalBundle}" key="look.home.ui.manage.catalogue.de.widgets"/></h2>
+                <form method="dialog">
+                  <button class="homepage-catalog-icon" aria-label="<c:out value='${personalLabelClose}'/>" title="<c:out value='${personalLabelClose}'/>">×</button>
+                </form>
+              </div>
+              <label class="homepage-catalog-search"><fmt:message bundle="${personalBundle}" key="look.home.ui.manage.rechercher.un.widget"/>
+                <input type="search" data-catalog-search autofocus>
+              </label>
+              <div class="homepage-catalog-filters" role="group" aria-label="<c:out value='${personalLabelCategories}'/>">
+                <button type="button" class="simple-button" data-catalog-filter="all" aria-pressed="true"><fmt:message bundle="${personalBundle}" key="look.home.ui.manage.tous"/></button>
+                <button type="button" class="simple-button" data-catalog-filter="content" aria-pressed="false"><fmt:message bundle="${personalBundle}" key="look.home.ui.manage.contenus"/></button>
+                <button type="button" class="simple-button" data-catalog-filter="community" aria-pressed="false"><fmt:message bundle="${personalBundle}" key="look.home.ui.manage.vie.collective"/></button>
+                <button type="button" class="simple-button" data-catalog-filter="services" aria-pressed="false"><fmt:message bundle="${personalBundle}" key="look.home.ui.manage.pratique"/></button>
+              </div>
+              <p class="homepage-catalog-message" data-catalog-message role="status"></p>
+            </div>
+            <div class="homepage-catalog-list homepage-content-management">
+
+      <c:forEach items="${personalCatalog}" var="entry">
+        <c:set var="item" value="${entry.value}"/>
+        <c:set var="available" value="${item.type == 'personal-rss' ? not empty personalFeedNames : (item.type == 'recent-apps' or personalAvailable.contains(entry.key))}"/>
+        <c:choose>
+          <c:when test="${item.type == 'reserved-files'}">
+            <c:set var="category" value="services"/>
+            <fmt:message bundle="${personalBundle}" key="look.personal.description.reserved-files" var="description"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 3h10l5 5v13H4z M14 3v6h5"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'personal-rss'}">
+            <c:set var="category" value="content"/>
+            <fmt:message bundle="${personalBundle}" key="look.personal.description.personal-rss" var="description"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5a14 14 0 0 1 14 14 M5 11a8 8 0 0 1 8 8 M5 18h1v1H5z"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'tasks'}">
+            <c:set var="category" value="services"/>
+            <fmt:message bundle="${personalBundle}" key="look.personal.description.tasks" var="description"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6l2 2 4-5 M11 6h10 M3 16l2 2 4-5 M11 16h10"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'bookmarks'}">
+            <c:set var="category" value="services"/>
+            <fmt:message bundle="${personalBundle}" var="name" key="look.home.ui.manage.favoris.personnels"/>
+            <fmt:message bundle="${personalBundle}" var="description" key="look.home.ui.manage.retrouvez.les.favoris.propres.a.chaque.utilisateur"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-6-4-6 4z"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'subscriptions'}">
+            <c:set var="category" value="content"/>
+            <fmt:message bundle="${personalBundle}" var="name" key="look.home.ui.manage.actualites.des.abonnements"/>
+            <fmt:message bundle="${personalBundle}" var="description" key="look.home.ui.manage.regroupez.les.nouveautes.suivies.par.chaque.utilisateur"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 16V9a6 6 0 0 1 12 0v7l2 2H4z M10 21h4"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'recent-apps'}">
+            <c:set var="category" value="services"/>
+            <fmt:message bundle="${personalBundle}" key="look.personal.description.recent-apps" var="description"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'frequent-spaces'}">
+            <c:set var="category" value="services"/>
+            <fmt:message bundle="${personalBundle}" key="look.personal.description.frequent-spaces" var="description"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h7l2 2h9v12H3z"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'recent-reads'}">
+            <c:set var="category" value="content"/>
+            <fmt:message bundle="${personalBundle}" key="look.personal.description.recent-reads" var="description"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'notifications'}">
+            <c:set var="category" value="content"/>
+            <fmt:message bundle="${personalBundle}" key="look.personal.description.notifications" var="description"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 16V9a6 6 0 0 1 12 0v7l2 2H4z M10 21h4"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'events'}">
+            <c:set var="category" value="community"/>
+            <fmt:message bundle="${personalBundle}" var="name" key="look.home.ui.manage.prochains.evenements"/>
+            <fmt:message bundle="${personalBundle}" var="description" key="look.home.ui.manage.affichez.les.rendez.vous.a.venir"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h3 M8 17h6"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'publications'}">
+            <c:set var="category" value="content"/>
+            <fmt:message bundle="${personalBundle}" var="name" key="look.home.ui.manage.dernieres.publications"/>
+            <fmt:message bundle="${personalBundle}" var="description" key="look.home.ui.manage.retrouvez.les.documents.recemment.publies"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'ephemeris'}">
+            <c:set var="category" value="services"/>
+            <fmt:message bundle="${personalBundle}" var="name" key="look.home.ui.manage.ephemerides"/>
+            <fmt:message bundle="${personalBundle}" var="description" key="look.home.ui.manage.affichez.les.informations.et.les.fetes.du.jour"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/></svg></c:set>
+          </c:when>
+          <c:when test="${item.type == 'weather'}">
+            <c:set var="category" value="services"/>
+            <fmt:message bundle="${personalBundle}" var="name" key="look.home.ui.manage.meteo"/>
+            <fmt:message bundle="${personalBundle}" var="description" key="look.home.ui.manage.consultez.les.previsions.des.villes.configurees"/>
+            <c:set var="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 16a5 5 0 1 1 9-4h1a4 4 0 0 1 0 8H7a4 4 0 1 1 1-8 M5 3v2 M1 7l2 1 M10 3l-1 2"/></svg></c:set>
+          </c:when>
+        </c:choose>
+        <c:set var="limitLabel" value=""/>
+        <c:if test="${item.type == 'recent-apps' or item.type == 'personal-rss' or item.type == 'publications' or item.type == 'events' or item.type == 'recent-reads' or item.type == 'frequent-spaces' or item.type == 'bookmarks' or item.type == 'notifications' or item.type == 'subscriptions'}">
+          <fmt:message bundle="${personalBundle}" key="look.personal.limit.${item.type}" var="limitLabel"/>
+        </c:if>
+        <button data-limit-label="<c:out value='${limitLabel}'/>" type="button" class="homepage-catalog-tile" data-category="${category}"
+            data-type="${item.type}" data-id="<c:out value='${entry.key}'/>" aria-disabled="${not available}">
+          ${icon}
+          <span class="homepage-catalog-name"><c:out value="${empty item.title ? name : item.title}"/></span>
+          <span class="homepage-catalog-description"><c:out value="${description}"/></span>
+          <span class="homepage-catalog-add" aria-label="<c:out value="${available ? personalLabelAdd : (item.type == 'personal-rss' ? personalLabelNoFeed : personalLabelAlreadyAdded)}"/>">${available ? '+' : (item.type == 'personal-rss' ? '−' : '✓')}</span>
+        </button>
+      </c:forEach>
+    </div>
+  </dialog>
+  <div class="personal-settings" style="display:none">
+    <p class="personal-settings-name"></p>
+    <p hidden data-app-type-field><label><c:out value='${personalLabelAppType}'/>
+      <select name="appType"><option value=""><c:out value='${personalLabelAllTypes}'/></option>
+        <c:forEach items="${applicationTypes}" var="type"><option value="<c:out value='${type.key}'/>"><c:out value="${type.value}"/></option></c:forEach>
+      </select>
+    </label></p>
+    <p hidden data-feed-field><label><c:out value='${personalLabelRss}'/>
+      <select name="feed" required>
+        <option value=""><c:out value='${personalLabelChooseFeed}'/></option>
+        <c:forEach items="${personalFeedNames}" var="feed"><option value="<c:out value='${feed.key}'/>"><c:out value="${feed.value}"/></option></c:forEach>
+      </select>
+    </label></p>
+    <p><label><span class="personal-limit-label"></span>
+      <input type="number" name="limit" min="1" max="${personalLimitMax}" step="1" placeholder="<c:out value='${personalLabelDefaultValue}'/>">
+    </label></p>
+  </div>
+  <div class="personal-widget-columns">
+    <c:forEach items="${personalColumns}" var="column">
+      <div class="homepage-layout-zone">
+        <c:forEach items="${column}" var="id">
+          <c:set var="personalWidget" value="${personalWidgets[id]}"/>
+          <article class="personal-card" data-app-type="<c:out value='${personalAppTypes[id]}'/>" data-template="${personalWidget.id}" data-feed="<c:out value='${personalFeeds[id]}'/>" data-limit="${personalLimits[id]}" data-id="<c:out value='${id}'/>">
+            <c:set var="item" value="${personalWidget}"/>
+            <span class="personal-name" hidden><c:choose>
+                    <c:when test="${not empty item.title}"><c:out value="${item.title}"/></c:when>
+                    <c:when test="${item.type == 'html'}"><c:out value='${personalLabelHtml}'/></c:when>
+                    <c:when test="${item.extension}"><c:out value="${item.type}"/></c:when>
+                    <c:otherwise><fmt:message bundle="${personalBundle}" key="look.home.widget.defaultTitle.${item.type}"/></c:otherwise>
+                  </c:choose></span>
+            <div class="personal-controls">
+              <button type="button" draggable="true" data-action="move" title="<c:out value='${personalLabelMove}'/>" aria-label="<c:out value='${personalLabelMove}'/>">⠿</button>
+              <c:if test="${personalWidget.type == 'recent-apps' or personalWidget.type == 'frequent-spaces' or personalWidget.type == 'recent-reads' or personalWidget.type == 'personal-rss' or personalWidget.type == 'publications' or personalWidget.type == 'events' or personalWidget.type == 'bookmarks' or personalWidget.type == 'notifications' or personalWidget.type == 'subscriptions'}">
+                <button type="button" data-action="edit" title="<c:out value='${personalLabelEdit}'/>" aria-label="<c:out value='${personalLabelEdit}'/>" aria-haspopup="dialog">
+                  <%@ include file="/WEB-INF/homepage/editIcon.jspf" %>
+                </button>
+              </c:if>
+              <button type="button" data-action="remove" title="<c:out value='${personalLabelRemove}'/>" aria-label="<c:out value='${personalLabelRemove}'/>">×</button>
+            </div>
+            <c:choose>
+              <c:when test="${item.type == 'recent-apps' or item.type == 'frequent-spaces' or item.type == 'recent-reads' or item.type == 'personal-rss' or item.type == 'reserved-files' or item.type == 'tasks' or item.type == 'notifications'}">
+                <section class="secteur-container">
+                  <h4><c:choose>
+                    <c:when test="${item.type == 'recent-apps' and not empty personalAppTypes[id]}">
+                      <fmt:message bundle="${personalBundle}" key="look.personal.filteredTitle" var="filteredTitle">
+                        <fmt:param value="${item.title}"/>
+                        <fmt:param value="${empty applicationTypes[personalAppTypes[id]] ? personalAppTypes[id] : applicationTypes[personalAppTypes[id]]}"/>
+                      </fmt:message>
+                      <c:out value="${filteredTitle}"/>
+                    </c:when>
+                    <c:otherwise><c:out value="${personalFeedNames[personalFeeds[id]]}" default="${item.title}"/></c:otherwise>
+                  </c:choose></h4>
+                  <c:set var="personalAppType" scope="request" value="${personalAppTypes[id]}"/>
+                  <c:set var="personalFeed" scope="request" value="${personalFeeds[id]}"/>
+                  <c:set var="personalActivityLimit" scope="request" value="${personalLimits[id]}"/>
+                  <jsp:include page="/WEB-INF/homepage/personalActivity.jsp">
+                    <jsp:param name="activity" value="${item.type}"/>
+                  </jsp:include>
+                </section>
+              </c:when>
+              <c:when test="${id == personalEventsId}">
+                <c:choose>
+                  <c:when test="${empty personalNextEvents.nextEventsDates}">
+                    <section class="secteur-container"><h4><c:out value="${personalWidget.title}"/></h4>
+                      <p><fmt:message bundle="${personalBundle}" key="look.personal.empty.events"/></p></section>
+                  </c:when>
+                  <c:otherwise>
+                    <viewTags:displayNextEvents nextEvents="${personalNextEvents}" title="${personalWidget.title}"
+                        dateFormat="${settings.eventDateFormat}" id="homepage-widget-personal-calendar-events"
+                        maxEvents="${personalLimits[id]}" showMore="${false}"/>
+                  </c:otherwise>
+                </c:choose>
+              </c:when>
+              <c:otherwise>
+            <viewTags:displayHomepageWidgets widgets="${[personalWidget]}" zone="${personalWidget.zone}"
+              news="${homepageNews}" publications="${homepagePublications}" questions="${homepageQuestions}"
+              users="${homepageUsers}" subscriptions="${homepageSubscriptions}"/>
+              </c:otherwise>
+            </c:choose>
+          </article>
+        </c:forEach>
+      </div>
+    </c:forEach>
+  </div>
+</div>

@@ -32,6 +32,7 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="lookHelper"
               required="true"
               type="org.silverpeas.core.web.look.LookHelper" %>
@@ -40,12 +41,21 @@
               required="true"
               type="java.util.List<org.silverpeas.core.contribution.publication.model.PublicationDetail>" %>
 
+<%@ attribute name="id" required="false" type="java.lang.String" %>
+<%@ attribute name="title" required="false" type="java.lang.String" %>
+<%@ attribute name="showMore" required="false" type="java.lang.Boolean" %>
+
+<%@ attribute name="spaceId" required="false" type="java.lang.String" %>
+<c:url var="homepageMoreUrl" value="/look/jsp/listOfPublications.jsp">
+  <c:if test="${not empty spaceId}"><c:param name="SpaceId" value="${spaceId}"/></c:if>
+</c:url>
+
 <fmt:message var="labelPublications" key="look.home.publications.title"/>
 <fmt:message var="labelPublicationsMore" key="look.home.publications.more"/>
 
 <c:if test="${not empty publications}">
-<div id="last-publication-home" class="secteur-container">
-  <h4>${labelPublications}</h4>
+<div id="${empty id ? 'last-publication-home' : id}" class="secteur-container homepage-publications">
+  <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelPublications : title}"/></h4></c:if>
   <div id="last-publicationt-main-container">
     <ul class="last-publication-list">
       <c:forEach var="publication" items="${publications}">
@@ -66,10 +76,12 @@
         </li>
       </c:forEach>
     </ul>
+    <c:if test="${showMore != false}">
     <div id="morePublications-link-page">
-      <a title="${labelPublicationsMore}" href="/silverpeas/look/jsp/listOfPublications.jsp"
+      <a title="${labelPublicationsMore}" href="<c:out value='${homepageMoreUrl}'/>"
          class="link-more sp-link"><span>${labelPublicationsMore}</span></a>
     </div>
+    </c:if>
   </div>
 </div>
 </c:if>

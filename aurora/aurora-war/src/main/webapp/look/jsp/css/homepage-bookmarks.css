@@ -1,0 +1,70 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+html, body.homepage-bookmarks-document {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  background: transparent;
+}
+.homepage-bookmarks-document #user-favorit-home {
+  margin: 0;
+  width: auto;
+  position: relative;
+  left: auto;
+  top: auto;
+  float: none;
+}
+.homepage-bookmarks-document .other-bookmark {
+  display: none;
+}
+
+.homepage-bookmarks-document #user-favorit-home a.homepage-bookmarks-manage {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  max-width: 100%;
+  margin-block-start: .75rem;
+  padding: .45rem .75rem;
+  border: 1px solid currentColor;
+  border-radius: .4rem;
+  color: var(--color-flashy-principale, #456530);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.homepage-bookmarks-document #user-favorit-home a.homepage-bookmarks-manage:hover {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.homepage-bookmarks-document #user-favorit-home a.homepage-bookmarks-manage:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}

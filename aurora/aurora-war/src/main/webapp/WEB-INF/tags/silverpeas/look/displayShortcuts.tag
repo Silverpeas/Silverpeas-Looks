@@ -30,28 +30,37 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="shortcuts"
               required="true"
               type="java.util.List" %>
 
+<%@ attribute name="id" required="false" type="java.lang.String" %>
+<%@ attribute name="title" required="false" type="java.lang.String" %>
+
+<%@ attribute name="presentation" required="false" type="java.lang.String" %>
+
 <fmt:message var="labelShortcuts" key="look.home.shortcuts"/>
 
 <c:if test="${not empty shortcuts}">
-  <div class="secteur-container cg-favorit" id="cg-favorit-home">
-    <h4>${labelShortcuts}</h4>
-    <div class="cg-favorit-main-container">
-      <ul class="cg-favorit-list">
+  <div class="secteur-container ${empty id ? 'cg-favorit' : 'homepage-shortcuts'} ${empty presentation ? '' : 'homepage-shortcuts-'.concat(presentation)}" id="<c:out value='${empty id ? "cg-favorit-home" : id}'/>">
+    <c:if test="${not hideTitle}"><h4><c:out value="${empty title ? labelShortcuts : title}"/></h4></c:if>
+    <div class="${empty id ? 'cg-favorit-main-container' : 'homepage-shortcuts-container'}">
+      <ul class="${empty id ? 'cg-favorit-list' : 'homepage-shortcuts-list'}">
         <c:forEach var="shortcut" items="${shortcuts}">
           <c:set var="className" value="sp-link"/>
           <c:if test="${shortcut.target == '_blank'}">
             <c:set var="className" value=""/>
           </c:if>
           <li>
-            <a class="${className}" href="${shortcut.url}" title="${shortcut.altText}" target="${shortcut.target}">
-              <c:if test="${not empty shortcut.iconURL}">
-                <img alt="${shortcut.altText}" src="${shortcut.iconURL}" />
+            <a class="${className}" href="<c:out value='${shortcut.url}'/>" title="<c:out value='${shortcut.altText}'/>" target="<c:out value='${shortcut.target}'/>" rel="${shortcut.target == '_blank' ? 'noopener noreferrer' : ''}">
+              <c:if test="${presentation != 'buttons' and not empty shortcut.iconURL}">
+                <img alt="" src="<c:out value='${shortcut.iconURL}'/>" />
               </c:if>
-              <span>${shortcut.altText}</span>
+              <span><c:out value="${empty shortcut.altText ? shortcut.url : shortcut.altText}"/></span>
+              <c:if test="${(presentation == 'cards' or presentation == 'banners') and not empty shortcut.description}">
+                <small><c:out value="${shortcut.description}"/></small>
+              </c:if>
             </a>
           </li>
         </c:forEach>

@@ -103,15 +103,15 @@
 }
 
 /* pour le flux rss presentation .aggregate ou .rss_tab */
-#rssNews .rss_type {
+:is(#rssNews, .homepage-rss) .rss_type {
   margin-bottom: 0.5em
 }
 
-#rssNews.onceChannel-true .rss_type {
+:is(#rssNews, .homepage-rss).onceChannel-true .rss_type {
   display: none;
 }
 
-#rssNews .rss_type a {
+:is(#rssNews, .homepage-rss) .rss_type a {
   margin: 0 .25em .15em 0;
   background-color: #5c5c5c;
   color: #FFF;
@@ -124,44 +124,44 @@
   position: relative;
 }
 
-#rssNews .rss_type a:hover {
+:is(#rssNews, .homepage-rss) .rss_type a:hover {
   background-color: #acacac;
   border: 1px solid #acacac;
   cursor: pointer;
 }
 
-#rssNews.aggregate .rss_type a:hover::after {
+:is(#rssNews, .homepage-rss).aggregate .rss_type a:hover::after {
   content: 'x';
   padding-left: 1em;
 }
 
-#rssNews .rss_type a.off {
+:is(#rssNews, .homepage-rss) .rss_type a.off {
   background-color: #acacac;
   border: 1px solid #acacac;
 }
 
-#rssNews.aggregate .rss_type a.off::after {
+:is(#rssNews, .homepage-rss).aggregate .rss_type a.off::after {
   content: 'x';
   padding-left: 1em;
 }
 
-#rssNews .rss_type a.off:hover {
+:is(#rssNews, .homepage-rss) .rss_type a.off:hover {
   background-color: #5c5c5c;
   border: 1px solid #5c5c5c;
 }
 
-#rssNews ul {
+:is(#rssNews, .homepage-rss) ul {
   list-style-type: none;
   padding: 0 0 20px 0;
   margin: 0;
   border-top: 1px solid #CCC;
 }
 
-#rssNews ul#rss-slider {
+:is(#rssNews, .homepage-rss) ul:is(#rss-slider, .homepage-rss-slider) {
   border-top: 0;
 }
 
-#rssNews ul li.item-channel {
+:is(#rssNews, .homepage-rss) ul li.item-channel {
   min-height: 22px;
   margin: 0;
   position: relative;
@@ -170,11 +170,11 @@
   background-color: #fdfdfd;
 }
 
-#rssNews ul#rss-slider li.item-channel {
+:is(#rssNews, .homepage-rss) ul:is(#rss-slider, .homepage-rss-slider) li.item-channel {
   border-bottom: 0;
 }
 
-#rssNews ul li.deploy-item:hover {
+:is(#rssNews, .homepage-rss) ul li.deploy-item:hover {
   cursor: pointer;
   background-color: #e6e6e6;
   background-position: 5px 15px;
@@ -182,16 +182,16 @@
   background-image: url(../../../util/icons/arrow/arrowBottom.gif);
 }
 
-#rssNews ul li.open:hover {
+:is(#rssNews, .homepage-rss) ul li.open:hover {
   background-image: url(../../../util/icons/arrow/arrowTop.gif);
 }
 
-#rssNews.rss_tab .rss_type {
+:is(#rssNews, .homepage-rss).rss_tab .rss_type {
   margin-bottom: 0;
   padding-bottom: 0;
 }
 
-#rssNews.rss_tab .rss_type a {
+:is(#rssNews, .homepage-rss).rss_tab .rss_type a {
   font-size: 1em;
   border-radius: 10px 10px 0 0;
   background-color: #EEE;
@@ -203,16 +203,16 @@
   margin: 0 1em 0 0;
 }
 
-#rssNews.rss_tab .rss_type a.selected {
+:is(#rssNews, .homepage-rss).rss_tab .rss_type a.selected {
   background-color: #5c5c5c;
   color: #FFF
 }
 
-#rssNews.rss_tab .channelName-rssNews {
+:is(#rssNews, .homepage-rss).rss_tab .channelName-rssNews {
   display: none;
 }
 
-#rssNews.rss_tab ul {
+:is(#rssNews, .homepage-rss).rss_tab ul {
   padding: 0;
   margin: 0;
   border-right: 1px solid #ccc;
@@ -245,24 +245,36 @@
   vertical-align: top;
 }
 
+.rss-item-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1rem;
+  row-gap: .25rem;
+  padding-inline-start: 13px;
+}
+
+.rss-item-heading > .title-item-rssNews {
+  flex: 1 1 15rem;
+  min-width: 0;
+  padding-inline-start: 0;
+  overflow-wrap: anywhere;
+}
+
 .channelName-rssNews {
-  position: absolute;
-  right: 9px;
-  top: 3px;
-  text-align: right;
+  display: block;
   font-size: 13px;
   color: #333;
-  max-width: 20%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .lastUpdate-item-rssNews {
-  position: absolute;
-  right: 9px;
-  top: 19px;
-  text-align: right;
+  max-width: 100%;
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+  text-align: end;
   font-size: 11px;
   color: #333;
 }
@@ -319,7 +331,7 @@
 .main-home-page #carrousel-actualite .sp-path,
 .main-home-page #secondaryNews .sp-path,
 .main-home-page #thirdNews .sp-path,
-.main-home-page #home-event .sp-path,
+.main-home-page :is(#home-event, .homepage-events) .sp-path,
 .aurora-list-news .sp-path,
 .spaceHome #last-publication-home .sp-path {
   display: none;
@@ -329,7 +341,7 @@
   display: none;
 }
 
-.main-home-page #new-users-home,
+.main-home-page :is(#new-users-home, .homepage-users),
 .principalContent #spaceQuiskInfo {
   display: block;
 }
@@ -383,7 +395,7 @@
 }
 
 /************* New users list *****************/
-.main-home-page #new-users-home .new-users-list {
+.main-home-page :is(#new-users-home, .homepage-users) .new-users-list {
   list-style: none;
 }
 
@@ -481,4 +493,107 @@
 .subscription-news .listing-news li a {
     display: inline-block;
     height: 100%;
+}
+
+/* FAQ homepage widget */
+.homepage-faq {
+  container: homepage-faq / inline-size;
+  text-align: start;
+}
+
+.homepage-faq .homepage-faq-questions {
+  display: grid;
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.homepage-faq .homepage-faq-question {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: .6rem .8rem;
+  border-radius: .5rem;
+  background: #edf4e7;
+  background: color-mix(in srgb, var(--color-flashy-principale, #5f9d15) 12%, transparent);
+  color: inherit;
+  text-decoration: none;
+}
+
+.homepage-faq-question-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.homepage-faq-illustration {
+  flex: none;
+  width: 3.5rem;
+  height: auto;
+}
+
+.homepage-faq-chevron {
+  flex: none;
+  width: .45rem;
+  height: .45rem;
+  margin-inline: .2rem;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.homepage-faq .homepage-faq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4rem .8rem;
+  margin-block-start: .75rem;
+}
+
+.homepage-faq a.homepage-faq-action {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: .45rem .75rem;
+  border: 1px solid currentColor;
+  border-radius: .4rem;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.homepage-faq a.homepage-faq-all {
+  padding-inline: 0;
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.homepage-faq :is(.homepage-faq-question, .homepage-faq-action):hover {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.homepage-faq a:focus-visible {
+  outline: 2px solid var(--color-flashy-principale, #456530);
+  outline-offset: 2px;
+}
+
+@container homepage-faq (width < 22rem) {
+  .homepage-faq-illustration {
+    display: none;
+  }
+
+  .homepage-faq-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

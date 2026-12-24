@@ -1,0 +1,368 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+html, body {
+  height: 100%;
+  min-height: 644px;
+}
+
+.main-home-page .homepage-administration {
+  position: relative;
+  width: max-content;
+  margin-inline-start: auto;
+  padding: .5rem 1rem;
+  color: #23352e;
+}
+
+.homepage-administration summary,
+.homepage-widget-editable > :is(.homepage-widget-edit-button, .homepage-widget-move-handle) {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-inline-start: auto;
+  border: 1px solid #bccac3;
+  border-radius: .4rem;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+
+.homepage-administration summary::-webkit-details-marker {
+  display: none;
+}
+
+.homepage-administration ul {
+  position: absolute;
+  z-index: 10;
+  inset-inline-end: 1rem;
+  top: 100%;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: .25rem;
+  border: 1px solid #bccac3;
+  border-radius: .4rem;
+  background: #fff;
+  box-shadow: 0 .2rem .6rem #0002;
+  list-style: none;
+}
+
+.homepage-administration a {
+  display: block;
+  padding: .55rem .75rem;
+  color: inherit;
+}
+
+.homepage-administration :is(a, summary):is(:hover, :focus-visible),
+.homepage-widget-editable > :is(.homepage-widget-edit-button, .homepage-widget-move-handle):is(:hover, :focus-visible) {
+  background: #edf4ef;
+}
+
+.main-home-page .homepage-layout-zone
+> :is(.secteur-container, .homepage-feed-part:has(> .secteur-container))
+~ :is(.secteur-container, .homepage-feed-part:has(> .secteur-container)) {
+  margin-block-start: 2rem;
+}
+
+.main-home-page .homepage-publications .sp-path {
+  display: none;
+}
+
+
+.main-home-page .homepage-ephemeris h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35em 0.6em;
+  min-height: 0;
+  line-height: 1.35;
+  padding-bottom: 0;
+  margin-bottom: 0.5em;
+}
+.main-home-page .homepage-ephemeris h4::after {
+  display: none;
+}
+.main-home-page .homepage-ephemeris h4 span {
+  margin: 0;
+}
+.main-home-page .homepage-ephemeris .date-today {
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 0.8em;
+  color: var(--color-flashy-principale, inherit);
+}
+.main-home-page .homepage-ephemeris .homepage-ephemeris-name {
+  padding: 0;
+  margin: 0 0 1em;
+  font-style: italic;
+  line-height: 1.5;
+}
+.main-home-page .homepage-ephemeris-name:not(:empty)::before {
+  content: 'Nous fêtons les ';
+}
+
+.main-home-page .homepage-feed-part {
+  width: 100%;
+  flex-basis: 100%;
+}
+.main-home-page .homepage-feed-part:empty {
+  display: none;
+}
+.main-home-page .homepage-events {
+  position: relative;
+  margin-bottom: 2em;
+}
+.main-home-page .homepage-events ul.eventList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.main-home-page .homepage-events .eventInfo {
+  border: 0;
+  padding: 0;
+}
+.main-home-page .homepage-events .eventLongDate {
+  overflow-wrap: anywhere;
+}
+.main-home-page .homepage-events .eventName a {
+  overflow-wrap: anywhere;
+}
+.main-home-page .homepage-rss .itemDeploy[hidden] {
+  display: none;
+}
+.main-home-page .homepage-rss .rss_type {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em;
+}
+.main-home-page .homepage-rss .homepage-rss-slider {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.main-home-page .homepage-events li.events {
+  background-color: var(--bgColor-de-fond-clair-bloc-home, #fff);
+  padding: 1em;
+  min-height: auto;
+  margin-bottom: 1em;
+}
+.main-home-page .homepage-rss.rss_tab .rss_type a {
+  background-color: var(--color-foncee, #5c5c5c);
+  color: var(--color-text-sur-foncee, #fff);
+}
+.main-home-page .homepage-rss.rss_tab .rss_type a.selected {
+  background-color: var(--color-flashy-principale, #5c5c5c);
+  color: var(--color-text-sur-flashy-principale, #fff);
+}
+
+.main-home-page .homepage-shortcuts {
+  position: relative;
+  width: auto;
+  min-width: 0;
+  margin-bottom: 2em;
+}
+.main-home-page .homepage-shortcuts-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75em;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.main-home-page .homepage-shortcuts:not(.homepage-shortcuts-tiles) {
+  container: homepage-shortcuts / inline-size;
+}
+@container homepage-shortcuts (min-width: 26rem) {
+  .main-home-page .homepage-shortcuts-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.main-home-page .homepage-shortcuts-list li {
+  min-width: 0;
+  max-width: 100%;
+}
+.main-home-page .homepage-shortcuts-list a {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.5em;
+  overflow-wrap: anywhere;
+}
+.main-home-page .homepage-shortcuts-list img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.main-home-page .homepage-shortcuts-tiles {
+  container: homepage-shortcut-tiles / inline-size;
+}
+.main-home-page .homepage-shortcuts-tiles .homepage-shortcuts-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@container homepage-shortcut-tiles (min-width: 18rem) {
+  .main-home-page .homepage-shortcuts-tiles .homepage-shortcuts-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container homepage-shortcut-tiles (min-width: 27rem) {
+  .main-home-page .homepage-shortcuts-tiles .homepage-shortcuts-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.main-home-page .homepage-shortcuts-tiles li {
+  display: flex;
+}
+.main-home-page .homepage-shortcuts-tiles a {
+  flex: 1;
+  min-width: 0;
+  min-height: 4.5rem;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.75em;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.18);
+  text-align: center;
+}
+.main-home-page .homepage-shortcuts-tiles a:hover,
+.main-home-page .homepage-shortcuts-tiles a:focus-visible {
+  background: rgba(255, 255, 255, 0.35);
+  text-decoration: underline;
+}
+.main-home-page .homepage-shortcuts-tiles img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.main-home-page .homepage-shortcuts-icons .homepage-shortcuts-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+}
+.main-home-page .homepage-shortcuts-icons img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.main-home-page .homepage-shortcuts-buttons .homepage-shortcuts-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.main-home-page .homepage-shortcuts-buttons a,
+.main-home-page .homepage-shortcuts-cards a {
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+}
+.main-home-page .homepage-shortcuts-buttons a {
+  padding: 0.55rem 1rem;
+  font-weight: 600;
+}
+.main-home-page .homepage-shortcuts-cards li {
+  display: flex;
+}
+.main-home-page .homepage-shortcuts-cards a {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.75rem;
+}
+.main-home-page .homepage-shortcuts-cards img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 0.25rem;
+}
+.main-home-page .homepage-shortcuts-cards a > span {
+  font-weight: 600;
+}
+.main-home-page .homepage-shortcuts-cards small {
+  line-height: 1.4;
+}
+
+.main-home-page .homepage-shortcuts-launcher .homepage-shortcuts-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5rem), 1fr));
+  gap: 0.5rem;
+}
+.main-home-page .homepage-shortcuts-launcher a {
+  flex-direction: column;
+  justify-content: flex-start;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.main-home-page .homepage-shortcuts-launcher img,
+.main-home-page .homepage-shortcuts-launcher a:not(:has(img))::before {
+  width: 2rem;
+  height: 2rem;
+}
+.main-home-page .homepage-shortcuts-launcher a:not(:has(img))::before {
+  content: "↗";
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+}
+.main-home-page .homepage-shortcuts-banners .homepage-shortcuts-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.main-home-page .homepage-shortcuts-banners a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  align-content: center;
+  padding: 0.625rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.main-home-page .homepage-shortcuts-banners a:has(img) {
+  grid-template-columns: min(30%, 6rem) minmax(0, 1fr);
+}
+.main-home-page .homepage-shortcuts-banners img {
+  grid-row: span 2;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+.main-home-page .homepage-shortcuts-banners a > span {
+  font-weight: 600;
+}
+.main-home-page .homepage-shortcuts-banners small {
+  line-height: 1.4;
+}
+
+.homepage-search-frame {
+  width: 100%;
+  border: 0;
+  min-height: 80px;
+  display: block;
+}

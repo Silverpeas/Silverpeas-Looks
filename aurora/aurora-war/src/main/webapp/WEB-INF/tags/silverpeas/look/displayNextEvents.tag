@@ -29,6 +29,8 @@
 <c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
 <view:setBundle bundle="${lookHelper.localizedBundle}"/>
 
+<%@ attribute name="maxEvents" required="false" type="java.lang.Integer" %>
+<%@ attribute name="hideTitle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="nextEvents"
               required="true"
               type="org.silverpeas.looks.aurora.NextEvents"
@@ -38,24 +40,37 @@
               required="true"
               type="java.lang.String" %>
 
+<%@ attribute name="id" required="false" type="java.lang.String" %>
+<%@ attribute name="title" required="false" type="java.lang.String" %>
+<%@ attribute name="showMore" required="false" type="java.lang.Boolean" %>
+<c:set var="eventsId" value="${empty id ? 'home-event' : id}"/>
+<c:set var="calendarId" value="${eventsId}-calendar"/>
+<c:set var="eventsListId" value="${eventsId}-list"/>
+<c:if test="${empty id}">
+  <c:set var="calendarId" value="calendar"/>
+  <c:set var="eventsListId" value="eventList"/>
+</c:if>
+
 <fmt:message var="labelEvents" key="look.home.events.next"/>
 <fmt:message var="labelEventsMore" key="look.home.events.more"/>
 
 <c:if test="${not empty nextEvents.nextEventsDates}">
-  <div class="secteur-container events portlet" id="home-event">
+  <div class="secteur-container events portlet homepage-events" id="${eventsId}">
     <div class="header">
-      <h4 class="portlet-title">${labelEvents}</h4>
+      <c:if test="${not hideTitle}"><h4 class="portlet-title"><c:out value="${empty title ? labelEvents : title}"/></h4></c:if>
     </div>
-    <div class="portlet-content" id="calendar">
-      <ul class="eventList" id="eventList">
+    <div class="portlet-content" id="${calendarId}">
+      <ul class="eventList" id="${eventsListId}">
+        <c:set var="remaining" value="${empty maxEvents or maxEvents le 0 ? 2147483647 : maxEvents}"/>
         <c:forEach var="date" items="${nextEvents.nextEventsDates}">
-          <li class="events">
+          <c:if test="${remaining gt 0}"><li class="events">
             <div class="eventShortDate">
               <span class="number">${date.dayInMonth}</span>/<span class="month">${date.month}</span>
             </div>
             <div class="eventLongDate">
               <fmt:formatDate value="${date.date}" pattern="${dateFormat}"/></div>
-            <c:forEach var="eventFull" items="${date.events}">
+            <c:forEach var="eventFull" items="${date.events}" end="${remaining - 1}">
+              <c:set var="remaining" value="${remaining - 1}"/>
               <c:set var="event" value="${eventFull.detail}"/>
               <c:set var="eventAppShortcut" value="${eventFull.appShortcut}"/>
               <div class="event eventFrom-${event.instanceId}">
@@ -86,25 +101,27 @@
                 </c:if>
               </div>
             </c:forEach>
-          </li>
+          </li></c:if>
         </c:forEach>
       </ul>
     </div>
-    <c:choose>
-      <c:when test="${not empty nextEvents.uniqueAppURL}">
-        <a title="${labelEventsMore}" href="${nextEvents.uniqueAppURL}" class="link-more sp-permalink">
-          <span>${labelEventsMore}</span>
-        </a>
-      </c:when>
-      <c:otherwise>
-        <div id="events-link-apps">
-          <c:forEach items="${nextEvents.appShortcuts}" var="appAlmanachShortcut">
-            <a title="${labelEventsMore}" href="${appAlmanachShortcut.url}" class="link-more sp-permalink" id="link-app-${appAlmanachShortcut.target}">
-              <span>${appAlmanachShortcut.altText}</span>
-            </a>
-          </c:forEach>
-        </div>
-      </c:otherwise>
-    </c:choose>
+    <c:if test="${showMore ne false}">
+      <c:choose>
+        <c:when test="${not empty nextEvents.uniqueAppURL}">
+          <a title="${labelEventsMore}" href="${nextEvents.uniqueAppURL}" class="link-more sp-permalink">
+            <span>${labelEventsMore}</span>
+          </a>
+        </c:when>
+        <c:otherwise>
+          <div class="events-link-apps">
+            <c:forEach items="${nextEvents.appShortcuts}" var="appAlmanachShortcut">
+              <a title="${labelEventsMore}" href="${appAlmanachShortcut.url}" class="link-more sp-permalink">
+                <span>${appAlmanachShortcut.altText}</span>
+              </a>
+            </c:forEach>
+          </div>
+        </c:otherwise>
+      </c:choose>
+    </c:if>
   </div>
 </c:if>
